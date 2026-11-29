@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0B1440">
+  <title>RIMX, da Zart Jogos — simulador fan-made de batalha de rima</title>
+  <meta name="description" content="RIMX, da Zart Jogos: jogo fan-made e gratuito de batalha de rima em trios. Escale 3 MCs, dispute o torneio em MD5 ou rejogue finais históricas. Sem ligação oficial com batalhas, ligas ou MCs citados.">
+  <meta name="keywords" content="RIMX, Zart, Zart Jogos, batalha de rima, freestyle, simulador, MCs, trio, fantasy">
+  <meta property="og:title" content="RIMX, da Zart Jogos">
+  <meta property="og:description" content="Jogo fan-made e gratuito de batalha de rima em trios. Um projeto do grupo Zart.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta name="author" content="Grupo Zart">
+
+  <link rel="icon" type="image/png" href="img/favicon.png">
+
+  <!-- Google Fonts só é carregado depois do aceite no aviso de cookies (js/ui/legal.js). -->
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#app">Pular para o conteúdo</a>
+  <div id="consent-root"></div>
+  <!-- Todas as telas do jogo são desenhadas aqui dentro pelo JavaScript (js/ui). -->
+  <main id="app" tabindex="-1"></main>
+  <div id="sr-status" class="sr-only" role="status" aria-live="polite"></div>
+
+  <footer class="site-footer" id="site-footer">
+    <p class="ft-zart"><svg class="ft-crown" viewBox="0 0 64 50" aria-hidden="true" focusable="false"><path d="M9 41 L9 15 L21 25 L32 6 L43 25 L55 15 L55 41 Z" fill="currentColor"/><rect x="9" y="43" width="46" height="6" rx="2" fill="currentColor"/><circle cx="9" cy="13" r="4" fill="currentColor"/><circle cx="32" cy="4.5" r="4" fill="currentColor"/><circle cx="55" cy="13" r="4" fill="currentColor"/></svg><span>Um projeto do grupo Zart.</span></p>
+    <nav class="ft-links" aria-label="Informações legais">
+      <button type="button" class="ft-link" data-legal="privacy">Política de Privacidade</button>
+      <button type="button" class="ft-link" data-legal="terms">Termos de Uso</button>
+      <button type="button" class="ft-link" data-legal="refund">Política de Reembolso</button>
+      <button type="button" class="ft-link" data-legal="cookies">Cookies</button>
+      <button type="button" class="ft-link" id="cookie-prefs-btn">Preferências de cookies</button>
+      <span class="version-badge">v 1.0</span>
+    </nav>
+    <p class="ft-resp">Responsável: wasmorf (Grupo Zart) · e-mail: <a href="mailto:projetozart@gmail.com">projetozart@gmail.com</a></p>
+    <p class="ft-fan">RIMX é fan-made, gratuito e sem fins lucrativos. Não tem ligação oficial com batalhas, ligas, eventos ou MCs citados.</p>
+  </footer>
+
+  <noscript>O RIMX precisa de JavaScript ativado para funcionar.</noscript>
+
+  <!-- A ordem importa: dados → regras do jogo → telas → legal → início. -->
+  <script src="js/data/mcs.js" defer></script>
+  <script src="js/game/chemistry.js" defer></script>
+  <script src="js/game/state.js" defer></script>
+  <script src="js/game/engine.js" defer></script>
+  <script src="js/game/flow.js" defer></script>
+  <script src="js/ui/screens.js" defer></script>
+  <script src="js/ui/legal.js" defer></script>
+  <script src="js/ui/render.js" defer></script>
+  <script src="js/main.js" defer></script>
+</body>
+</html>

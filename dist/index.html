@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0B1440">
+  <title>RIMX, da Zart Jogos — simulador fan-made de batalha de rima</title>
+  <meta name="description" content="RIMX, da Zart Jogos: jogo fan-made e gratuito de batalha de rima em trios. Escale 3 MCs, dispute o torneio em MD5 ou rejogue finais históricas. Sem ligação oficial com batalhas, ligas ou MCs citados.">
+  <meta name="keywords" content="RIMX, Zart, Zart Jogos, batalha de rima, freestyle, simulador, MCs, trio, fantasy">
+  <meta property="og:title" content="RIMX, da Zart Jogos">
+  <meta property="og:description" content="Jogo fan-made e gratuito de batalha de rima em trios. Um projeto do grupo Zart.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta name="author" content="Grupo Zart">
+
+  <link rel="icon" type="image/png" href="data:image/png;base64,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">
+
+  <!-- Google Fonts só é carregado depois do aceite no aviso de cookies (js/ui/legal.js). -->
+
+  <style>
+/* ========== 1. VARIÁVEIS DE DESIGN — cores, raios e sombras ========== */
+  :root{
+    /* Identidade Zart: azul meia-noite #191970 (principal), azul-escuro #0b1440 e preto */
+    --zart-midnight:#191970;
+    --zart-navy:#0B1440;
+    --zart-black:#03040A;
+    --bg-deep:#03040A;
+    --bg-panel:#0B1440;
+    --bg-panel-2:#111C55;
+    --bg-elevated:#17246A;
+    --line:#26347F;
+    --line-soft:#18235E;
+    --brand:#191970;          /* fundo de botões e destaques (texto branco por cima) */
+    --brand-line:#5566E0;     /* borda dos botões, pra se destacarem do fundo */
+    --crimson:#A9B8FF;        /* cor de destaque para TEXTO e bordas (contraste AA no fundo escuro) */
+    --crimson-dim:#2A3480;
+    --crimson-soft:rgba(120,140,255,0.16);
+    --teal:#3BE8C4;
+    --teal-soft:rgba(59,232,196,0.12);
+    --gold:#F0B94D;
+    --text:#F1F3FB;
+    --text-soft:#CDD3EE;
+    --muted:#A3ABD6;
+    --glow-a:#191970;
+    --glow-b:#0B1440;
+    --focus:#FFD166;
+    --font-display:'Chakra Petch', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+    --font-body:'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+    --font-mono:'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+    --radius:14px;
+    --radius-sm:9px;
+    --radius-pill:999px;
+    --shadow:0 8px 24px rgba(0,0,0,0.28);
+    --shadow-sm:0 2px 10px rgba(0,0,0,0.22);
+  }
+
+/* ========== 2. BASE E TIPOGRAFIA ========== */
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+  input,select,textarea{font-size:16px !important;}
+  body{
+    background:
+      radial-gradient(1100px 560px at 12% -8%, var(--glow-a) 0%, transparent 58%),
+      radial-gradient(900px 480px at 108% 8%, var(--glow-b) 0%, transparent 52%),
+      var(--bg-deep);
+    color:var(--text);
+    font-family:var(--font-body);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    transition:background 0.25s ease;
+    touch-action:manipulation;
+    line-height:1.5;
+  }
+  .headline{font-family:var(--font-display);}
+  .mono{font-family:var(--font-mono);}
+
+/* ========== 3. LAYOUT GERAL (container responsivo) ========== */
+  #app{max-width:640px;margin:0 auto;padding:max(22px, env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) 64px max(18px, env(safe-area-inset-left, 0px));}
+  @media (min-width:860px){
+    #app{max-width:760px;padding:36px 24px 80px;}
+  }
+  @media (min-width:1180px){
+    #app{max-width:860px;}
+  }
+
+/* ========== 4. FORMAS ANGULARES (cantos cortados) ========== */
+  .angle{
+    clip-path:polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+  }
+  .angle-sm{
+    clip-path:polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+  }
+
+  /* ---- top bar ---- */
+/* ========== 5. BARRA SUPERIOR E SELETOR DE IDIOMA ========== */
+  .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;padding-top:2px;}
+  .brand{display:flex;align-items:center;gap:9px;background:none;border:none;padding:4px 2px;color:var(--text);cursor:pointer;font:inherit;border-radius:8px;}
+  .brand:active{opacity:0.7;}
+  .brand-crown{width:30px;height:24px;flex:none;color:#E6EBFF;}
+  .brand-name{font-family:var(--font-display);font-weight:700;font-size:20px;letter-spacing:2px;line-height:1;}
+  .brand-area{font-family:var(--font-display);font-weight:500;font-size:15px;line-height:1;color:var(--crimson);padding-left:9px;border-left:1px solid var(--line);}
+  .phase-tag{font-family:var(--font-mono);font-size:11px;color:var(--muted);border:1px solid var(--line);padding:6px 12px;border-radius:var(--radius-pill);background:var(--bg-panel);}
+  .topbar-right{display:flex;align-items:center;gap:10px;}
+  .lang-switch{display:flex;border:1px solid var(--line);border-radius:var(--radius-pill);overflow:hidden;background:var(--bg-panel);}
+  .lang-btn{
+    font-family:var(--font-mono);font-size:10.5px;color:var(--muted);background:transparent;
+    border:none;padding:7px 11px;cursor:pointer;letter-spacing:0.4px;transition:color .15s,background .15s;
+  }
+  .lang-btn + .lang-btn{border-left:1px solid var(--line);}
+  .lang-btn.active{background:var(--brand);color:#fff;box-shadow:inset 0 0 0 1px var(--brand-line);}
+  .lang-btn:not(.active):hover{color:var(--text);background:var(--bg-elevated);}
+
+  /* ---- generic panel ---- */
+/* ========== 6. PAINÉIS E TEXTOS DE DESTAQUE ========== */
+  .panel{background:var(--bg-panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow-sm);}
+  .panel.angle{border-radius:0;}
+  .panel + .panel{margin-top:16px;}
+
+  h1.hero{font-family:var(--font-display);font-size:28px;line-height:1.18;font-weight:700;margin:0 0 12px;letter-spacing:0.1px;}
+  p.lead{color:var(--muted);font-size:15px;line-height:1.6;margin:0 0 22px;}
+
+/* ========== 7. BOTÕES ========== */
+  button, .btn, .team-option, .diff-card, .mode-card, .history-item, a{touch-action:manipulation;}
+  .btn{
+    font-family:var(--font-display);font-weight:600;font-size:15px;
+    background:var(--brand);color:#fff;border:1px solid var(--brand-line);padding:14px 24px;
+    cursor:pointer;letter-spacing:0.2px;border-radius:var(--radius-sm);
+    transition:filter .15s, transform .1s;
+  }
+  .btn:hover{filter:brightness(1.08);}
+  .btn:active{transform:translateY(1px);filter:brightness(0.96);}
+  .btn.secondary{background:var(--bg-panel-2);border:1px solid var(--line);color:var(--text);}
+  .btn.secondary:hover{border-color:var(--crimson);background:var(--bg-elevated);}
+  .btn:disabled{opacity:0.35;cursor:not-allowed;}
+  .btn:disabled:hover{filter:none;}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;}
+
+  /* ---- difficulty cards ---- */
+/* ========== 18. ACESSIBILIDADE ========== */
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px;}
+button:focus:not(:focus-visible){outline:none;}
+::selection{background:var(--crimson-soft);color:var(--text);}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important;}
+}
+
+
+/* ========== PADRÃO ZART: RODAPÉ, AVISO DE COOKIES E ACESSIBILIDADE ========== */
+  h2{font-size:1.17em;}
+  .card-title{display:block;}
+  a{color:var(--crimson);}
+  .legal-section a, .legal-section code{color:var(--teal);}
+  .legal-section ul{padding-left:20px;margin:6px 0;}
+  .legal-section li{margin:4px 0;color:var(--text-soft);}
+  .legal-section p{color:var(--text-soft);}
+  .legal-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;}
+  .legal-tab{font-family:var(--font-body);font-size:12.5px;color:var(--text-soft);background:var(--bg-panel-2);border:1px solid var(--line);padding:6px 11px;border-radius:var(--radius-pill);cursor:pointer;}
+  .legal-tab.active{background:var(--brand);border-color:var(--brand-line);color:#fff;}
+  .to-fill{display:inline-block;background:#FFD166;color:#1A1300;font-weight:700;font-size:0.85em;padding:1px 7px;border-radius:4px;}
+  .site-footer{max-width:860px;margin:0 auto;padding:22px 18px 40px;border-top:1px solid var(--line);color:var(--text-soft);font-size:13px;text-align:center;}
+  .ft-zart{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 10px;font-family:var(--font-display);font-weight:600;color:var(--text);}
+  .ft-crown{width:22px;height:18px;color:#E6EBFF;}
+  .ft-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px;margin-bottom:10px;align-items:center;}
+  .ft-link,.inline-link{background:none;border:none;color:var(--crimson);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:2px;cursor:pointer;padding:6px 6px;}
+  .inline-link{padding:0;}
+  .ft-link:hover,.inline-link:hover{color:var(--text);}
+  .ft-resp{margin:0;color:var(--text-soft);}
+  .ft-resp a{color:var(--crimson);}
+  .consent{position:fixed;left:12px;right:12px;bottom:12px;z-index:90;max-width:560px;margin:0 auto;background:var(--bg-panel-2);border:1px solid var(--brand-line);border-radius:var(--radius);padding:16px 18px;box-shadow:0 10px 30px rgba(0,0,0,0.5);}
+  .consent-title{font-family:var(--font-display);font-size:16px;margin:0 0 6px;}
+  .consent p{font-size:13.5px;color:var(--text-soft);margin:0 0 12px;line-height:1.5;}
+  .consent-actions{display:flex;gap:10px;}
+  .consent-actions .btn{flex:1;padding:11px 14px;}
+  .skip-link{position:absolute;left:12px;top:-60px;z-index:100;background:var(--brand);color:#fff;border:1px solid var(--brand-line);padding:10px 14px;border-radius:var(--radius-sm);font-weight:600;text-decoration:none;}
+  .skip-link:focus{top:12px;}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+  #app:focus{outline:none;}
+  h1[tabindex="-1"]:focus{outline:none;}
+  :focus-visible{outline:3px solid var(--focus) !important;outline-offset:2px;}
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible{outline:3px solid var(--focus) !important;outline-offset:2px;}
+  .angle:focus-visible, .angle-sm:focus-visible{clip-path:none;}
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important;animation:none !important;scroll-behavior:auto !important;} }
+  .field-hint{font-size:12.5px;color:var(--text-soft);margin:6px 0 0;}
+
+/* ========== 19. RIMX — componentes do jogo ========== */
+  .version-badge{font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--crimson);background:var(--bg-panel);border:1px solid var(--line);padding:5px 11px;border-radius:var(--radius-pill);}
+  #app > * + *{margin-top:16px;}
+  #app > .topbar + *{margin-top:0;}
+  .side-a, .gold-txt{color:var(--gold);}
+  .side-b{color:var(--coral);}
+  :root{--coral:#FF9AA6;}
+  html.theme-selva{--crimson:#FF9AA6;--brand-line:#C2394E;--glow-a:#2A0A18;}
+
+  .eyebrow{display:block;font-family:var(--font-mono);font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--crimson);margin:0 0 8px;font-weight:500;}
+  h1.hero{font-size:44px;letter-spacing:3px;line-height:1;margin:0 0 14px;}
+  .hero-sub{display:block;font-size:20px;letter-spacing:.2px;margin-top:8px;color:var(--text);}
+  h1.h1{font-family:var(--font-display);font-size:24px;line-height:1.2;margin:0 0 12px;}
+  h2{font-family:var(--font-display);font-size:19px;margin:0 0 10px;}
+  .lead{color:var(--text-soft);}
+  p.lead{color:var(--text-soft);}
+  .center{text-align:center;}
+  .btn-row.c{justify-content:center;}
+  .btn-row{margin-top:14px;}
+  .btn.sm{padding:9px 14px;font-size:13.5px;}
+  .row-between{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+  .row-between h1,.row-between h2{margin:0;}
+  .disc{font-size:12.5px;color:var(--text-soft);text-align:center;max-width:58ch;margin:16px auto 0;}
+
+  /* modos */
+  .modes{display:grid;gap:10px;margin-bottom:16px;}
+  .mode{display:flex;align-items:center;gap:14px;text-align:left;width:100%;background:var(--bg-panel-2);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;color:var(--text);font:inherit;cursor:pointer;transition:border-color .15s, transform .15s;}
+  .mode:hover{border-color:var(--crimson);transform:translateX(3px);}
+  .mode .k{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--crimson);width:34px;flex:none;}
+  .mode-txt{display:flex;flex-direction:column;gap:2px;}
+  .mode-t{font-family:var(--font-display);font-weight:600;font-size:17px;}
+  .mode-d{color:var(--text-soft);font-size:13.5px;}
+  .mode .arr{margin-left:auto;color:var(--muted);font-size:22px;}
+  .mode.resume{border-color:var(--brand-line);background:var(--bg-elevated);}
+  .selva-row{margin:-4px 0 16px;}
+  .selva-toggle{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:transparent;border:1px dashed var(--line);border-radius:var(--radius);padding:12px 16px;color:var(--text);font:inherit;cursor:pointer;}
+  .selva-toggle:hover{border-color:var(--crimson);}
+  .selva-toggle.on{border-style:solid;border-color:var(--coral);}
+  .selva-toggle .sw{flex:none;width:44px;height:24px;border-radius:12px;background:var(--bg-deep);border:1px solid var(--line);position:relative;}
+  .selva-toggle .sw i{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--text-soft);transition:left .15s;}
+  .selva-toggle.on .sw{background:var(--coral);border-color:var(--coral);}
+  .selva-toggle.on .sw i{left:23px;background:#1A0A10;}
+  .links{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;}
+  .links .inline-link{font-size:14.5px;padding:6px 4px;}
+
+  /* formulário */
+  .field-label{display:block;color:var(--text-soft);margin:0 0 8px;}
+  input[type=text]{width:100%;background:var(--bg-deep);border:1px solid var(--line);border-radius:var(--radius-sm);padding:11px 12px;color:var(--text);font-family:var(--font-body);}
+
+  /* vagas */
+  .slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;list-style:none;margin:0;padding:0;}
+  .slot{border:1px dashed var(--line);border-radius:var(--radius-sm);padding:10px 8px;text-align:center;min-height:62px;display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;}
+  .slot.on{border-style:solid;border-color:var(--brand-line);background:var(--bg-elevated);}
+  .slot .n{font-weight:700;overflow-wrap:anywhere;}
+  .slot .s{font-family:var(--font-mono);font-size:11.5px;color:var(--text-soft);}
+
+  /* candidatos */
+  .cands{display:grid;gap:10px;margin-top:4px;}
+  .cand{background:var(--bg-panel-2);border:1px solid var(--line);border-radius:var(--radius);padding:14px;display:grid;grid-template-columns:1fr auto;gap:10px 14px;align-items:start;text-align:left;width:100%;color:var(--text);font:inherit;cursor:pointer;}
+  .cand:hover{border-color:var(--crimson);}
+  .cand.chem{border-color:var(--teal);}
+  .cand.static{cursor:default;}
+  .cand .nm{font-family:var(--font-display);font-weight:700;font-size:22px;line-height:1.1;}
+  .ov{font-family:var(--font-display);font-weight:700;font-size:28px;line-height:1;color:var(--gold);text-align:right;}
+  .ov small{display:block;font-family:var(--font-mono);font-size:10px;color:var(--text-soft);letter-spacing:.1em;font-weight:400;}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;grid-column:1/-1;}
+  .chip{font-family:var(--font-mono);font-size:11px;border:1px solid var(--line);border-radius:var(--radius-pill);padding:2px 8px;color:var(--text-soft);}
+  .chip.gold{border-color:var(--gold);color:var(--gold);}
+  .chip.especial{border-color:var(--gold);color:#1A1300;background:var(--gold);font-weight:700;}
+  .chip.green{border-color:var(--teal);color:var(--teal);}
+  .bars{grid-column:1/-1;display:grid;grid-template-columns:repeat(8,1fr);gap:6px;}
+  .bar{display:flex;flex-direction:column;gap:3px;min-width:0;}
+  .bar span{font-family:var(--font-mono);font-size:10px;color:var(--text-soft);text-transform:uppercase;letter-spacing:.04em;display:flex;justify-content:space-between;gap:2px;}
+  .bar span b{color:var(--text);font-weight:600;}
+  .bar i{display:block;height:4px;background:var(--line);border-radius:2px;overflow:hidden;}
+  .bar i u{display:block;height:100%;background:var(--gold);}
+  .hidden-note{grid-column:1/-1;font-family:var(--font-mono);font-size:12px;color:var(--text-soft);}
+  @media (max-width:520px){ .bars{grid-template-columns:repeat(4,1fr);row-gap:8px;} }
+
+  /* chave */
+  .mt-list{list-style:none;margin:0 0 4px;padding:0;display:flex;flex-direction:column;gap:8px;}
+  .stage + .stage{margin-top:14px;}
+  .stage h3{margin:0 0 8px;}
+  .mt{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;background:var(--bg-panel-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;}
+  .mt.you{border-color:var(--brand-line);background:var(--bg-elevated);}
+  .mt .t{min-width:0;}
+  .mt .t:last-child{text-align:right;}
+  .mt .tn{font-weight:700;font-size:14px;}
+  .mt .tn .eyebrow{display:inline-block;margin:0;}
+  .mt .tm{font-size:12px;color:var(--text-soft);overflow-wrap:anywhere;}
+  .mt .sc{font-family:var(--font-mono);font-size:14px;color:var(--text);text-align:center;font-variant-numeric:tabular-nums;}
+  .mt .w .tn{color:var(--gold);}
+  .mt .l .tn{text-decoration:line-through;text-decoration-color:var(--muted);}
+  .you-tag{font-family:var(--font-mono);font-size:10px;text-transform:uppercase;border:1px solid var(--brand-line);border-radius:var(--radius-pill);padding:1px 6px;color:var(--text);}
+
+  /* batalha */
+  .board{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;background:var(--bg-panel);border:1px solid var(--brand-line);border-radius:var(--radius);padding:16px;position:sticky;top:0;z-index:5;box-shadow:var(--shadow);}
+  .board .side{min-width:0;}
+  .board .side:last-child{text-align:right;}
+  .board .tn{font-family:var(--font-display);font-weight:700;font-size:18px;line-height:1.1;overflow-wrap:anywhere;}
+  .board .tm{font-size:12px;color:var(--text-soft);overflow-wrap:anywhere;}
+  .board .score{font-family:var(--font-display);font-weight:700;font-size:40px;line-height:1;font-variant-numeric:tabular-nums;display:flex;gap:10px;align-items:center;}
+  .board .score span{color:var(--muted);font-size:22px;}
+  .board .meta{grid-column:1/-1;text-align:center;font-family:var(--font-mono);font-size:11px;color:var(--text-soft);letter-spacing:.1em;text-transform:uppercase;}
+  .rounds{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;}
+  .rd{background:var(--bg-panel);border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:var(--radius-sm);padding:12px 14px;display:flex;flex-direction:column;gap:6px;}
+  .rd.new{animation:rd-in .35s ease;}
+  .rd.a{border-left-color:var(--gold);}
+  .rd.b{border-left-color:var(--coral);}
+  .rd .h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-family:var(--font-mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;}
+  .rd .vote{height:8px;border-radius:4px;background:var(--coral);overflow:hidden;display:flex;}
+  .rd .vote u{background:var(--gold);height:100%;}
+  .rd .vl{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px;color:var(--text-soft);font-variant-numeric:tabular-nums;}
+  .rd p{color:var(--text-soft);font-size:14px;margin:0;}
+  @keyframes rd-in{from{opacity:.2;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* tabelas */
+  .tbl-wrap{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap;}
+  thead th{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-soft);font-weight:500;}
+  tbody th{font-weight:600;}
+  td.n,th.n{font-family:var(--font-mono);font-variant-numeric:tabular-nums;text-align:right;}
+  tr.mvp th{color:var(--gold);}
+  abbr{text-decoration:none;}
+
+  /* resultado */
+  .big{font-family:var(--font-display);font-weight:700;font-size:48px;line-height:1;text-transform:uppercase;margin:4px 0 12px;}
+  .big.win{color:var(--gold);}
+  .mvpbox{border:1px solid var(--gold);background:var(--bg-panel);border-radius:var(--radius);padding:14px;text-align:center;}
+  .mvpbox .nm{font-family:var(--font-display);font-weight:700;font-size:28px;margin:0;}
+  .mvpbox .lead{margin:4px 0 0;}
+
+  /* edições */
+  .eds{list-style:none;margin:0;padding:0;display:grid;gap:8px;}
+  .ed{background:var(--bg-panel-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px 14px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;text-align:left;width:100%;color:var(--text);font:inherit;cursor:pointer;}
+  .ed:hover,.ed.on{border-color:var(--crimson);}
+  .ed .y{font-family:var(--font-display);font-weight:700;font-size:24px;color:var(--gold);grid-row:span 2;line-height:1;}
+  .ed .l1{font-size:13.5px;}
+  .ed .l2{font-size:12.5px;color:var(--text-soft);}
+  .ed.off{cursor:default;}
+  .ed.off:hover{border-color:var(--line);}
+  .ed-actions{margin:8px 0 6px;}
+
+  /* regras */
+  .rules h2{color:var(--crimson);margin-top:18px;}
+  .rules ul{padding-left:20px;color:var(--text-soft);}
+  .rules li{margin:4px 0;}
+  .rules p{color:var(--text-soft);}
+  .legal-meta{font-family:var(--font-mono);font-size:11.5px;color:var(--text-soft);margin:-4px 0 14px;}
+  .legal-section h2{margin-top:18px;}
+  .ft-fan{margin:8px auto 0;max-width:60ch;font-size:12px;color:var(--text-soft);}
+
+  .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);background:var(--bg-elevated);color:var(--text);border:1px solid var(--brand-line);padding:9px 14px;border-radius:var(--radius-sm);font-weight:600;font-size:14px;z-index:95;max-width:90vw;}
+  @media (max-width:440px){ h1.hero{font-size:38px;} .board .score{font-size:32px;} .board .tn{font-size:15px;} .big{font-size:38px;} }
+</style>
+</head>
+<body>
+  <a class="skip-link" href="#app">Pular para o conteúdo</a>
+  <div id="consent-root"></div>
+  <!-- Todas as telas do jogo são desenhadas aqui dentro pelo JavaScript (js/ui). -->
+  <main id="app" tabindex="-1"></main>
+  <div id="sr-status" class="sr-only" role="status" aria-live="polite"></div>
+
+  <footer class="site-footer" id="site-footer">
+    <p class="ft-zart"><svg class="ft-crown" viewBox="0 0 64 50" aria-hidden="true" focusable="false"><path d="M9 41 L9 15 L21 25 L32 6 L43 25 L55 15 L55 41 Z" fill="currentColor"/><rect x="9" y="43" width="46" height="6" rx="2" fill="currentColor"/><circle cx="9" cy="13" r="4" fill="currentColor"/><circle cx="32" cy="4.5" r="4" fill="currentColor"/><circle cx="55" cy="13" r="4" fill="currentColor"/></svg><span>Um projeto do grupo Zart.</span></p>
+    <nav class="ft-links" aria-label="Informações legais">
+      <button type="button" class="ft-link" data-legal="privacy">Política de Privacidade</button>
+      <button type="button" class="ft-link" data-legal="terms">Termos de Uso</button>
+      <button type="button" class="ft-link" data-legal="refund">Política de Reembolso</button>
+      <button type="button" class="ft-link" data-legal="cookies">Cookies</button>
+      <button type="button" class="ft-link" id="cookie-prefs-btn">Preferências de cookies</button>
+      <span class="version-badge">v 1.0</span>
+    </nav>
+    <p class="ft-resp">Responsável: wasmorf (Grupo Zart) · e-mail: <a href="mailto:projetozart@gmail.com">projetozart@gmail.com</a></p>
+    <p class="ft-fan">RIMX é fan-made, gratuito e sem fins lucrativos. Não tem ligação oficial com batalhas, ligas, eventos ou MCs citados.</p>
+  </footer>
+
+  <noscript>O RIMX precisa de JavaScript ativado para funcionar.</noscript>
+
+  <!-- A ordem importa: dados → regras do jogo → telas → legal → início. -->
+<script>
+/* ==========================================================
+   mcs.js — Dados: finais de aniversário em trio, Nacional, FMS,
+   títulos extras e a montagem dos MCs (atributos e OVR).
+   Os resultados vêm de fontes públicas; os atributos são estimativas
+   fictícias, só para o jogo.
+   ========================================================== */
+
+/* Trios campeões das edições de aniversário (2017 a 2026) e MVPs. */
+const EDICOES = [
+  {ano:2017, ed:"1 Ano",  camp:["César","Dudu","Araps"],      placar:"2–1", mvp:null, nota:"O título de MVP ainda não existia."},
+  {ano:2018, ed:"2 Anos", camp:["César","Dudu","Noventa"],    placar:"2–1", mvp:null},
+  {ano:2019, ed:"3 Anos", camp:["Noventa","Kant","Salvador"], placar:"2–0", mvp:null},
+  {ano:2020, ed:"4 Anos", camp:["Guerra","Nauí","Refel"],     placar:"2–1", mvp:null, nota:"Guerra: primeira e única mulher campeã."},
+  {ano:2021, ed:"5 Anos", camp:["Jotapê","Big Mike","Apollo"],placar:"3–0", mvp:null, nota:"Primeira edição com 5 rounds."},
+  {ano:2022, ed:"6 Anos", camp:["Neo","Kant","Prado"],        placar:"3–2", mvp:"Neo"},
+  {ano:2023, ed:"7 Anos", camp:["Jotapê","Neo","Big Mike"],   placar:"3–0", mvp:"Jotapê"},
+  {ano:2024, ed:"8 Anos", camp:["Apollo","Neo","Tavin"],      placar:"3–0", mvp:"Apollo"},
+  {ano:2025, ed:"9 Anos", camp:["Bask","Japa","Kroy"],        placar:"3–2", mvp:"Kroy"},
+  {ano:2026, ed:"10 Anos",camp:["Jotapê","Apollo","Negrote"], placar:"3–2", mvp:"Jotapê"},
+];
+
+/* Duelo de MCs Nacional (individual): só campeões. 2021 não teve edição. */
+const NACIONAL = [
+  {ano:2012, camp:"Douglas Din"},
+  {ano:2013, camp:"Douglas Din"},
+  {ano:2014, camp:"Larício"},
+  {ano:2015, camp:"Orochi"},
+  {ano:2016, camp:"Sid"},
+  {ano:2017, camp:"César"},
+  {ano:2018, camp:"Miliano"},
+  {ano:2019, camp:"MCharles"},
+  {ano:2020, camp:"Alves"},
+  {ano:2022, camp:"Big Mike"},
+  {ano:2023, camp:"Kaemy"},
+  {ano:2024, camp:"Martzin"},
+  {ano:2025, camp:"Japa"},
+  {ano:2026, camp:"Jotapê"},
+];
+
+/* Campeões nacionais da Liga dos MC's (antes do Duelo de MCs Nacional). */
+const LIGA = [
+  {ano:2003, camp:"Big Papo Reto", uf:"RJ"},
+  {ano:2004, camp:"Gil Metralha",  uf:"RJ", nota:"edição RJ"},
+  {ano:2005, camp:"Beleza",        uf:"RJ"},
+  {ano:2006, camp:"Emicida",       uf:"SP"},
+  {ano:2007, camp:"Simpson",       uf:"MG"},
+  {ano:2008, camp:"Maomé",         uf:"RJ"},
+  {ano:2009, camp:"Coé",           uf:"RJ"},
+  {ano:2010, camp:"TK",            uf:"RJ"},
+  {ano:2013, camp:"Kauan",         uf:"SP", nota:"edição Lapa 10 Anos"},
+];
+
+/* Extras: UF, estaduais (lista de anos, ou número quando o ano não foi encontrado),
+   título do Red Bull FrancaMente (rb). */
+const EXTRA = {
+  "Douglas Din":{uf:"MG"}, "Larício":{uf:"BA"},
+  "Orochi":{uf:"RJ", est:[2015]}, "Alves":{uf:"DF"}, "Sid":{uf:"DF"},
+  "César":{uf:"ES"}, "Noventa":{uf:"ES"},
+  "Jotapê":{uf:"SP", est:[2026]}, "Guri":{uf:"SP"}, "Prado":{uf:"SP"},
+  "Big Mike":{uf:"SP", est:[2019,2022], rb:"camp", rbAno:2024},
+  "Neo":{uf:"RJ", est:[2018,2019,2023]},
+  /* Campeões estaduais do RJ que entraram no elenco */
+  "WL BXD":{uf:"RJ", est:[2024,2026]},
+  "João Vega":{uf:"RJ", est:[2025]},
+  "MT":{uf:"RJ", est:["2020/21"]},
+  "Choice":{uf:"RJ", est:[2017]},
+  "Samurai":{uf:"RJ", est:[2016]},
+  /* Campeões estaduais de SP que entraram no elenco */
+  "WM":{uf:"SP", est:[2020]},
+  "Barreto":{uf:"SP", est:[2025]},
+  "Apollo":{uf:"SP", est:[2018,2024]},
+  "Japa":{uf:"BA", est:5},
+  "Kaemy":{uf:"GO", est:3},
+  "MCharles":{uf:"CE", est:3},
+  "Miliano":{uf:"MS", est:[2017,2018,2023,2025]},
+};
+const estN = v => Array.isArray(v) ? v.length : (v||0);
+const estTxt = v => Array.isArray(v) ? v.join(", ") : (v>1 ? `${v}×` : "");
+
+/* Elenco do jogo: campeões nacionais (2003 a 2026), campeões e MVPs das edições
+   de aniversário e campeões estaduais do RJ e de SP. Kroy e Guri ficam fora. */
+const ELENCO = [
+  "Big Papo Reto","Gil Metralha","Beleza","Emicida","Simpson","Maomé","Coé","TK","Douglas Din","Kauan",
+  "Larício","Orochi","Sid","César","Miliano","MCharles","Alves","Big Mike","Kaemy","Martzin","Japa","Jotapê",
+  "Dudu","Araps","Noventa","Kant","Salvador","Guerra","Refel","Nauí","Apollo","Prado","Neo","Tavin","Bask","Negrote",
+  /* Campeões estaduais do RJ */
+  "WL BXD","João Vega","MT","Choice","Samurai",
+  /* Campeões estaduais de SP */
+  "WM","Barreto",
+  /* MCs de trios da BDA (OVR definido na mão) */
+  "Thiago","Jaya Luuck","Grafiteh","Vitu","Mano Ayron","Brennuz","Xamuel","Ajota","Menor","Zap",
+  "Winnit","Vinicius ZN","Tubarão","Devilzinha","Naia","Sofia","Valle","Acuca","Ravena","Magrão",
+  "Gomes","Tito","Levinsk","Jhony MC","Malagueta","Torvi","Baueb","Luh do Click",
+  "Yoga","Youngui","Lecroy","Derick","Blackout","Lili","Maria ZN","Zuluzão",
+  "Black Panter","Schuller","BMO","Mikezin","Nicolas Walter","Leozin",
+];
+const noJogo = n => ELENCO.includes(n);
+
+/* Habilidades definidas na mão (passam por cima do cálculo automático). */
+const HAB_FIXAS = {
+  "Jotapê": {const:99, flow:99, metr:99, ideo:99, gast:96, pres:99, entr:99, punch:99},
+  // Forte em tudo menos Gastação; média 93 (OVR definido na mão).
+  "Barreto": {const:95, flow:95, metr:95, ideo:95, gast:81, pres:95, entr:95, punch:93},
+};
+
+/* Habilidades especiais: exclusivas, não entram no OVR. */
+const ESPECIAIS = {
+  psicopataX1: {nome:"Psicopata de X1", bonusX1:3, d:"+3 na nota de todo round X1. No mano a mano, ele não dá espaço nenhum."},
+};
+const ESPECIAL_DE = { "Jotapê": ["psicopataX1"] };
+const especiais = n => (ESPECIAL_DE[n]||[]).map(k=>ESPECIAIS[k]);
+
+/* OVR definido na mão (passa por cima da regra dos títulos). */
+const OVR_FIXO = { "Noventa":89, "Bask":87, "Tavin":86, "WL BXD":89, "MT":85, "Barreto":93,
+  "Thiago":84, "Jaya Luuck":86, "Grafiteh":86, "Vitu":88, "Mano Ayron":89, "Brennuz":90, "Xamuel":87,
+  "Ajota":87, "Menor":87, "Zap":84, "Winnit":85, "Vinicius ZN":85, "Tubarão":88, "Devilzinha":88,
+  "Naia":87, "Sofia":86, "Valle":89, "Acuca":87, "Ravena":86, "Magrão":88, "Gomes":87, "Tito":90,
+  "Levinsk":89, "Jhony MC":89, "Malagueta":86, "Torvi":89, "Baueb":82, "Luh do Click":82,
+  "Yoga":86, "Youngui":87, "Lecroy":86, "Derick":87, "Blackout":88, "Lili":86, "Maria ZN":87, "Zuluzão":85,
+  "Black Panter":87, "Schuller":85, "BMO":85, "Mikezin":85, "Nicolas Walter":85, "Leozin":88 };
+/* Habilidade que é o ponto mais forte do MC (fica bem acima do OVR). */
+const PONTO_FORTE = { "Malagueta":"gast", "Torvi":"gast", "Derick":"flow", "Schuller":"gast" };
+/* Selos extras (prêmios e apelidos). */
+const SELOS = { "Brennuz":["Rei do Detroit"], "Torvi":["MC da Galera"] };
+
+/* FMS Brasil */
+const FMS = {camp:["Jotapê"]};
+
+/* As 8 habilidades de MC (descrição completa na tela de Regras). */
+const ATTRS = [
+  {k:"const", l:"Const", full:"Construção",       d:"desenvolver uma ideia ao longo dos versos até um desfecho forte: preparação, desenvolvimento e virada."},
+  {k:"flow",  l:"Flow",  full:"Flow",             d:"como organiza, acentua e encaixa as palavras no beat: cadência, pausas, velocidade e entonação."},
+  {k:"metr",  l:"Métr",  full:"Métrica",          d:"encaixe no compasso e no BPM, esquema de rimas (AABB, ABAB) e rimas internas e multissilábicas."},
+  {k:"ideo",  l:"Ideo",  full:"Ideologia",        d:"visão de mundo e vivência no microfone: crítica social, realidade periférica, cultura e reflexão."},
+  {k:"gast",  l:"Gast",  full:"Gastação",         d:"humor, ironia e zoação criativa no improviso, com comparações exageradas para tirar o oponente do sério."},
+  {k:"pres",  l:"Pres",  full:"Presença de Palco",d:"comandar a roda: postura, linguagem corporal, respiração e leitura do ambiente."},
+  {k:"entr",  l:"Entr",  full:"Entrega",          d:"projetar o verso com voz, dicção, timing e intenção para causar impacto."},
+  {k:"punch", l:"Punch", full:"Punchline",        d:"finalização de impacto com duplo sentido, metáfora, referência ou resposta direta ao oponente."},
+];
+
+function hash(s){ let h=2166136261; for(const c of s){ h^=c.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; }
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* Monta cada MC: títulos → OVR base → cinco atributos (variação fixa por nome). */
+const MCS = (()=>{
+  const map = {};
+  const get = n => !noJogo(n) ? {titles:[],mvps:[],nTitles:[],lTitles:[],x:{}} : map[n] || (map[n] = {name:n, titles:[], mvps:[], nTitles:[], lTitles:[]});
+  EDICOES.forEach(e=>{
+    e.camp.forEach(n=>get(n).titles.push(e.ano));
+    if(e.mvp) get(e.mvp).mvps.push(e.ano);
+  });
+  NACIONAL.forEach(e=>{ get(e.camp).nTitles.push(e.ano); });
+  LIGA.forEach(e=>{ const m=get(e.camp); m.lTitles.push(e.ano); if(e.uf && !EXTRA[e.camp]) EXTRA[e.camp]={uf:e.uf}; });
+  Object.keys(EXTRA).forEach(n=>get(n));
+  ELENCO.forEach(n=>get(n));
+  Object.values(map).forEach(m=>{
+    m.fms = FMS.camp.includes(m.name) ? "camp" : null;
+    m.x = EXTRA[m.name] || {};
+  });
+  return Object.values(map).map(m=>{
+    // Pontos de título → OVR: 80 + pontos (máximo 99). Jotapê soma 20 pontos e fica no teto de 99.
+    m.pts = 3*m.titles.length + 1.5*m.mvps.length + 4*m.nTitles.length + 4*m.lTitles.length
+      + (m.fms==="camp"?4:0) + Math.min(3, estN(m.x.est)) + (m.x.rb==="camp"?2:0);
+    const base = OVR_FIXO[m.name] ?? clamp(Math.round(80 + m.pts), 70, 99);
+    // Variação fixa por nome entre as 8 habilidades, com média zero. Ela encolhe perto do 99
+    // para nenhuma habilidade passar de 99 e o OVR (média) continuar igual à base.
+    const offs = ATTRS.map(a=>(hash(m.name+":"+a.k)%13)-6);
+    const mean = offs.reduce((x,y)=>x+y,0)/offs.length;
+    const cen = offs.map(o=>o-mean);
+    const maxUp = Math.max(...cen);
+    const k = maxUp>0 ? Math.min(1, (99-base)/maxUp) : 1;
+    m.at = {};
+    ATTRS.forEach((a,i)=>m.at[a.k] = clamp(Math.round(base+cen[i]*k),60,99));
+    // Ajuste fino: a soma das habilidades fecha exatamente em (nº de habilidades) × OVR (sem sobra de arredondamento).
+    const forte = PONTO_FORTE[m.name];
+    if(forte) m.at[forte] = Math.min(99, base+9);
+    let falta = ATTRS.length*base - ATTRS.reduce((t,a)=>t+m.at[a.k],0);
+    const ordem = ATTRS.map((a,i)=>i).filter(i=>ATTRS[i].k!==forte).sort((x,y)=>cen[x]-cen[y]);
+    const nO = ordem.length;
+    for(let g=0; falta!==0 && g<200; g++){
+      const i = falta>0 ? ordem[g%nO] : ordem[nO-1-(g%nO)];
+      const v = m.at[ATTRS[i].k] + Math.sign(falta);
+      if(v<=99 && v>=60){ m.at[ATTRS[i].k] = v; falta -= Math.sign(falta); }
+    }
+    Object.assign(m.at, HAB_FIXAS[m.name] || {});
+    // OVR = média das 8 habilidades.
+    m.ov = Math.round(ATTRS.reduce((t,a)=>t+m.at[a.k],0)/ATTRS.length);
+    m.top = ATTRS.slice().sort((a,b)=>m.at[b.k]-m.at[a.k])[0];
+    return m;
+  }).sort((a,b)=>b.ov-a.ov || a.name.localeCompare(b.name));
+})();
+const MC = Object.fromEntries(MCS.map(m=>[m.name,m]));
+
+/* ==========================================================
+   chemistry.js — Química: MCs que já foram trio numa final rendem mais juntos.
+   Cada título juntos vale 1,5. Máximo de +4 no trio.
+   ========================================================== */
+
+const PAIRS = {};
+EDICOES.forEach(e=>{
+  [[e.camp,1.5]].forEach(([trio,w])=>{
+    for(let i=0;i<3;i++) for(let j=i+1;j<3;j++){
+      const k = [trio[i],trio[j]].sort().join("|");
+      PAIRS[k] = (PAIRS[k]||0) + w;
+    }
+  });
+});
+const pairVal = (a,b)=>PAIRS[[a,b].sort().join("|")] || 0;
+function chem(names){
+  let s = 0;
+  for(let i=0;i<names.length;i++) for(let j=i+1;j<names.length;j++) s += pairVal(names[i],names[j]);
+  return Math.min(4, s*1.1);
+}
+const trioOv = names => Math.round(names.reduce((s,n)=>s+MC[n].ov,0)/names.length + chem(names));
+
+/* ==========================================================
+   state.js — Estado do jogo e salvamento local (só no aparelho)
+   ========================================================== */
+
+const SAVE_KEY = "rimx_save_v3";
+const HIST_KEY = "rimx_hist_v1";
+
+function freshState(){
+  return {screen:"intro", mode:null, trioName:"", roster:[], cands:[], skips:2, trios:[], stages:[],
+    selva:false, stageIdx:0, series:null, stats:{}, hist:null, result:null, legalPage:null, legalReturn:null};
+}
+let state = freshState();
+
+// Telas que não fazem parte de uma partida em andamento (não sobrescrevem o save).
+const NON_GAME_SCREENS = ["intro","regras","historico","elenco","legal"];
+function save(){
+  try{
+    if(NON_GAME_SCREENS.includes(state.screen)) return;
+    if(state.result) localStorage.removeItem(SAVE_KEY);
+    else localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+  }catch(e){}
+}
+function loadSave(){ try{ const s=localStorage.getItem(SAVE_KEY); return s?JSON.parse(s):null; }catch(e){ return null; } }
+function loadHist(){ try{ return JSON.parse(localStorage.getItem(HIST_KEY)||"[]"); }catch(e){ return []; } }
+function pushHist(entry){ try{ const h=loadHist(); h.unshift(entry); localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0,40))); }catch(e){} }
+
+// Selva: liga/desliga que vale para qualquer modo (atributos escondidos até o fim).
+let selvaPref = false;
+const isSelva = st => !!(st && (st.selva || st.mode==="selva"));   // "selva" antigo = save de versões anteriores
+const hiddenStats = () => isSelva(state) && !state.result;
+/* BDA de Aniversário: 16 trios, 4 fases, todas em MD5. */
+const N_TRIOS = 16;
+const STAGE_NAMES = ["Primeira Fase","Segunda Fase","Semifinal","Grande Final"];
+const BEST = STAGE_NAMES.map(()=>5);
+const LAST_STAGE = STAGE_NAMES.length-1;
+const MODE_LABELS = {classico:"BDA de Aniversário", selva:"BDA de Aniversário"};
+const modeLabel = m => MODE_LABELS[m] || "";
+// Nome do modo com " · Selva" quando a Selva estiver ligada.
+const modeTag = st => modeLabel(st.mode) + (isSelva(st) ? " · Selva" : "");
+
+/* ==========================================================
+   engine.js — Motor das batalhas (MD5: 2 rounds livres + 3 X1)
+   A narração só descreve o round. O jogo não cria rimas nem
+   coloca falas na boca de pessoas reais.
+   ========================================================== */
+
+function gauss(sd){ let u=0,v=0; while(!u)u=Math.random(); while(!v)v=Math.random(); return sd*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+
+const ROUND_TYPES = {
+  "Livre": {const:.16, flow:.13, metr:.11, ideo:.11, gast:.11, pres:.13, entr:.13, punch:.12, d:"Round livre: trio contra trio, os três rimam e a química conta. Pesa construção, flow, presença, entrega e punchline."},
+  "X1":    {const:.14, flow:.09, metr:.09, ideo:.12, gast:.19, pres:.10, entr:.14, punch:.13, d:"X1: um MC de cada trio, frente a frente. Pesa gastação, entrega, construção e punchline. Cada MC só faz um X1 na série."},
+};
+function roundPlan(best){ return best===5 ? ["Livre","Livre","X1","X1","X1"] : ["Livre","Livre","X1"]; }
+function x1Score(n){ const w=ROUND_TYPES.X1; return ATTRS.reduce((s,a)=>s+MC[n].at[a.k]*w[a.k],0); }
+function trioByIdx(i){ return state.trios[i]; }
+function x1Left(sr,key){
+  const t = trioByIdx(sr[key]);
+  const used = sr.rounds.filter(r=>r.x1).map(r=>r.x1[key]);
+  return t.mcs.filter(n=>!used.includes(n));
+}
+function youKey(sr){ return trioByIdx(sr.a).you ? "a" : trioByIdx(sr.b).you ? "b" : null; }
+
+const LINES = {
+  const:["{mc} armou a ideia desde o primeiro verso e fechou com uma virada que levantou a roda.","A construção de {mc} foi crescendo até o desfecho e pesou na votação.","{mc} plantou a premissa no começo e só revelou o golpe no fim."],
+  flow:["{mc} deslizou no beat com um flow que o outro lado não acompanhou.","{mc} mudou a cadência no meio e colou no instrumental.","As pausas de {mc} antes da punchline deixaram a roda em silêncio."],
+  metr:["{mc} encaixou rima interna atrás de rima interna sem sair do compasso.","{mc} manteve a métrica cravada no BPM mesmo sob pressão.","{mc} emendou multissilábicas e não atravessou o beat nenhuma vez."],
+  ideo:["{mc} trouxe vivência e crítica social e a roda abraçou a mensagem.","{mc} levou o round pro lado da consciência e ganhou o público.","{mc} transformou o tema numa reflexão que fez a plateia concordar em coro."],
+  gast:["{mc} achou um detalhe do adversário e a gastação fez a roda inteira rir.","{mc} veio com uma comparação tão exagerada que o outro lado não segurou o riso.","{mc} improvisou uma zoação na hora e tirou o oponente do sério."],
+  pres:["{mc} tomou conta da roda só com a postura.","{mc} encarou o adversário e puxou a plateia pro lado do trio.","{mc} leu o ambiente, segurou a calma e cresceu no fim do round."],
+  punch:["{mc} fechou com uma punchline de duplo sentido e a roda demorou pra entender, depois explodiu.","A punchline de {mc} veio em resposta direta ao oponente e decidiu a votação.","{mc} guardou a metáfora pro final e a última linha derrubou o round."],
+  entr:["{mc} projetou cada palavra com clareza e a punchline chegou inteira.","A entrega de {mc} teve o timing certo: calmo na hora certa, agressivo na hora certa.","{mc} soltou a última linha com tanta firmeza que a votação nem ficou perto."],
+};
+
+const LINES_PSICOPATA = [
+  "Psicopata de X1: {mc} cresceu no mano a mano e não deixou o adversário respirar.",
+  "Psicopata de X1: {mc} encarou, respondeu cada linha e fechou o X1 sem dar brecha.",
+  "Psicopata de X1: no um contra um, {mc} virou outro MC e a roda explodiu.",
+];
+
+function perf(name,type){
+  const w = ROUND_TYPES[type], m = MC[name];
+  let s = 0; ATTRS.forEach(a=>s+=m.at[a.k]*w[a.k]);
+  return s + gauss(5);
+}
+const nota = p => clamp((p-62)/3.6, 0, 10);
+
+function newSeries(a,b,best){ return {a,b,best,rounds:[],wa:0,wb:0,done:false,winner:null}; }
+
+function simRound(sr, yourPick){
+  const type = roundPlan(sr.best)[sr.rounds.length];
+  const A = trioByIdx(sr.a), B = trioByIdx(sr.b);
+  const last = sr.rounds[sr.rounds.length-1];
+  let x1 = null;
+  if(type==="X1"){
+    const yk = youKey(sr);
+    const choose = key=>{
+      const left = x1Left(sr,key);
+      if(key===yk){
+        if(yourPick && left.includes(yourPick)) return yourPick;
+        return left.slice().sort((p,q)=>x1Score(q)-x1Score(p))[0];
+      }
+      return pick(left);
+    };
+    x1 = {a:choose("a"), b:choose("b")};
+  }
+  const side = (t,key)=>{
+    const names = x1 ? [x1[key]] : t.mcs;
+    // Habilidade especial: bônus no X1 (ex.: Psicopata de X1).
+    const ps = names.map(n=>({n, p:perf(n,type) + (x1 ? especiais(n).reduce((t,e)=>t+(e.bonusX1||0),0) : 0)}));
+    const avg = ps.reduce((s,x)=>s+x.p,0)/ps.length;
+    const mom = last && last.w===key ? 0.8 : 0;
+    return {ps, score: avg + (x1?0:chem(t.mcs)) + mom + gauss(x1?3:2.2)};
+  };
+  const sa = side(A,"a"), sb = side(B,"b");
+  const w = sa.score>=sb.score ? "a" : "b";
+  const diff = Math.abs(sa.score-sb.score);
+  const pct = Math.round(clamp(51 + diff*2.6 + gauss(2), 51, 89));
+  const ws = w==="a" ? sa : sb;
+  const best = ws.ps.slice().sort((x,y)=>y.p-x.p)[0];
+  const wt = ROUND_TYPES[type];
+  // Habilidade que decidiu o round: sorteio ponderado pelo peso do round e pelo nível do MC nela.
+  const pesos = ATTRS.map(a=>Math.pow(Math.max(1, MC[best.n].at[a.k]-68), 2)*wt[a.k]);
+  let rr = Math.random()*pesos.reduce((x,y)=>x+y,0), attr = ATTRS[0].k;
+  for(let i=0;i<ATTRS.length;i++){ rr -= pesos[i]; if(rr<=0){ attr = ATTRS[i].k; break; } }
+  const psicopata = x1 && especiais(best.n).some(e=>e.bonusX1) && Math.random()<0.6;
+  const line = psicopata ? pick(LINES_PSICOPATA).replace(/\{mc\}/g, best.n) : pick(LINES[attr]).replace("{mc}", best.n);
+  [[sa,w==="a"],[sb,w==="b"]].forEach(([s,won])=>s.ps.forEach(x=>{
+    const st = state.stats[x.n] || (state.stats[x.n] = {r:0,sum:0,dest:0,rw:0});
+    st.r++; st.sum += nota(x.p); if(won) st.rw++; if(x.n===best.n) st.dest++;
+  }));
+  sr.rounds.push({type,w,pct,dest:best.n,line,x1});
+  if(w==="a") sr.wa++; else sr.wb++;
+  const need = Math.ceil(sr.best/2);
+  if(sr.wa>=need || sr.wb>=need){ sr.done = true; sr.winner = sr.wa>sr.wb ? sr.a : sr.b; }
+}
+function simSeries(sr){ while(!sr.done) simRound(sr); return sr; }
+
+/* ==========================================================
+   flow.js — Fluxo: escalação, chave de 16 trios
+   ========================================================== */
+
+function startMode(mode){
+  state = freshState();
+  state.mode = mode;
+  state.selva = selvaPref;
+  state.screen = "nome";
+  render();
+}
+function drawCands(){
+  const taken = new Set(state.roster);
+  state.cands = shuffle(MCS.filter(m=>!taken.has(m.name))).slice(0,4).map(m=>m.name);
+}
+function startDraft(){
+  const inp = document.getElementById("trio-name");
+  state.trioName = (inp && inp.value.trim().slice(0,28)) || "Seu Trio";
+  state.screen = "draft"; drawCands(); render();
+}
+function pickCand(n){
+  if(!state.cands.includes(n) || state.roster.length>=3) return;
+  state.roster.push(n);
+  if(state.roster.length<3) drawCands(); else state.cands = [];
+  announce(`${n} entrou no trio. ${state.roster.length} de 3.`);
+  render();
+}
+function skipCands(){ if(state.skips>0){ state.skips--; drawCands(); announce("Novos MCs sorteados."); render(); } }
+
+function buildAITrios(){
+  const taken = new Set(state.roster);
+  const pool = MCS.filter(m=>!taken.has(m.name)).map(m=>({n:m.name, s:m.ov+gauss(4)}))
+    .sort((a,b)=>b.s-a.s).slice(0,(N_TRIOS-1)*3).map(x=>x.n);
+  // Divisão em "cobra" para os trios da IA ficarem equilibrados.
+  const nIA = N_TRIOS-1;
+  const trios = Array.from({length:nIA}, ()=>[]);
+  pool.forEach((n,i)=>{ const r=Math.floor(i/nIA), c=i%nIA; trios[r%2===0?c:nIA-1-c].push(n); });
+  return trios.map(mcs=>{
+    const lead = mcs.slice().sort((a,b)=>MC[b].ov-MC[a].ov)[0];
+    return {name:"Trio de "+lead, mcs:shuffle(mcs), you:false};
+  });
+}
+function pairUp(arr,stage){ const m=[]; for(let i=0;i<arr.length;i+=2) m.push(newSeries(arr[i],arr[i+1],BEST[stage])); return m; }
+function youIdx(){ return state.trios.findIndex(t=>t.you); }
+function yourSeries(){ const st=state.stages[state.stageIdx]; return st && st.find(s=>s.a===youIdx()||s.b===youIdx()); }
+
+function startTournament(){
+  const you = {name:state.trioName, mcs:state.roster.slice(), you:true};
+  state.trios = shuffle([you, ...buildAITrios()]);
+  state.stages = [pairUp([...Array(N_TRIOS).keys()],0)];
+  state.stageIdx = 0;
+  state.screen = "chave"; render();
+}
+function playStage(){ state.series = yourSeries(); state.screen = "batalha"; render(); }
+
+function finishStage(){
+  const st = state.stages[state.stageIdx];
+  st.forEach(s=>{ if(!s.done) simSeries(s); });
+  const youAlive = st.some(s=>s.winner===youIdx());
+  if(state.stageIdx===LAST_STAGE || !youAlive){
+    let i = state.stageIdx;
+    while(i<LAST_STAGE){
+      const next = pairUp(state.stages[i].map(s=>s.winner), i+1);
+      next.forEach(simSeries);
+      state.stages.push(next); i++;
+    }
+    state.stageIdx = LAST_STAGE;
+    endTournament();
+    return;
+  }
+  state.stages.push(pairUp(st.map(s=>s.winner), state.stageIdx+1));
+  state.stageIdx++;
+  state.series = null; state.screen = "chave"; render();
+}
+function mvpOf(names){
+  return names.map(n=>{ const s=state.stats[n]||{r:1,sum:0,dest:0,rw:0}; return {n, v:(s.sum/Math.max(1,s.r)) + s.dest*0.35}; })
+    .sort((a,b)=>b.v-a.v)[0];
+}
+function endTournament(){
+  const final = state.stages[LAST_STAGE][0];
+  const champ = trioByIdx(final.winner), vice = trioByIdx(final.winner===final.a ? final.b : final.a);
+  const y = youIdx();
+  let place;
+  if(final.winner===y) place = "Campeão";
+  else if(final.a===y || final.b===y) place = "Vice";
+  else place = STAGE_NAMES[Math.max(...state.stages.map((st,i)=>st.some(s=>s.a===y||s.b===y)?i:0))];
+  const mvp = mvpOf(champ.mcs);
+  state.result = {place, champ:champ.name, champMcs:champ.mcs, vice:vice.name,
+    placar:`${Math.max(final.wa,final.wb)}\u2060–\u2060${Math.min(final.wa,final.wb)}`, mvp:mvp.n};
+  pushHist({d:new Date().toISOString(), mode:state.mode, trio:state.trioName, mcs:state.roster, place, champ:champ.name, mvp:mvp.n, selva:state.selva});
+  state.screen = "fim"; render();
+}
+
+function shareText(){
+  const r = state.result;
+  return `Meu trio ${state.trioName} (${state.roster.join(", ")}) terminou como ${r.place} no RIMX, da Zart Jogos. Campeão: ${r.champ}. MVP: ${r.mvp}.`;
+}
+
+/* ==========================================================
+   screens.js — Telas do jogo (HTML gerado)
+   Cada tela tem um único <h1>, para leitores de tela.
+   ========================================================== */
+
+const esc = s => String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function achChips(m){
+  const c = [];
+  if(m.x.uf) c.push(`<span class="chip">${m.x.uf}</span>`);
+  (SELOS[m.name]||[]).forEach(t=>c.push(`<span class="chip gold">${esc(t)}</span>`));
+  if(m.fms==="camp") c.push(`<span class="chip gold">Campeão FMS</span>`);
+  if(m.nTitles.length) c.push(`<span class="chip gold">Campeão Nacional ${m.nTitles.join(", ")}</span>`);
+  if(m.lTitles.length) c.push(`<span class="chip gold">Campeão Liga dos MC's ${m.lTitles.join(", ")}</span>`);
+  if(m.titles.length) c.push(`<span class="chip gold">${m.titles.length}× campeão de trio</span>`);
+  if(m.mvps.length) c.push(`<span class="chip gold">${m.mvps.length}× MVP</span>`);
+  if(estN(m.x.est)) c.push(`<span class="chip gold">Campeão estadual${m.x.uf?" "+m.x.uf:""} ${estTxt(m.x.est)}</span>`);
+  if(m.x.rb) c.push(`<span class="chip gold">Campeão Red Bull FrancaMente ${m.x.rbAno}</span>`);
+  return c.join("");
+}
+function especialChips(m){
+  if(hiddenStats()) return "";
+  return especiais(m.name).map(e=>`<span class="chip especial" title="${esc(e.d)}">★ ${esc(e.nome)}</span>`).join("");
+}
+function barsHTML(m){
+  return `<div class="bars">${ATTRS.map(a=>`<div class="bar"><span>${a.l}<b>${m.at[a.k]}</b></span><i aria-hidden="true"><u style="width:${(m.at[a.k]-50)*2}%"></u></i></div>`).join("")}</div>`;
+}
+// Texto lido por leitor de tela no botão do candidato.
+function mcAria(m){
+  if(hiddenStats()) return `${m.name}, atributos escondidos`;
+  const esp = especiais(m.name).map(e=>`, habilidade especial ${e.nome}`).join("");
+  return `${m.name}, OVR ${m.ov}, ` + ATTRS.map(a=>`${a.full} ${m.at[a.k]}`).join(", ") + esp;
+}
+
+/* ---------------- INÍCIO ---------------- */
+function introHTML(){
+  const sv = loadSave();
+  return `
+  <section class="panel angle">
+    <p class="eyebrow">Fantasy de batalha de rima · Trios</p>
+    <h1 class="hero">RIMX<span class="hero-sub">Monte o seu trio e leve a roda</span></h1>
+    <p class="lead">Escale 3 MCs entre ${MCS.length} nomes da cena: campeões nacionais (2003 a 2026), das edições de aniversário e estaduais, e MCs de trios da BDA, e dispute o torneio contra outros 15 trios. Toda batalha é MD5: dois rounds livres de trio contra trio e três X1. Química conta: quem já foi trio junto rende mais.</p>
+    <div class="modes">
+      ${sv?`<button type="button" class="mode resume" data-act="resume"><span class="k" aria-hidden="true">▶</span><span class="mode-txt"><span class="mode-t">Continuar</span><span class="mode-d">${esc(sv.trioName||"Torneio em andamento")} · ${modeTag(sv)}</span></span><span class="arr" aria-hidden="true">›</span></button>`:""}
+      <button type="button" class="mode" data-mode="classico"><span class="k" aria-hidden="true">01</span><span class="mode-txt"><span class="mode-t">BDA de Aniversário</span><span class="mode-d">Escale seu trio e jogue o torneio${selvaPref?" · Selva":""}</span></span><span class="arr" aria-hidden="true">›</span></button>
+    </div>
+    <div class="selva-row">
+      <button type="button" class="selva-toggle ${selvaPref?"on":""}" data-act="selva" aria-pressed="${selvaPref}">
+        <span class="sw" aria-hidden="true"><i></i></span>
+        <span class="mode-txt"><span class="mode-t">Modo Selva ${selvaPref?"ligado":"desligado"}</span><span class="mode-d">Vale para qualquer modo: OVR, habilidades e química escondidos até o fim</span></span>
+      </button>
+    </div>
+    <nav class="links" aria-label="Mais do RIMX">
+      <button type="button" class="inline-link" data-act="regras">Regras</button>
+      <button type="button" class="inline-link" data-act="historico">Histórico</button>
+      <button type="button" class="inline-link" data-act="elenco">Elenco</button>
+    </nav>
+  </section>
+  <p class="disc">Jogo fan-made, gratuito e sem fins lucrativos, sem ligação oficial com batalhas, ligas ou MCs citados. Os nomes de MCs reais aparecem como homenagem. Atributos e resultados são estimativas fictícias, não avaliações oficiais. O jogo não cria rimas: a narração só descreve o round.</p>`;
+}
+
+/* ---------------- NOME DO TRIO ---------------- */
+function nomeHTML(){
+  return `
+  <section class="panel">
+    <h1 class="h1">Nome do trio</h1>
+    <form id="nome-form" novalidate>
+      <label for="trio-name" class="field-label">Como seu trio vai ser chamado na chave?</label>
+      <input type="text" id="trio-name" name="trio" maxlength="28" placeholder="Seu Trio" autocomplete="off" data-autofocus aria-describedby="trio-hint" value="${esc(state.trioName)}">
+      <p class="field-hint" id="trio-hint">Opcional. O nome fica só no seu aparelho e serve só para aparecer na chave. Nada é enviado. <button type="button" class="inline-link" data-legal="privacy">Política de Privacidade</button></p>
+      <div class="btn-row"><button type="submit" class="btn">Começar a escalação</button><button type="button" class="btn secondary" data-act="home">Voltar</button></div>
+    </form>
+  </section>`;
+}
+
+/* ---------------- ESCALAÇÃO ---------------- */
+function draftHTML(){
+  const slots = [0,1,2].map(i=>{
+    const n = state.roster[i];
+    return n ? `<li class="slot on"><span class="n">${esc(n)}</span><span class="s">${hiddenStats()?"??":MC[n].ov}</span></li>`
+             : `<li class="slot"><span class="s">MC ${i+1}: vaga aberta</span></li>`;
+  }).join("");
+  let body;
+  if(state.roster.length>=3){
+    const c = chem(state.roster);
+    body = `<section class="panel center">
+      <h2>Trio fechado</h2>
+      <p class="lead">${hiddenStats()?"Os números ficam escondidos até o fim.":`Força do trio: <b class="gold-txt">${trioOv(state.roster)}</b>${c>0?` · química +${c.toFixed(1)}`:""}`}</p>
+      <div class="btn-row c"><button type="button" class="btn" data-act="torneio">Ir pro torneio</button></div>
+    </section>`;
+  } else {
+    body = `<section class="panel">
+      <div class="row-between"><h2>Escolha o MC ${state.roster.length+1}</h2><button type="button" class="btn secondary sm" data-act="skip" ${state.skips?"":"disabled"}>Sortear outros (${state.skips})</button></div>
+      <div class="cands">${state.cands.map(n=>{
+        const m = MC[n];
+        const mates = state.roster.filter(r=>pairVal(r,n)>0);
+        const showChem = mates.length && !hiddenStats();
+        const chemChip = showChem ? `<span class="chip green">Já fez trio com ${mates.map(esc).join(" e ")}</span>` : "";
+        return `<button type="button" class="cand ${showChem?"chem":""}" data-pick="${esc(n)}" aria-label="Escolher ${esc(mcAria(m))}${showChem?", já fez trio com "+esc(mates.join(" e ")):""}">
+          <span class="nm">${esc(n)}</span>
+          ${hiddenStats()?`<span class="ov">??<small>OVR</small></span><span class="hidden-note">Atributos escondidos no modo Selva</span>`:`<span class="ov">${m.ov}<small>OVR</small></span>${barsHTML(m)}`}
+          <span class="chips">${especialChips(m)}${hiddenStats()?"":`<span class="chip">Forte em ${m.top.full}</span>`}${achChips(m)}${chemChip}</span>
+        </button>`;}).join("")}</div>
+    </section>`;
+  }
+  return `
+  <section class="panel">
+    <div class="row-between"><h1 class="h1">${esc(state.trioName)}</h1><span class="eyebrow">${state.roster.length}/3</span></div>
+    <ul class="slots" aria-label="Vagas do trio">${slots}</ul>
+  </section>
+  ${body}`;
+}
+
+/* ---------------- CHAVE ---------------- */
+function matchRow(s){
+  const A = trioByIdx(s.a), B = trioByIdx(s.b);
+  const cls = t => !s.done ? "" : (s.winner===t ? "w" : "l");
+  const team = (t,i)=>`<div class="t ${cls(i)}"><div class="tn">${esc(t.name)}${t.you?' <span class="you-tag">você</span>':""}${hiddenStats()?"":` <span class="eyebrow">${trioOv(t.mcs)}</span>`}</div><div class="tm">${t.mcs.map(esc).join(" · ")}</div></div>`;
+  const label = s.done ? `${A.name} ${s.wa} a ${s.wb} ${B.name}` : `${A.name} contra ${B.name}`;
+  return `<li class="mt ${A.you||B.you?"you":""}" aria-label="${esc(label)}">${team(A,s.a)}<div class="sc" aria-hidden="true">${s.done?`${s.wa}–${s.wb}`:"vs"}</div>${team(B,s.b)}</li>`;
+}
+function stageList(s,i){ return `<div class="stage"><h3 class="eyebrow">${STAGE_NAMES[i]}</h3><ul class="mt-list">${s.map(matchRow).join("")}</ul></div>`; }
+function chaveHTML(){
+  const st = state.stages[state.stageIdx];
+  const prev = state.stages.slice(0,state.stageIdx).map(stageList).join("");
+  return `
+  <section class="panel">
+    <p class="eyebrow">${STAGE_NAMES[state.stageIdx]} · melhor de ${BEST[state.stageIdx]}</p>
+    <h1 class="h1">Chave</h1>
+    <ul class="mt-list">${st.map(matchRow).join("")}</ul>
+    <div class="btn-row"><button type="button" class="btn" data-act="jogar">Jogar ${STAGE_NAMES[state.stageIdx].toLowerCase()}</button></div>
+  </section>
+  ${prev?`<section class="panel"><h2>Fases anteriores</h2>${prev}</section>`:""}`;
+}
+
+/* ---------------- BATALHA ---------------- */
+function batalhaHTML(){
+  const sr = state.series, A = trioByIdx(sr.a), B = trioByIdx(sr.b);
+  const stageLabel = STAGE_NAMES[state.stageIdx];
+  const next = roundPlan(sr.best)[sr.rounds.length];
+  const rounds = sr.rounds.map((r,i)=>{
+    const wt = r.w==="a" ? A : B;
+    const pa = r.w==="a" ? r.pct : 100-r.pct;
+    const winnerName = r.x1 ? r.x1[r.w] : wt.name;
+    return `<li class="rd ${r.w}${i===sr.rounds.length-1?" new":""}">
+      <div class="h"><span class="rd-t">Round ${i+1} · ${r.x1?`X1 · ${esc(r.x1.a)} vs ${esc(r.x1.b)}`:"Livre"}</span><span class="rd-w side-${r.w}">${esc(winnerName)}</span></div>
+      <div class="vote" role="img" aria-label="Votação da plateia: ${pa}% para ${esc(A.name)}, ${100-pa}% para ${esc(B.name)}"><u style="width:${pa}%"></u></div>
+      <div class="vl" aria-hidden="true"><span>${pa}%</span><span>votação da plateia</span><span>${100-pa}%</span></div>
+      <p>${esc(r.line)}</p>
+    </li>`;}).reverse().join("");
+  let actions;
+  if(sr.done){
+    actions = `<section class="panel center"><h2>${esc(trioByIdx(sr.winner).name)} vence ${Math.max(sr.wa,sr.wb)}–${Math.min(sr.wa,sr.wb)}</h2><div class="btn-row c"><button type="button" class="btn" data-act="pos">Continuar</button></div></section>`;
+  } else if(next==="X1" && youKey(sr)){
+    const yk = youKey(sr);
+    actions = `<section class="panel"><p class="eyebrow">Próximo: round ${sr.rounds.length+1} · X1</p><h2>Quem do seu trio vai pro X1?</h2><p class="lead">O adversário escolhe sem você ver.</p>
+      <div class="cands">${x1Left(sr,yk).map(n=>{ const m=MC[n]; return `<button type="button" class="cand" data-x1="${esc(n)}" aria-label="Mandar ${esc(mcAria(m))} pro X1"><span class="nm">${esc(n)}</span>${hiddenStats()?`<span class="ov">??<small>OVR</small></span>`:`<span class="ov">${m.ov}<small>OVR</small></span>${barsHTML(m)}${especialChips(m)?`<span class="chips">${especialChips(m)}</span>`:""}`}</button>`; }).join("")}</div>
+      <p class="eyebrow">Ainda no outro trio: ${x1Left(sr,yk==="a"?"b":"a").map(esc).join(" · ")}</p>
+      <div class="btn-row"><button type="button" class="btn secondary" data-act="simall">Simular o resto</button></div></section>`;
+  } else {
+    actions = `<section class="panel"><p class="eyebrow">Próximo: round ${sr.rounds.length+1} · ${next}</p><p class="lead">${ROUND_TYPES[next].d}</p><div class="btn-row"><button type="button" class="btn" data-act="round">Rodar round</button><button type="button" class="btn secondary" data-act="simall">Simular o resto</button></div></section>`;
+  }
+  return `
+  <h1 class="sr-only">Batalha: ${esc(A.name)} contra ${esc(B.name)}</h1>
+  <div class="board" aria-label="Placar: ${esc(A.name)} ${sr.wa}, ${esc(B.name)} ${sr.wb}" role="group">
+    <div class="side"><div class="tn side-a">${esc(A.name)}</div><div class="tm">${A.mcs.map(esc).join(" · ")}</div></div>
+    <div class="score" aria-hidden="true">${sr.wa}<span>–</span>${sr.wb}</div>
+    <div class="side"><div class="tn side-b">${esc(B.name)}</div><div class="tm">${B.mcs.map(esc).join(" · ")}</div></div>
+    <div class="meta">${stageLabel} · melhor de ${sr.best}</div>
+  </div>
+  ${actions}
+  ${rounds?`<section aria-label="Rounds"><ol class="rounds" reversed>${rounds}</ol></section>`:""}`;
+}
+
+/* ---------------- FIM ---------------- */
+function statsTable(names, mvp, caption){
+  return `<div class="tbl-wrap" tabindex="0" role="region" aria-label="${esc(caption)}"><table><caption class="sr-only">${esc(caption)}</caption><thead><tr><th scope="col">MC</th><th scope="col" class="n">Nota</th><th scope="col" class="n">Destaques</th><th scope="col" class="n">Rounds</th><th scope="col" class="n">OVR</th></tr></thead><tbody>
+  ${names.map(n=>{ const s=state.stats[n]||{r:0,sum:0,dest:0,rw:0}; return `<tr class="${n===mvp?"mvp":""}"><th scope="row">${esc(n)}${n===mvp?" · MVP":""}</th><td class="n">${s.r?(s.sum/s.r).toFixed(1):"–"}</td><td class="n">${s.dest}</td><td class="n">${s.rw}/${s.r}</td><td class="n">${MC[n].ov}</td></tr>`; }).join("")}
+  </tbody></table></div>`;
+}
+function endButtons(){
+  return `<div class="btn-row c"><button type="button" class="btn" data-act="again">Jogar de novo</button><button type="button" class="btn secondary" data-act="copy">Copiar resultado</button><button type="button" class="btn secondary" data-act="home">Início</button></div>`;
+}
+function fimHTML(){
+  const r = state.result;
+  const won = r.place==="Campeão";
+  return `
+  <section class="panel center">
+    <p class="eyebrow">${esc(state.trioName)}</p>
+    <h1 class="big ${won?"win":""}">${won?"Campeões":r.place==="Vice"?"Vice-campeões":"Eliminados"}</h1>
+    <p class="lead">${won?`Título em cima de ${esc(r.vice)} por ${r.placar}.`:r.place==="Vice"?`Perderam a final para ${esc(r.champ)} por ${r.placar}.`:`Caíram na ${r.place.toLowerCase()}. Campeão: ${esc(r.champ)} (${r.champMcs.map(esc).join(", ")}).`}</p>
+  </section>
+  <div class="mvpbox"><p class="eyebrow">MVP do torneio</p><p class="nm">${esc(r.mvp)}</p><p class="lead">${esc(r.champ)}</p></div>
+  <section class="panel"><h2>Seu trio</h2>${statsTable(state.roster, r.mvp, "Desempenho do seu trio")}
+    ${isSelva(state)?`<div class="cands">${state.roster.map(n=>`<div class="cand static"><span class="nm">${esc(n)}</span><span class="ov">${MC[n].ov}<small>OVR</small></span>${barsHTML(MC[n])}</div>`).join("")}</div>`:""}</section>
+  <section class="panel"><h2>Chave completa</h2>${state.stages.map(stageList).join("")}</section>
+  ${endButtons()}`;
+}
+
+/* ---------------- REGRAS ---------------- */
+function regrasHTML(){
+  return `
+  <section class="panel rules">
+    <h1 class="h1">Regras</h1>
+    <h2>Escalação</h2>
+    <p>Seu trio tem 3 vagas. A cada escolha aparecem 4 MCs sorteados e você fica com 1. Dá pra pedir outro sorteio 2 vezes na escalação toda.</p>
+    <h2>As 8 habilidades</h2>
+    <ul>${ATTRS.map(a=>`<li><b>${a.full}:</b> ${a.d}</li>`).join("")}</ul>
+    <p>O OVR vem dos títulos: todo MC começa com 80 e soma 4 por título nacional (Liga dos MC's ou Duelo de MCs Nacional), 4 pelo título da FMS, 3 por título de trio nas edições de aniversário, 2 pelo Red Bull FrancaMente, 1,5 por MVP e 1 por título estadual (até 3). O máximo é 99. Alguns MCs têm o OVR ajustado na mão. As 8 habilidades variam em volta do OVR, e a média delas é o próprio OVR. Vices não contam. Nada disso é avaliação oficial.</p>
+    <h2>Formato da batalha (MD5)</h2>
+    <ul>
+      <li><b>Rounds 1 e 2 · Livre:</b> trio contra trio. Os três rimam, pesa mais construção, flow, presença de palco, entrega e punchline, e a química do trio conta.</li>
+      <li><b>Rounds 3, 4 e 5 · X1:</b> um MC de cada trio, frente a frente. Você escolhe quem manda em cada X1, e cada MC só faz um X1 por série. Pesa mais gastação, entrega, construção e punchline. A química não entra.</li>
+    </ul>
+    <p>Quem fechar 3 rounds primeiro vence, então o round 5 só acontece se estiver 2–2. Quem ganha um round entra no seguinte com um pouco de embalo.</p>
+    <h2>Química</h2>
+    <p>MCs que já foram trio campeão juntos rendem mais juntos. Quanto mais títulos juntos, maior o bônus.</p>
+    <h2>Torneio</h2>
+    <p>BDA de Aniversário: 16 trios e 4 fases, todas em melhor de 5: Primeira Fase, Segunda Fase, Semifinal e Grande Final. O MVP é o MC do trio campeão com a melhor nota média e mais destaques.</p>
+    <h2>Habilidade especial</h2>
+    <ul>${Object.entries(ESPECIAL_DE).map(([n,ks])=>ks.map(k=>`<li><b>${ESPECIAIS[k].nome}</b> (só ${esc(n)}): ${ESPECIAIS[k].d} Não muda o OVR.</li>`).join("")).join("")}</ul>
+    <h2>Selva</h2>
+    <p>A Selva é um liga/desliga na tela inicial e vale para qualquer modo. Com ela ligada, OVR, habilidades, habilidade especial e química ficam escondidos até o fim do torneio.</p>
+    <h2>Teclado</h2>
+    <p>Use Tab para andar entre os botões, Enter para escolher e Esc para voltar ao início nas telas de consulta.</p>
+    <div class="btn-row"><button type="button" class="btn secondary" data-act="home">Voltar</button></div>
+  </section>`;
+}
+
+/* ---------------- ELENCO ---------------- */
+function elencoHTML(){
+  return `
+  <section class="panel">
+    <h1 class="h1">Elenco</h1>
+    <p class="lead">${MCS.length} MCs: campeões nacionais da Liga dos MC's (2003 a 2013) e do Duelo de MCs Nacional (2012 a 2026), campeões e MVPs das edições de aniversário em trio (2017 a 2026) campeões estaduais do RJ (2015 a 2026) e de SP (2018 a 2026), e MCs de trios da BDA. Os títulos vêm de fontes públicas; os atributos são fictícios.</p>
+    <div class="tbl-wrap" tabindex="0" role="region" aria-label="Tabela do elenco, role para o lado para ver tudo"><table><caption class="sr-only">Elenco completo com atributos e títulos</caption><thead><tr><th scope="col">MC</th><th scope="col" class="n">OVR</th>${ATTRS.map(a=>`<th scope="col" class="n"><abbr title="${a.full}">${a.l}</abbr></th>`).join("")}<th scope="col" class="n">Nac.</th><th scope="col" class="n">Trio</th><th scope="col" class="n">MVP</th><th scope="col">FMS</th><th scope="col" class="n">Estad.</th><th scope="col">UF</th></tr></thead><tbody>
+    ${MCS.map(m=>`<tr><th scope="row">${esc(m.name)}${especiais(m.name).length?` <span class="gold-txt" title="${esc(especiais(m.name).map(e=>e.nome).join(", "))}">★</span><span class="sr-only"> (${esc(especiais(m.name).map(e=>e.nome).join(", "))})</span>`:""}</th><td class="n gold-txt">${m.ov}</td>${ATTRS.map(a=>`<td class="n">${m.at[a.k]}</td>`).join("")}<td class="n">${m.nTitles.length+m.lTitles.length}</td><td class="n">${m.titles.length}</td><td class="n">${m.mvps.length}</td><td>${m.fms==="camp"?"Campeão":""}</td><td class="n">${estN(m.x.est)||""}</td><td>${m.x.uf||""}</td></tr>`).join("")}
+    </tbody></table></div>
+    <p class="field-hint">Viu algum título errado ou faltando? Mande a correção pelo e-mail do rodapé.</p>
+    <div class="btn-row"><button type="button" class="btn secondary" data-act="home">Voltar</button></div>
+  </section>`;
+}
+
+/* ---------------- HISTÓRICO ---------------- */
+function historicoHTML(){
+  const h = loadHist();
+  return `
+  <section class="panel">
+    <h1 class="h1">Histórico</h1>
+    ${h.length?`<div class="tbl-wrap" tabindex="0" role="region" aria-label="Suas campanhas"><table><caption class="sr-only">Suas últimas campanhas</caption><thead><tr><th scope="col">Data</th><th scope="col">Modo</th><th scope="col">Trio</th><th scope="col">Resultado</th><th scope="col">MVP</th></tr></thead><tbody>
+    ${h.map(x=>`<tr><td>${new Date(x.d).toLocaleDateString("pt-BR")}</td><td>${modeTag(x)}${x.ano?` ${x.ano}`:""}</td><td>${(x.mcs||[]).map(esc).join(", ")}</td><td class="${x.place==="Campeão"?"gold-txt":""}">${esc(x.place)}</td><td>${esc(x.mvp)}</td></tr>`).join("")}
+    </tbody></table></div>
+    <div class="btn-row"><button type="button" class="btn secondary" data-act="clearhist">Apagar histórico</button></div>`
+    :`<p class="lead">Nenhuma campanha ainda. Termine um torneio e ele aparece aqui.</p>`}
+    <div class="btn-row"><button type="button" class="btn secondary" data-act="home">Voltar</button></div>
+  </section>`;
+}
+
+/* ==========================================================
+   legal.js — Padrão Zart: rodapé, aviso de cookies, páginas legais e acessibilidade
+   (Política de Privacidade, Termos de Uso, Política de Reembolso e Cookies).
+   Responsável: wasmorf (Grupo Zart). Sem CPF/CNPJ informado.
+   ========================================================== */
+
+const LEGAL_UPDATED = "29/11/2026";
+const CONSENT_KEY = "zart_cookie_consent";
+const FONTS_URL = "https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap";
+const ZART_RESPONSIBLE = "wasmorf";
+const ZART_CONTACT_EMAIL = "projetozart@gmail.com";
+
+function lgEmailHTML(){ return `<a href="mailto:${ZART_CONTACT_EMAIL}">${ZART_CONTACT_EMAIL}</a>`; }
+
+/* ---------------- CONSENTIMENTO ---------------- */
+// O RIMX não usa cookies próprios nem rastreamento. O único serviço de terceiros é o Google Fonts,
+// que recebe o IP de quem acessa — por isso ele só carrega DEPOIS que a pessoa aceita.
+function getConsent(){ try{ return localStorage.getItem(CONSENT_KEY); }catch(e){ return null; } }
+function setConsent(v){
+  try{ localStorage.setItem(CONSENT_KEY, v); localStorage.setItem(CONSENT_KEY+"_date", new Date().toISOString()); }catch(e){}
+  applyConsent();
+}
+function applyConsent(){
+  const link = document.getElementById("google-fonts-link");
+  if(getConsent()==="accepted"){
+    if(!link){
+      const l = document.createElement("link");
+      l.id = "google-fonts-link"; l.rel = "stylesheet"; l.href = FONTS_URL;
+      document.head.appendChild(l);
+    }
+  } else if(link){
+    link.remove();
+  }
+}
+let consentOpen = false;
+function consentBannerHTML(){
+  return `
+  <section class="consent" role="region" aria-labelledby="consent-title">
+    <h2 id="consent-title" class="consent-title">Cookies e privacidade</h2>
+    <p>O RIMX não usa cookies de rastreamento nem anúncios. Só as fontes do site vêm do Google Fonts, que recebe o seu IP. Se você aceitar, carregamos essas fontes; se recusar, usamos as fontes do seu aparelho e o jogo funciona igual.
+      <button type="button" class="inline-link" data-legal="privacy">Política de Privacidade</button></p>
+    <div class="consent-actions">
+      <button type="button" class="btn" id="consent-accept">Aceitar</button>
+      <button type="button" class="btn secondary" id="consent-reject">Recusar</button>
+    </div>
+  </section>`;
+}
+function renderConsent(){
+  const root = document.getElementById("consent-root");
+  if(!root) return;
+  const show = consentOpen || !getConsent();
+  root.innerHTML = show ? consentBannerHTML() : "";
+  if(!show) return;
+  const done = v=>{
+    setConsent(v); consentOpen = false; renderConsent();
+    announce(v==="accepted" ? "Escolha salva: aceito." : "Escolha salva: recusado.");
+    if(state.screen==="legal") render();
+    const main = document.getElementById("app"); if(main) main.focus();
+  };
+  document.getElementById("consent-accept").onclick = ()=>done("accepted");
+  document.getElementById("consent-reject").onclick = ()=>done("rejected");
+  root.querySelectorAll("[data-legal]").forEach(b=>b.onclick = ()=>openLegal(b.dataset.legal));
+}
+function openConsentPrefs(){
+  consentOpen = true; renderConsent();
+  const b = document.getElementById("consent-accept"); if(b) b.focus();
+}
+
+/* ---------------- LEITOR DE TELA E TECLADO ---------------- */
+function announce(msg){
+  const el = document.getElementById("sr-status");
+  if(!el) return;
+  el.textContent = "";
+  setTimeout(()=>{ el.textContent = msg; }, 30);
+}
+let lastAnnouncedScreen = null;
+// Depois de cada render: avisa a troca de tela e leva o foco pro título dela.
+function a11yAfterRender(){
+  if(state.screen===lastAnnouncedScreen) return;
+  const primeira = lastAnnouncedScreen===null;
+  lastAnnouncedScreen = state.screen;
+  const h1 = document.querySelector("#app h1");
+  if(!h1 || primeira) return;
+  // Telas com campo de texto levam o foco direto pro campo (o rótulo dele é lido junto).
+  const campo = document.querySelector("#app [data-autofocus]");
+  if(campo){ campo.focus(); announce(h1.textContent.trim()); return; }
+  h1.setAttribute("tabindex","-1");
+  h1.focus({preventScroll:false});
+  announce(h1.textContent.trim());
+}
+// Esc: fecha o aviso de cookies reaberto, sai das páginas legais e das telas de consulta.
+const ESC_BACK_SCREENS = ["legal","regras","historico","elenco","nome"];
+document.addEventListener("keydown", e=>{
+  if(e.key!=="Escape") return;
+  if(consentOpen && getConsent()){ consentOpen = false; renderConsent(); return; }
+  if(ESC_BACK_SCREENS.includes(state.screen)){
+    if(state.screen==="legal" && state.legalReturn && state.legalReturn!=="legal"){ state.screen = state.legalReturn; render(); }
+    else goHome();
+  }
+});
+
+/* ---------------- RODAPÉ ---------------- */
+function updateFooter(){
+  document.querySelectorAll("#site-footer [data-legal]").forEach(b=>{ b.onclick = ()=>openLegal(b.dataset.legal); });
+  const prefs = document.getElementById("cookie-prefs-btn");
+  if(prefs) prefs.onclick = openConsentPrefs;
+}
+
+/* ---------------- PÁGINAS LEGAIS ---------------- */
+function openLegal(page){
+  if(state.screen!=="legal") state.legalReturn = state.screen;
+  state.legalPage = page || "privacy";
+  state.screen = "legal";
+  consentOpen = false; renderConsent();
+  render();
+  const h1 = document.querySelector("#app h1");
+  if(h1){ h1.setAttribute("tabindex","-1"); h1.focus(); }
+}
+
+function legalPages(){
+  const E = lgEmailHTML();
+  const chaves = `<ul>
+      <li><code>${SAVE_KEY}</code> — torneio em andamento, incluindo o nome que você deu ao seu trio</li>
+      <li><code>${HIST_KEY}</code> — histórico das suas últimas campanhas</li>
+      <li><code>${CONSENT_KEY}</code> — a sua escolha sobre cookies e a data dela</li>
+    </ul>`;
+  const escolha = getConsent()==="accepted" ? "aceito" : getConsent()==="rejected" ? "recusado" : "ainda não escolhida";
+  return {
+    privacy:{
+      title:"Política de Privacidade",
+      sections:[
+        ["Quem é o responsável",
+         `<p>O RIMX, da Zart Jogos, é um projeto do <strong>Grupo Zart</strong>, que é o controlador dos dados tratados neste site (responsável: ${ZART_RESPONSIBLE}), nos termos da Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018). Contato: ${E}.</p>`],
+        ["Quais dados são tratados e para quê",
+         `<p><strong>Não pedimos cadastro, não temos formulários que enviam dados e não usamos analytics, pixels nem anúncios.</strong></p>
+          <p><strong>1. Dados guardados só no seu aparelho.</strong> Para o jogo funcionar, salvamos no armazenamento local do seu navegador (localStorage):</p>${chaves}
+          <p>Esses dados nunca são enviados para o Grupo Zart nem para ninguém. Finalidade: salvar o seu progresso e lembrar a sua escolha sobre cookies. O único campo de texto do jogo, o nome do trio, é opcional e fica só nessa lista.</p>
+          <p><strong>2. Seu IP, para o Google Fonts (só se você aceitar).</strong> Se você aceitar no aviso de cookies, o navegador baixa as fontes do site dos servidores do Google, que recebem dados técnicos como o seu IP e o navegador usado. Finalidade: exibir as fontes do site.</p>
+          <p><strong>3. Dados técnicos de acesso, pela hospedagem.</strong> O site é hospedado no GitHub Pages (GitHub, Inc.), que pode registrar dados técnicos como IP e data do acesso para segurança e funcionamento do serviço. O Grupo Zart não tem acesso a esses registros.</p>`],
+        ["Base legal (LGPD)",
+         `<ul><li>Dados no seu aparelho: ficam sob o seu controle e não são tratados pelo Grupo Zart. O armazenamento local é estritamente necessário para recursos que você pediu (salvar o torneio e o histórico).</li>
+          <li>Google Fonts: <strong>consentimento</strong> (art. 7º, I), dado no aviso de cookies e revogável a qualquer momento.</li>
+          <li>Registros da hospedagem: <strong>legítimo interesse</strong> (art. 7º, IX), para segurança e funcionamento do site.</li></ul>`],
+        ["Com quem compartilhamos",
+         `<p>Não vendemos nem compartilhamos dados. Os únicos terceiros envolvidos são o <strong>Google</strong> (Google Fonts, só com o seu aceite; veja a <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">política do Google<span class="sr-only"> (abre em nova aba)</span></a>) e o <strong>GitHub</strong> (hospedagem; veja a <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">política do GitHub<span class="sr-only"> (abre em nova aba)</span></a>). Ambos podem tratar dados fora do Brasil, sob as próprias políticas. O botão "Copiar resultado" só copia um texto para a sua área de transferência; nada é publicado por nós.</p>`],
+        ["Por quanto tempo",
+         `<p>Os dados no seu aparelho ficam até você apagá-los (botão "Apagar histórico" ou limpando os dados do site no navegador). O torneio salvo é apagado sozinho quando o torneio termina. A sua escolha sobre cookies fica guardada até você mudá-la. Google e GitHub guardam os próprios registros pelos prazos das políticas deles.</p>`],
+        ["Seus direitos e como exercê-los",
+         `<p>Pela LGPD (art. 18) você pode pedir: confirmação de que tratamos seus dados, acesso, correção, anonimização, bloqueio ou eliminação, portabilidade, informação sobre com quem compartilhamos, e revogar o consentimento.</p>
+          <ul><li><strong>Dados no seu aparelho:</strong> você mesmo acessa, corrige ou apaga, pelo botão "Apagar histórico" ou limpando os dados do site no navegador.</li>
+          <li><strong>Consentimento do Google Fonts:</strong> mude quando quiser em "Preferências de cookies", no rodapé.</li>
+          <li><strong>Qualquer outro pedido:</strong> escreva para ${E}. Respondemos em até 15 dias.</li></ul>
+          <p>Você também pode reclamar à Autoridade Nacional de Proteção de Dados (<a href="https://www.gov.br/anpd" target="_blank" rel="noopener noreferrer">ANPD<span class="sr-only"> (abre em nova aba)</span></a>).</p>`],
+        ["Crianças e adolescentes",
+         `<p>O RIMX não pede nem coleta dados de ninguém, de nenhuma idade. O nome do trio fica só no aparelho.</p>`],
+        ["Mudanças nesta política",
+         `<p>Se esta política mudar, a data no topo é atualizada. Se um dia o site passar a coletar dados, isso será avisado antes.</p>`]
+      ]
+    },
+    terms:{
+      title:"Termos de Uso",
+      sections:[
+        ["O serviço",
+         `<p>O RIMX, da Zart Jogos, é um jogo de simulação de batalha de rima gratuito, feito por fã e sem fins lucrativos, mantido pelo Grupo Zart. Ao usar o site você concorda com estes termos.</p>`],
+        ["Nomes reais, marcas de terceiros e fan-made",
+         `<p>O RIMX é <strong>fan-made</strong> e <strong>não tem ligação oficial</strong> com nenhuma batalha, liga, evento ou marca citada (como edições de aniversário de batalhas, a Liga dos MC's, o Duelo de MCs Nacional, a FMS ou o Red Bull FrancaMente), nem com os MCs que aparecem no jogo. Nenhum deles endossa ou patrocina o projeto. Os nomes de eventos e marcas pertencem aos seus donos e aparecem só para identificar os resultados históricos.</p>
+          <p>Os nomes de MCs reais aparecem como homenagem num jogo de simulação. Os títulos (campeão e vice) vêm de resultados públicos. Atributos, OVR, votações, narrações e resultados das partidas são <strong>fictícios</strong>: não são avaliações oficiais e não dizem nada sobre a pessoa real. O jogo não cria rimas nem atribui falas a ninguém. Quem quiser ser removido ou corrigido pode pedir pelo e-mail ${E}, e o pedido é atendido.</p>`],
+        ["Uso permitido",
+         `<ul><li>Uso pessoal e para diversão.</li><li>Os resultados são simulados e envolvem sorte: não são previsões e não devem ser usados para apostas.</li><li>Não é permitido copiar ou revender o jogo para fins comerciais, nem usar o site ou os resultados para ofender, assediar ou prejudicar outras pessoas, inclusive os MCs citados.</li></ul>`],
+        ["Conteúdo do site",
+         `<p>O código, os textos, o desenho da coroa e o ícone do site são do Grupo Zart. O site não usa fotos, logos ou imagens de terceiros. As fontes (Chakra Petch, IBM Plex Sans e JetBrains Mono) são de licença livre (SIL Open Font License), carregadas do Google Fonts só com o seu aceite.</p>`],
+        ["Sem garantias",
+         `<p>O jogo é oferecido "como está". Ele pode ficar fora do ar, mudar ou ter erros, e os dados históricos podem ter falhas (avise pelo e-mail que a gente corrige). Saves locais podem se perder se o navegador apagar os dados do site. Nada disso afasta os direitos que o Código de Defesa do Consumidor garante a você.</p>`],
+        ["Links externos",
+         `<p>Alguns links levam a sites de terceiros (Google, GitHub, ANPD), com regras próprias. O RIMX não tem links de afiliado nem patrocinados.</p>`],
+        ["Mudanças e lei aplicável",
+         `<p>Estes termos podem mudar, e a data no topo é atualizada quando isso acontecer. Vale a lei brasileira. Em caso de disputa, vale o foro do seu domicílio, como prevê o Código de Defesa do Consumidor.</p>`],
+        ["Contato",
+         `<p>Responsável: ${ZART_RESPONSIBLE} (Grupo Zart) · e-mail: ${E}</p>`]
+      ]
+    },
+    refund:{
+      title:"Política de Reembolso",
+      sections:[
+        ["O RIMX é gratuito",
+         `<p>Hoje o RIMX não vende nada: não há compras, assinaturas, itens pagos nem doações pelo site. Por isso não existe cobrança a cancelar nem valor a reembolsar.</p>`],
+        ["Se um dia houver vendas",
+         `<p>Se o Grupo Zart passar a vender algo pelo site, você poderá desistir da compra em até <strong>7 dias</strong> a partir da compra ou do recebimento, sem precisar dar motivo, e receber de volta tudo o que pagou, com correção (direito de arrependimento, art. 49 do Código de Defesa do Consumidor). Esta página será atualizada antes de qualquer venda, com o passo a passo para pedir o cancelamento.</p>`],
+        ["Contato", `<p>Dúvidas: ${E}.</p>`]
+      ]
+    },
+    cookies:{
+      title:"Cookies e armazenamento local",
+      sections:[
+        ["O que usamos",
+         `<p>O RIMX <strong>não usa cookies</strong> próprios, nem cookies de rastreamento, publicidade ou analytics. Usamos o armazenamento local do navegador, só para recursos que você mesmo usa:</p>${chaves}<p>Isso é necessário para o jogo funcionar e não sai do seu aparelho.</p>`],
+        ["Serviço opcional: Google Fonts",
+         `<p>As fontes do site vêm do Google Fonts, que recebe o seu IP. Elas só carregam se você <strong>aceitar</strong> no aviso. Se recusar, o jogo usa as fontes do seu aparelho e funciona igual.</p>`],
+        ["Sua escolha",
+         `<p>Escolha atual: <strong>${escolha}</strong>. Você pode mudar a qualquer momento:</p><p><button type="button" class="btn secondary" id="legal-consent-btn">Preferências de cookies</button></p>`]
+      ]
+    }
+  };
+}
+
+function legalHTML(){
+  const pages = legalPages();
+  const key = pages[state.legalPage] ? state.legalPage : "privacy";
+  const pg = pages[key];
+  const tabs = ["privacy","terms","refund","cookies"].map(k=>`<button type="button" class="legal-tab ${k===key?"active":""}" data-legal="${k}" ${k===key?'aria-current="page"':""}>${pages[k].title}</button>`).join("");
+  return `
+  <section class="panel angle">
+    <nav class="legal-tabs" aria-label="Páginas legais">${tabs}</nav>
+    <h1 class="h1">${pg.title}</h1>
+    <p class="legal-meta">Atualizada em ${LEGAL_UPDATED} · Responsável: ${ZART_RESPONSIBLE} (Grupo Zart)</p>
+    ${pg.sections.map(([h,b])=>`<section class="legal-section"><h2>${h}</h2>${b}</section>`).join("")}
+    <div class="btn-row"><button type="button" class="btn" id="legal-back-btn">Voltar</button></div>
+  </section>`;
+}
+
+function legalAttachHandlers(){
+  document.querySelectorAll("#app [data-legal]").forEach(b=>b.onclick = ()=>openLegal(b.dataset.legal));
+  const back = document.getElementById("legal-back-btn");
+  if(back) back.onclick = ()=>{ if(state.legalReturn && state.legalReturn!=="legal"){ state.screen = state.legalReturn; render(); } else goHome(); };
+  const cb = document.getElementById("legal-consent-btn"); if(cb) cb.onclick = openConsentPrefs;
+}
+
+/* ==========================================================
+   render.js — Barra superior (padrão Zart), render principal e cliques
+   ========================================================== */
+
+const SCREENS = {
+  intro:introHTML, nome:nomeHTML, draft:draftHTML, chave:chaveHTML, batalha:batalhaHTML, fim:fimHTML,
+  regras:regrasHTML, elenco:elencoHTML, historico:historicoHTML, legal:legalHTML,
+};
+const PHASE_TAGS = {intro:"Início", nome:"Escalação", draft:"Escalação", chave:"Chave", batalha:"Batalha", fim:"Resultado",
+  regras:"Regras", elenco:"Elenco", historico:"Histórico", legal:"Informações"};
+
+function topbarHTML(){
+  const tag = state.mode && !["intro","legal","regras","elenco","historico"].includes(state.screen) ? modeTag(state) : PHASE_TAGS[state.screen];
+  return `
+  <header class="topbar">
+    <button type="button" class="brand" id="brand-home-btn" aria-label="RIMX, da Zart Jogos — voltar ao início">
+      <svg class="brand-crown" viewBox="0 0 64 50" aria-hidden="true" focusable="false">
+        <path d="M9 41 L9 15 L21 25 L32 6 L43 25 L55 15 L55 41 Z" fill="currentColor"/>
+        <rect x="9" y="43" width="46" height="6" rx="2" fill="currentColor"/>
+        <circle cx="9" cy="13" r="4" fill="currentColor"/><circle cx="32" cy="4.5" r="4" fill="currentColor"/><circle cx="55" cy="13" r="4" fill="currentColor"/>
+      </svg>
+      <span class="brand-name">ZART</span>
+      <span class="brand-area">Jogos</span>
+    </button>
+    <div class="topbar-right"><span class="phase-tag">${tag||""}</span></div>
+  </header>`;
+}
+
+let lastRenderedScreen = null;
+function render(){
+  document.documentElement.classList.toggle("theme-selva", state.screen==="intro" ? selvaPref : isSelva(state));
+  const app = document.getElementById("app");
+  app.innerHTML = topbarHTML() + (SCREENS[state.screen] || introHTML)();
+  if(state.screen==="legal") legalAttachHandlers();
+  updateFooter();
+  if(state.screen!==lastRenderedScreen){ window.scrollTo(0,0); lastRenderedScreen = state.screen; }
+  a11yAfterRender();
+  save();
+}
+
+function toast(msg){
+  const t = document.createElement("div");
+  t.className = "toast"; t.textContent = msg;
+  document.body.appendChild(t);
+  announce(msg);
+  setTimeout(()=>t.remove(), 2200);
+}
+
+function goHome(){ state = freshState(); render(); }
+
+function onAppClick(e){
+  const b = e.target.closest("button");
+  if(!b || b.disabled) return;
+  if(b.id==="brand-home-btn"){ goHome(); return; }
+  if(b.dataset.legal && state.screen!=="legal"){ openLegal(b.dataset.legal); return; }
+  if(b.dataset.mode){ startMode(b.dataset.mode); return; }
+  if(b.dataset.pick){ pickCand(b.dataset.pick); return; }
+  if(b.dataset.x1){ simRound(state.series, b.dataset.x1); announceLastRound(); render(); return; }
+  const a = b.dataset.act;
+  if(!a) return;
+  if(a==="resume"){ const sv=loadSave(); if(sv){ state=sv; render(); } return; }
+  if(a==="regras"||a==="historico"||a==="elenco"){ state.screen=a; render(); return; }
+  if(a==="home"){ goHome(); return; }
+  if(a==="skip"){ skipCands(); return; }
+  if(a==="torneio"){ startTournament(); return; }
+  if(a==="jogar"){ playStage(); return; }
+  if(a==="round"){ simRound(state.series); announceLastRound(); render(); focusSel('[data-act="round"],[data-x1],[data-act="pos"]'); return; }
+  if(a==="simall"){ simSeries(state.series); announceSeriesEnd(); render(); focusSel('[data-act="pos"]'); return; }
+  if(a==="pos"){ finishStage(); return; }
+  if(a==="again"){ selvaPref = isSelva(state); startMode(state.mode==="selva"?"classico":state.mode); return; }
+  if(a==="selva"){ selvaPref = !selvaPref; render(); focusSel('[data-act="selva"]'); announce(selvaPref?"Selva ligada: atributos escondidos.":"Selva desligada."); return; }
+  if(a==="clearhist"){ try{ localStorage.removeItem(HIST_KEY); }catch(err){} render(); announce("Histórico apagado."); return; }
+  if(a==="copy"){
+    const txt = shareText();
+    if(navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>toast("Resultado copiado")).catch(()=>toast(txt));
+    else toast(txt);
+  }
+}
+function focusSel(sel){ const el = document.querySelector("#app "+sel.split(",").map(s=>s.trim()).join(", #app ")); if(el) el.focus(); }
+
+function announceLastRound(){
+  const sr = state.series, r = sr.rounds[sr.rounds.length-1];
+  const A = trioByIdx(sr.a), B = trioByIdx(sr.b);
+  const w = r.x1 ? r.x1[r.w] : (r.w==="a"?A:B).name;
+  announce(`Round ${sr.rounds.length}: ${w} vence. ${r.line} Placar ${sr.wa} a ${sr.wb}.${sr.done?" Fim da série.":""}`);
+}
+function announceSeriesEnd(){
+  const sr = state.series;
+  announce(`${trioByIdx(sr.winner).name} vence a série por ${Math.max(sr.wa,sr.wb)} a ${Math.min(sr.wa,sr.wb)}.`);
+}
+
+/* ==========================================================
+   main.js — Início: liga os eventos, o aviso de cookies e a primeira tela
+   ========================================================== */
+
+document.addEventListener("DOMContentLoaded", ()=>{
+  const app = document.getElementById("app");
+  app.addEventListener("click", onAppClick);
+  app.addEventListener("submit", e=>{ if(e.target.id==="nome-form"){ e.preventDefault(); startDraft(); } });
+  applyConsent();
+  renderConsent();
+  render();
+});
+
+</script>
+</body>
+</html>
