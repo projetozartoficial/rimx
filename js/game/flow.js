@@ -64,6 +64,7 @@ function startTournament(){
   const you = {name:state.trioName, mcs:state.roster.slice(), you:true};
   const ia = f.ia==="semanal" ? semanalField(new Set(state.roster)) : buildAITeams(f.teams-1, f.size, new Set(state.roster));
   state.trios = shuffle([you, ...ia]);
+  if(f.fase==="grupos"){ startCopa(); return; }          // Jardim das Rimas: grupos + mata-mata
   state.stages = [pairUp([...Array(f.teams).keys()])];
   state.stageIdx = 0;
   state.screen = "chave"; render();
@@ -121,7 +122,7 @@ function pickDraft(n){
   aiDraftUntilYou();
 }
 
-/* ---------- Copa Norte: grupos de 3, todos contra todos ---------- */
+/* ---------- Fase de grupos (Copa Norte e Jardim das Rimas): grupos de 3, todos contra todos ---------- */
 function startCopa(){
   const f = fmt();
   const ids = shuffle([...Array(f.teams).keys()]);

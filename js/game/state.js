@@ -56,6 +56,17 @@ const FORMATS = {
           stages:["Suíço · Rodada 1","Suíço · Rodada 2","Suíço · Rodada 3","Semifinal","Final"],
           un:"dupla", Un:"Dupla", seu:"Sua Dupla", do:"da dupla", fechado:"Dupla fechada", prefixo:"Dupla de "},
 };
+// Solo e Duplas tradicionais (16, MD3) são iguais em várias ligas: copia o formato e troca liga/nome.
+const tradicional = (base, liga, nome, curto) => Object.assign({}, FORMATS[base], {liga, nome, curto});
+Object.assign(FORMATS, {
+  lesteSolo:   tradicional("solo",   "leste",   "Batalha da Leste · Solo Tradicional",   "Leste Solo"),
+  lesteDuplas: tradicional("duplas", "leste",   "Batalha da Leste · Dupla Tradicional",  "Leste Duplas"),
+  arSolo:      tradicional("solo",   "anarosa", "Batalha do Ana Rosa · Solo Tradicional",  "Ana Rosa Solo"),
+  arDuplas:    tradicional("duplas", "anarosa", "Batalha do Ana Rosa · Dupla Tradicional", "Ana Rosa Duplas"),
+  jardim:{liga:"anarosa", fase:"grupos", nome:"Batalha do Ana Rosa · Jardim das Rimas", curto:"Jardim das Rimas", size:3, teams:12, plan:PLANO_BDA, x1Unico:true,
+          stages:["Grupos · Rodada 1","Grupos · Rodada 2","Grupos · Rodada 3","Semifinal","Final"],
+          un:"trio", Un:"Trio", seu:"Seu Trio", do:"do trio", fechado:"Trio fechado", prefixo:"Trio de ", grupos:4},
+});
 /* Ligas (tela inicial) e os formatos de cada uma, na ordem do menu. */
 const LIGAS = {
   aldeia:{nome:"Batalha da Aldeia", formatos:[
@@ -67,6 +78,13 @@ const LIGAS = {
     ["solo","Solo","16 MCs, 1 contra 1 em MD3: primeira fase, segunda fase, semifinal e final"],
     ["duplas","Duplas","16 duplas em MD3: 2 rounds de dupla e X1 de desempate"],
     ["copa","Copa Norte","12 times de 4 com capitão e draft; 3 batalham em MD5, estilo BDA"]]},
+  leste:{nome:"Batalha da Leste", formatos:[
+    ["lesteSolo","Solo Tradicional","16 MCs, 1 contra 1 em MD3: primeira fase, segunda fase, semifinal e final"],
+    ["lesteDuplas","Dupla Tradicional","16 duplas em MD3: 2 rounds de dupla e X1 de desempate"]]},
+  anarosa:{nome:"Batalha do Ana Rosa", formatos:[
+    ["arSolo","Solo Tradicional","16 MCs, 1 contra 1 em MD3: primeira fase, segunda fase, semifinal e final"],
+    ["arDuplas","Dupla Tradicional","16 duplas em MD3: 2 rounds de dupla e X1 de desempate"],
+    ["jardim","Jardim das Rimas","Edição especial em trios (3x3): 12 trios, fase de grupos e mata-mata, MD5"]]},
 };
 const fmtOf = st => FORMATS[(st && st.fmt) || "bda"] || FORMATS.bda;
 const fmt = () => fmtOf(state);

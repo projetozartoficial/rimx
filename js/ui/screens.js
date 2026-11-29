@@ -43,8 +43,7 @@ function introHTML(){
     <p class="lead">Escale MCs entre ${MCS.length} nomes da cena: campeões nacionais (2003 a 2026), das edições de aniversário e estaduais, e MCs de trios da BDA. Química conta: quem já foi campeão junto rende mais.</p>
     <div class="modes">
       ${sv?`<button type="button" class="mode resume" data-act="resume"><span class="k" aria-hidden="true">▶</span><span class="mode-txt"><span class="mode-t">Continuar</span><span class="mode-d">${esc(sv.trioName||"Torneio em andamento")} · ${modeTag(sv)}</span></span><span class="arr" aria-hidden="true">›</span></button>`:""}
-      <button type="button" class="mode" data-mode="aldeia"><span class="k" aria-hidden="true">01</span><span class="mode-txt"><span class="mode-t">Batalha da Aldeia</span><span class="mode-d">BDA de Aniversário, Aldeia Semanal ou Aldeia Cup${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>
-      <button type="button" class="mode" data-mode="bdn"><span class="k" aria-hidden="true">02</span><span class="mode-txt"><span class="mode-t">Batalha da Norte</span><span class="mode-d">Solo, Duplas ou Copa Norte${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>
+      ${Object.entries(LIGAS).map(([k,l],i)=>`<button type="button" class="mode" data-mode="${k}"><span class="k" aria-hidden="true">${String(i+1).padStart(2,"0")}</span><span class="mode-txt"><span class="mode-t">${l.nome}</span><span class="mode-d">${l.formatos.map(f=>f[1]).join(", ")}${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>`).join("")}
     </div>
     <div class="selva-row">
       <button type="button" class="selva-toggle ${selvaPref?"on":""}" data-act="selva" aria-pressed="${selvaPref}">
@@ -234,7 +233,7 @@ function chaveHTML(){
   const voceJoga = !!yourSeries();
   const nome = stageNames()[state.stageIdx];
   const curto = nome.replace("Grupos · ","").replace("Suíço · ","").toLowerCase();
-  const btn = voceJoga ? `Jogar ${curto}` : `Simular ${curto} (seu time folga)`;
+  const btn = voceJoga ? `Jogar ${curto}` : `Simular ${curto} (${f.un==="dupla"?"sua dupla folga":"seu "+f.un+" folga"})`;
   return `
   <section class="panel">
     <p class="eyebrow">${esc(f.nome)} · ${nome} · melhor de ${f.plan.length}</p>
@@ -350,6 +349,12 @@ function regrasHTML(){
       <li><b>Solo:</b> 16 MCs, 1 contra 1. Cada batalha é MD3: quem fechar 2 rounds primeiro vence. Fases: primeira fase, segunda fase, semifinal e final.</li>
       <li><b>Duplas:</b> 16 duplas, MD3. Os rounds 1 e 2 são dupla contra dupla; se empatar, o round 3 é um X1 e você escolhe quem vai.</li>
       <li><b>Copa Norte:</b> 12 times de 4. Você escolhe o capitão e os 12 capitães fazem um draft em cobra até cada time ter 4 MCs. Fase de grupos (4 grupos de 3, todos contra todos); o 1º de cada grupo vai pra semifinal. Antes de cada série você escolhe 3 dos 4 pra batalhar, no formato da BDA: MD5 com 2 rounds livres e 3 X1.</li>
+    </ul>
+    <h2>Batalha da Leste e Batalha do Ana Rosa</h2>
+    <ul>
+      <li><b>Solo Tradicional:</b> 16 MCs, 1 contra 1 em MD3, com primeira fase, segunda fase, semifinal e final.</li>
+      <li><b>Dupla Tradicional:</b> 16 duplas em MD3; rounds 1 e 2 de dupla contra dupla e, se empatar, um X1.</li>
+      <li><b>Jardim das Rimas (Ana Rosa):</b> edição especial em trios (3x3) com 12 trios, 36 MCs. Fase de grupos (4 grupos de 3, todos contra todos); o 1º de cada grupo vai pra semifinal. Batalhas no formato BDA: MD5 com 2 rounds livres e 3 X1.</li>
     </ul>
     <h2>Química</h2>
     <p>MCs que já foram trio campeão juntos rendem mais juntos. Quanto mais títulos juntos, maior o bônus.</p>
