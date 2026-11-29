@@ -43,7 +43,7 @@ function introHTML(){
     <p class="lead">Escale MCs entre ${MCS.length} nomes da cena: campeões nacionais (2003 a 2026), das edições de aniversário e estaduais, e MCs de trios da BDA. Química conta: quem já foi campeão junto rende mais.</p>
     <div class="modes">
       ${sv?`<button type="button" class="mode resume" data-act="resume"><span class="k" aria-hidden="true">▶</span><span class="mode-txt"><span class="mode-t">Continuar</span><span class="mode-d">${esc(sv.trioName||"Torneio em andamento")} · ${modeTag(sv)}</span></span><span class="arr" aria-hidden="true">›</span></button>`:""}
-      <button type="button" class="mode" data-mode="classico"><span class="k" aria-hidden="true">01</span><span class="mode-txt"><span class="mode-t">BDA de Aniversário</span><span class="mode-d">16 trios, tudo em MD5${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>
+      <button type="button" class="mode" data-mode="aldeia"><span class="k" aria-hidden="true">01</span><span class="mode-txt"><span class="mode-t">Batalha da Aldeia</span><span class="mode-d">BDA de Aniversário, Aldeia Semanal ou Aldeia Cup${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>
       <button type="button" class="mode" data-mode="bdn"><span class="k" aria-hidden="true">02</span><span class="mode-txt"><span class="mode-t">Batalha da Norte</span><span class="mode-d">Solo, Duplas ou Copa Norte${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>
     </div>
     <div class="selva-row">
@@ -61,17 +61,16 @@ function introHTML(){
   <p class="disc">Jogo fan-made, gratuito e sem fins lucrativos, sem ligação oficial com batalhas, ligas ou MCs citados. Os nomes de MCs reais aparecem como homenagem. Atributos e resultados são estimativas fictícias, não avaliações oficiais. O jogo não cria rimas: a narração só descreve o round.</p>`;
 }
 
-/* ---------------- BATALHA DA NORTE: FORMATO ---------------- */
+/* ---------------- FORMATOS DA LIGA ---------------- */
 function formatoHTML(){
   const sel = selvaPref?" · Selva":"";
+  const liga = LIGAS[state.mode] || LIGAS.aldeia;
   return `
   <section class="panel">
-    <p class="eyebrow">Batalha da Norte</p>
+    <p class="eyebrow">${esc(liga.nome)}</p>
     <h1 class="h1">Escolha o formato</h1>
     <div class="modes">
-      <button type="button" class="mode" data-fmt="solo"><span class="k" aria-hidden="true">01</span><span class="mode-txt"><span class="mode-t">Solo</span><span class="mode-d">16 MCs, 1 contra 1 em MD3: primeira fase, segunda fase, semifinal e final${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>
-      <button type="button" class="mode" data-fmt="duplas"><span class="k" aria-hidden="true">02</span><span class="mode-txt"><span class="mode-t">Duplas</span><span class="mode-d">16 duplas em MD3: 2 rounds de dupla e X1 de desempate${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>
-      <button type="button" class="mode" data-fmt="copa"><span class="k" aria-hidden="true">03</span><span class="mode-txt"><span class="mode-t">Copa Norte</span><span class="mode-d">12 times de 4 com capitão e draft; 3 batalham em MD5, estilo BDA${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>
+      ${liga.formatos.map(([k,t,d],i)=>`<button type="button" class="mode" data-fmt="${k}"><span class="k" aria-hidden="true">${String(i+1).padStart(2,"0")}</span><span class="mode-txt"><span class="mode-t">${t}</span><span class="mode-d">${d}${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>`).join("")}
     </div>
     <div class="btn-row"><button type="button" class="btn secondary" data-act="home">Voltar</button></div>
   </section>`;
@@ -206,7 +205,7 @@ function matchRow(s){
   const team = (t,i,key)=>{
     const lineup = s[key==="a"?"la":"lb"];
     const mcs = t.mcs.map(n=>lineup&&!lineup.includes(n)?`<s>${esc(n)}</s>`:esc(n));
-    return `<div class="t ${cls(i)}"><div class="tn">${esc(t.name)}${t.you?' <span class="you-tag">você</span>':""}${hiddenStats()?"":` <span class="eyebrow">${trioOv(lineup||t.mcs)}</span>`}</div><div class="tm">${t.mcs.length>1?mcs.join(" · "):""}</div></div>`;
+    return `<div class="t ${cls(i)}"><div class="tn">${esc(t.name)}${t.you?' <span class="you-tag">você</span>':""}${hiddenStats()?"":` <span class="eyebrow">${trioOv(lineup||t.mcs)}</span>`}</div><div class="tm">${t.mcs.length>1?mcs.join(" · "):t.tag?esc(t.tag):""}</div></div>`;
   };
   const label = s.done ? `${A.name} ${s.wa} a ${s.wb} ${B.name}` : `${A.name} contra ${B.name}`;
   return `<li class="mt ${A.you||B.you?"you":""}" aria-label="${esc(label)}">${team(A,s.a,"a")}<div class="sc" aria-hidden="true">${s.done?`${s.wa}–${s.wb}`:"vs"}</div>${team(B,s.b,"b")}</li>`;
@@ -221,21 +220,30 @@ function gruposHTML(){
     </tbody></table></div>`).join("")}</div>
     <p class="field-hint">O 1º de cada grupo vai pra semifinal (A x C e B x D).</p>`;
 }
+function suicoHTML(){
+  return `<div class="tbl-wrap" tabindex="0" role="region" aria-label="Classificação do suíço"><table><caption class="sr-only">Classificação do suíço</caption><thead><tr><th scope="col">#</th><th scope="col">${fmt().Un}</th><th scope="col" class="n">V</th><th scope="col" class="n">D</th><th scope="col" class="n">Saldo</th></tr></thead><tbody>
+    ${swissTable().map((r,pos)=>{ const t=state.trios[r.i]; return `<tr class="${t.you?"you-row":""}${pos<4&&(r.v+r.d)>0?" lider":""}"><td>${pos+1}</td><th scope="row">${esc(t.name)}${t.you?" (você)":""}</th><td class="n">${r.v}</td><td class="n">${r.d}</td><td class="n">${r.rf-r.ra>0?"+":""}${r.rf-r.ra}</td></tr>`; }).join("")}
+    </tbody></table></div>
+    <p class="field-hint">Depois de 3 rodadas, os 4 primeiros vão pra semifinal (1º x 4º e 2º x 3º). Desempate: vitórias, saldo de rounds, rounds vencidos.</p>`;
+}
+function faseInicialHTML(){ return fmt().fase==="grupos" ? gruposHTML() : fmt().fase==="suico" ? suicoHTML() : ""; }
+const faseInicialNome = () => fmt().fase==="grupos" ? "Fase de grupos" : "Fase suíça";
 function chaveHTML(){
   const st = state.stages[state.stageIdx], f = fmt();
   const prev = state.stages.slice(0,state.stageIdx).map(stageList).join("");
   const voceJoga = !!yourSeries();
   const nome = stageNames()[state.stageIdx];
-  const btn = voceJoga ? `Jogar ${nome.replace("Grupos · ","").toLowerCase()}` : `Simular ${nome.replace("Grupos · ","").toLowerCase()} (seu time folga)`;
+  const curto = nome.replace("Grupos · ","").replace("Suíço · ","").toLowerCase();
+  const btn = voceJoga ? `Jogar ${curto}` : `Simular ${curto} (seu time folga)`;
   return `
   <section class="panel">
     <p class="eyebrow">${esc(f.nome)} · ${nome} · melhor de ${f.plan.length}</p>
-    <h1 class="h1">${state.fmt==="copa"&&state.stageIdx<=GRUPOS_FIM?"Fase de grupos":"Chave"}</h1>
-    ${state.fmt==="copa"&&state.stageIdx<=GRUPOS_FIM?gruposHTML():""}
+    <h1 class="h1">${temFaseInicial()&&state.stageIdx<=GRUPOS_FIM?faseInicialNome():"Chave"}</h1>
+    ${temFaseInicial()&&state.stageIdx<=GRUPOS_FIM?faseInicialHTML():""}
     <ul class="mt-list">${st.map(matchRow).join("")}</ul>
     <div class="btn-row"><button type="button" class="btn" data-act="jogar">${btn}</button></div>
   </section>
-  ${state.fmt==="copa"&&state.stageIdx>GRUPOS_FIM?`<section class="panel"><h2>Fase de grupos</h2>${gruposHTML()}</section>`:""}
+  ${temFaseInicial()&&state.stageIdx>GRUPOS_FIM?`<section class="panel"><h2>${faseInicialNome()}</h2>${faseInicialHTML()}</section>`:""}
   ${prev?`<section class="panel"><h2>Fases anteriores</h2>${prev}</section>`:""}`;
 }
 
@@ -300,7 +308,7 @@ function fimHTML(){
   const r = state.result, f = fmt(), solo = f.size===1;
   const won = r.place==="Campeão";
   const titulo = won ? (solo?"Campeão":"Campeões") : r.place==="Vice" ? (solo?"Vice-campeão":"Vice-campeões") : (solo?"Eliminado":"Eliminados");
-  const caiu = r.place==="Fase de grupos" ? "Ficaram na fase de grupos." : `${solo?"Caiu":"Caíram"} na ${r.place.toLowerCase()}.`;
+  const caiu = r.place==="Fase de grupos" ? "Ficaram na fase de grupos." : r.place==="Fase suíça" ? `${solo?"Ficou":"Ficaram"} fora dos 4 primeiros no suíço.` : `${solo?"Caiu":"Caíram"} na ${r.place.toLowerCase()}.`;
   return `
   <section class="panel center">
     <p class="eyebrow">${esc(f.nome)} · ${esc(state.trioName)}</p>
@@ -310,7 +318,7 @@ function fimHTML(){
   <div class="mvpbox"><p class="eyebrow">MVP do torneio</p><p class="nm">${esc(r.mvp)}</p><p class="lead">${esc(r.champ)}</p></div>
   <section class="panel"><h2>${solo?"Seu MC":f.un==="dupla"?"Sua dupla":"Seu "+f.un}</h2>${statsTable(state.roster, r.mvp, "Seu desempenho")}
     ${isSelva(state)?`<div class="cands">${state.roster.map(n=>`<div class="cand static"><span class="nm">${esc(n)}</span><span class="ov">${MC[n].ov}<small>OVR</small></span>${barsHTML(MC[n])}</div>`).join("")}</div>`:""}</section>
-  ${state.groups?`<section class="panel"><h2>Fase de grupos</h2>${gruposHTML()}</section>`:""}
+  ${temFaseInicial()&&state.stages.length?`<section class="panel"><h2>${faseInicialNome()}</h2>${faseInicialHTML()}</section>`:""}
   <section class="panel"><h2>Chave completa</h2>${state.stages.map(stageList).join("")}</section>
   ${endButtons()}`;
 }
@@ -331,6 +339,12 @@ function regrasHTML(){
       <li><b>Rounds 3, 4 e 5 · X1:</b> um MC de cada trio, frente a frente. Você escolhe quem manda em cada X1, e cada MC só faz um X1 por série. Pesa mais gastação, entrega, construção e punchline. A química não entra.</li>
     </ul>
     <p>Quem fechar 3 rounds primeiro vence, então o round 5 só acontece se estiver 2–2. Quem ganha um round entra no seguinte com um pouco de embalo.</p>
+    <h2>Batalha da Aldeia</h2>
+    <ul>
+      <li><b>BDA de Aniversário:</b> 16 trios em MD5 (regras acima).</li>
+      <li><b>Aldeia Semanal:</b> 16 MCs em mata-mata direto, MD3. Metade das vagas vai para convidados (os MCs mais fortes) e metade é sorteada entre o resto do elenco.</li>
+      <li><b>Aldeia Cup:</b> 8 MCs ou 8 duplas. Primeiro, 3 rodadas no formato suíço: quem tem a mesma campanha se enfrenta, sem repetir confronto. Os 4 melhores vão pra semifinal (1º x 4º e 2º x 3º) e depois a final. Batalhas em MD3; nas duplas, o round 3 é um X1.</li>
+    </ul>
     <h2>Batalha da Norte</h2>
     <ul>
       <li><b>Solo:</b> 16 MCs, 1 contra 1. Cada batalha é MD3: quem fechar 2 rounds primeiro vence. Fases: primeira fase, segunda fase, semifinal e final.</li>

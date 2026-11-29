@@ -639,24 +639,46 @@ const hiddenStats = () => isSelva(state) && !state.result;
    plan: rounds da série (vence quem fizer mais da metade) · x1Unico: cada MC só faz 1 X1 por série */
 const PLANO_BDA = ["Livre","Livre","X1","X1","X1"];
 const FORMATS = {
-  bda:   {nome:"BDA de Aniversário", curto:"BDA", size:3, teams:16, plan:PLANO_BDA, x1Unico:true,
+  bda:   {liga:"aldeia", nome:"Batalha da Aldeia · BDA de Aniversário", curto:"BDA Aniversário", size:3, teams:16, plan:PLANO_BDA, x1Unico:true,
           stages:["Primeira Fase","Segunda Fase","Semifinal","Grande Final"],
           un:"trio", Un:"Trio", seu:"Seu Trio", do:"do trio", fechado:"Trio fechado", prefixo:"Trio de "},
-  solo:  {nome:"Batalha da Norte · Solo", curto:"BDN Solo", size:1, teams:16, plan:["Solo","Solo","Solo"], x1Unico:false,
+  solo:  {liga:"bdn", nome:"Batalha da Norte · Solo", curto:"BDN Solo", size:1, teams:16, plan:["Solo","Solo","Solo"], x1Unico:false,
           stages:["Primeira Fase","Segunda Fase","Semifinal","Final"],
           un:"MC", Un:"MC", seu:"", do:"do MC", fechado:"MC escolhido", prefixo:""},
-  duplas:{nome:"Batalha da Norte · Duplas", curto:"BDN Duplas", size:2, teams:16, plan:["Livre","Livre","X1"], x1Unico:true,
+  duplas:{liga:"bdn", nome:"Batalha da Norte · Duplas", curto:"BDN Duplas", size:2, teams:16, plan:["Livre","Livre","X1"], x1Unico:true,
           stages:["Primeira Fase","Segunda Fase","Semifinal","Final"],
           un:"dupla", Un:"Dupla", seu:"Sua Dupla", do:"da dupla", fechado:"Dupla fechada", prefixo:"Dupla de "},
-  copa:  {nome:"Batalha da Norte · Copa Norte", curto:"Copa Norte", size:4, joga:3, teams:12, plan:PLANO_BDA, x1Unico:true,
+  copa:  {liga:"bdn", fase:"grupos", nome:"Batalha da Norte · Copa Norte", curto:"Copa Norte", size:4, joga:3, teams:12, plan:PLANO_BDA, x1Unico:true,
           stages:["Grupos · Rodada 1","Grupos · Rodada 2","Grupos · Rodada 3","Semifinal","Final"],
           un:"time", Un:"Time", seu:"Seu Time", do:"do time", fechado:"Time fechado", prefixo:"Time de ", grupos:4},
+  semanal:{liga:"aldeia", nome:"Batalha da Aldeia · Aldeia Semanal", curto:"Aldeia Semanal", size:1, teams:16, plan:["Solo","Solo","Solo"], x1Unico:false, ia:"semanal",
+          stages:["Primeira Fase","Segunda Fase","Semifinal","Final"],
+          un:"MC", Un:"MC", seu:"", do:"do MC", fechado:"MC escolhido", prefixo:""},
+  cupSolo:{liga:"aldeia", fase:"suico", nome:"Batalha da Aldeia · Aldeia Cup (Solo)", curto:"Aldeia Cup", size:1, teams:8, plan:["Solo","Solo","Solo"], x1Unico:false,
+          stages:["Suíço · Rodada 1","Suíço · Rodada 2","Suíço · Rodada 3","Semifinal","Final"],
+          un:"MC", Un:"MC", seu:"", do:"do MC", fechado:"MC escolhido", prefixo:""},
+  cupDuplas:{liga:"aldeia", fase:"suico", nome:"Batalha da Aldeia · Aldeia Cup (Duplas)", curto:"Aldeia Cup Duplas", size:2, teams:8, plan:["Livre","Livre","X1"], x1Unico:true,
+          stages:["Suíço · Rodada 1","Suíço · Rodada 2","Suíço · Rodada 3","Semifinal","Final"],
+          un:"dupla", Un:"Dupla", seu:"Sua Dupla", do:"da dupla", fechado:"Dupla fechada", prefixo:"Dupla de "},
+};
+/* Ligas (tela inicial) e os formatos de cada uma, na ordem do menu. */
+const LIGAS = {
+  aldeia:{nome:"Batalha da Aldeia", formatos:[
+    ["bda","BDA de Aniversário","16 trios, tudo em MD5: 2 rounds livres e 3 X1"],
+    ["semanal","Aldeia Semanal","16 MCs em mata-mata direto (MD3); metade das vagas para convidados, metade por sorteio"],
+    ["cupSolo","Aldeia Cup · Solo","8 MCs: 3 rodadas no suíço e os 4 melhores vão pra semifinal (MD3)"],
+    ["cupDuplas","Aldeia Cup · Duplas","8 duplas: 3 rodadas no suíço e as 4 melhores vão pra semifinal (MD3)"]]},
+  bdn:{nome:"Batalha da Norte", formatos:[
+    ["solo","Solo","16 MCs, 1 contra 1 em MD3: primeira fase, segunda fase, semifinal e final"],
+    ["duplas","Duplas","16 duplas em MD3: 2 rounds de dupla e X1 de desempate"],
+    ["copa","Copa Norte","12 times de 4 com capitão e draft; 3 batalham em MD5, estilo BDA"]]},
 };
 const fmtOf = st => FORMATS[(st && st.fmt) || "bda"] || FORMATS.bda;
 const fmt = () => fmtOf(state);
 const stageNames = () => fmt().stages;
 const lastStage = () => fmt().stages.length-1;
-const GRUPOS_FIM = 2;   // Copa Norte: rodadas 0..2 são a fase de grupos
+const GRUPOS_FIM = 2;   // Copa Norte (grupos) e Aldeia Cup (suíço): rodadas 0..2 vêm antes do mata-mata
+const temFaseInicial = () => !!fmt().fase;
 // Nome do modo/formato com " · Selva" quando a Selva estiver ligada.
 const modeLabel = st => fmtOf(st).nome;
 const modeTag = st => modeLabel(st) + (isSelva(st) ? " · Selva" : "");
@@ -781,14 +803,13 @@ function simSeries(sr){ while(!sr.done) simRound(sr); return sr; }
 function startMode(mode){
   state = freshState();
   state.selva = selvaPref;
-  if(mode==="bdn"){ state.mode = "bdn"; state.screen = "formato"; render(); return; }
-  state.mode = "classico"; state.fmt = "bda";
-  state.screen = "nome"; render();
+  state.mode = LIGAS[mode] ? mode : "aldeia";
+  state.screen = "formato"; render();
 }
 function startFormat(f){
   if(!FORMATS[f]) return;
-  state.fmt = f;
-  if(f==="solo"){ state.screen = "draft"; drawCands(); render(); return; }
+  state.fmt = f; state.mode = FORMATS[f].liga;
+  if(FORMATS[f].size===1){ state.screen = "draft"; drawCands(); render(); return; }
   state.screen = "nome"; render();
 }
 function startDraft(){
@@ -807,7 +828,7 @@ function pickCand(n){
   const size = fmt().size;
   if(!state.cands.includes(n) || state.roster.length>=size) return;
   state.roster.push(n);
-  if(state.fmt==="solo") state.trioName = n;
+  if(size===1) state.trioName = n;
   if(state.roster.length<size) drawCands(); else state.cands = [];
   announce(size===1 ? `${n} escolhido.` : `${n} entrou. ${state.roster.length} de ${size}.`);
   render();
@@ -836,10 +857,20 @@ function yourSeries(){ const st=state.stages[state.stageIdx]; return st && st.fi
 function startTournament(){
   const f = fmt();
   const you = {name:state.trioName, mcs:state.roster.slice(), you:true};
-  state.trios = shuffle([you, ...buildAITeams(f.teams-1, f.size, new Set(state.roster))]);
+  const ia = f.ia==="semanal" ? semanalField(new Set(state.roster)) : buildAITeams(f.teams-1, f.size, new Set(state.roster));
+  state.trios = shuffle([you, ...ia]);
   state.stages = [pairUp([...Array(f.teams).keys()])];
   state.stageIdx = 0;
   state.screen = "chave"; render();
+}
+
+/* Aldeia Semanal: metade das vagas para convidados (os mais fortes), metade por sorteio. */
+function semanalField(taken){
+  const n = fmt().teams-1, nConv = Math.ceil(n/2);
+  const conv = MCS.filter(m=>!taken.has(m.name)).map(m=>({n:m.name, s:m.ov+gauss(2)})).sort((a,b)=>b.s-a.s).slice(0,nConv).map(x=>x.n);
+  conv.forEach(c=>taken.add(c));
+  const sort = shuffle(MCS.filter(m=>!taken.has(m.name)).map(m=>m.name)).slice(0,n-nConv);
+  return [...conv.map(c=>({name:c, mcs:[c], tag:"Convidado", you:false})), ...sort.map(c=>({name:c, mcs:[c], tag:"Sorteio", you:false}))];
 }
 
 /* ---------- Copa Norte: capitão + draft em cobra ---------- */
@@ -909,6 +940,28 @@ function groupTable(g){
 }
 const groupWinners = () => state.groups.map(g=>groupTable(g)[0].i);
 
+/* ---------- Aldeia Cup: suíço (3 rodadas; pareia quem tem a mesma campanha, sem repetir confronto) ---------- */
+const swissTable = () => groupTable([...Array(fmt().teams).keys()]);
+function swissPairing(){
+  const order = swissTable().map(r=>r.i);
+  const played = new Set(state.stages.slice(0,GRUPOS_FIM+1).flat().map(s=>[s.a,s.b].sort((x,y)=>x-y).join("-")));
+  const jaJogou = (a,b) => played.has([a,b].sort((x,y)=>x-y).join("-"));
+  // Busca com volta atrás: pega o mais bem colocado livre e tenta o próximo da tabela que ele ainda não enfrentou.
+  const parear = livres => {
+    if(!livres.length) return [];
+    const [a, ...resto] = livres;
+    for(let j=0;j<resto.length;j++){
+      if(jaJogou(a,resto[j])) continue;
+      const sub = parear(resto.filter((_,k)=>k!==j));
+      if(sub) return [[a,resto[j]], ...sub];
+    }
+    return null;
+  };
+  const pares = parear(order) || order.reduce((acc,x,i)=>i%2 ? acc : [...acc,[x,order[i+1]]], []);
+  return pares.map(([a,b])=>newSeries(a,b));
+}
+const swissTop4 = () => swissTable().slice(0,4).map(r=>r.i);
+
 /* Escalação: quem entra na série (Copa Norte: 3 dos 4). */
 function bestLineup(team){
   const k = fmt().joga;
@@ -950,16 +1003,23 @@ function confirmLineup(){
 }
 
 function advanceFrom(i){
-  if(state.fmt==="copa"){
+  const fase = fmt().fase;
+  if(fase==="grupos"){
     if(i<GRUPOS_FIM) return state.stages[i+1];
     if(i===GRUPOS_FIM){ const w = groupWinners(); return [newSeries(w[0],w[2]), newSeries(w[1],w[3])]; }
+  }
+  if(fase==="suico"){
+    if(i<GRUPOS_FIM) return swissPairing();
+    if(i===GRUPOS_FIM){ const t = swissTop4(); return [newSeries(t[0],t[3]), newSeries(t[1],t[2])]; }
   }
   return pairUp(state.stages[i].map(s=>s.winner));
 }
 function aliveAfter(i){
   const y = youIdx();
-  if(state.fmt==="copa" && i<GRUPOS_FIM) return true;
-  if(state.fmt==="copa" && i===GRUPOS_FIM) return groupWinners().includes(y);
+  const fase = fmt().fase;
+  if(fase && i<GRUPOS_FIM) return true;
+  if(fase==="grupos" && i===GRUPOS_FIM) return groupWinners().includes(y);
+  if(fase==="suico" && i===GRUPOS_FIM) return swissTop4().includes(y);
   return state.stages[i].some(s=>s.winner===y);
 }
 function finishStage(){
@@ -996,7 +1056,8 @@ function endTournament(){
   else if(final.a===y || final.b===y) place = "Vice";
   else {
     const maxI = Math.max(...state.stages.map((st,i)=>st.some(s=>s.a===y||s.b===y)?i:0));
-    place = state.fmt==="copa" && maxI<=GRUPOS_FIM ? "Fase de grupos" : stageNames()[maxI];
+    const fase = fmt().fase;
+    place = fase && maxI<=GRUPOS_FIM ? (fase==="grupos" ? "Fase de grupos" : "Fase suíça") : stageNames()[maxI];
   }
   const mvp = mvpOf(champ.mcs);
   state.result = {place, champ:champ.name, champMcs:champ.mcs, vice:vice.name,
@@ -1056,7 +1117,7 @@ function introHTML(){
     <p class="lead">Escale MCs entre ${MCS.length} nomes da cena: campeões nacionais (2003 a 2026), das edições de aniversário e estaduais, e MCs de trios da BDA. Química conta: quem já foi campeão junto rende mais.</p>
     <div class="modes">
       ${sv?`<button type="button" class="mode resume" data-act="resume"><span class="k" aria-hidden="true">▶</span><span class="mode-txt"><span class="mode-t">Continuar</span><span class="mode-d">${esc(sv.trioName||"Torneio em andamento")} · ${modeTag(sv)}</span></span><span class="arr" aria-hidden="true">›</span></button>`:""}
-      <button type="button" class="mode" data-mode="classico"><span class="k" aria-hidden="true">01</span><span class="mode-txt"><span class="mode-t">BDA de Aniversário</span><span class="mode-d">16 trios, tudo em MD5${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>
+      <button type="button" class="mode" data-mode="aldeia"><span class="k" aria-hidden="true">01</span><span class="mode-txt"><span class="mode-t">Batalha da Aldeia</span><span class="mode-d">BDA de Aniversário, Aldeia Semanal ou Aldeia Cup${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>
       <button type="button" class="mode" data-mode="bdn"><span class="k" aria-hidden="true">02</span><span class="mode-txt"><span class="mode-t">Batalha da Norte</span><span class="mode-d">Solo, Duplas ou Copa Norte${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>
     </div>
     <div class="selva-row">
@@ -1074,17 +1135,16 @@ function introHTML(){
   <p class="disc">Jogo fan-made, gratuito e sem fins lucrativos, sem ligação oficial com batalhas, ligas ou MCs citados. Os nomes de MCs reais aparecem como homenagem. Atributos e resultados são estimativas fictícias, não avaliações oficiais. O jogo não cria rimas: a narração só descreve o round.</p>`;
 }
 
-/* ---------------- BATALHA DA NORTE: FORMATO ---------------- */
+/* ---------------- FORMATOS DA LIGA ---------------- */
 function formatoHTML(){
   const sel = selvaPref?" · Selva":"";
+  const liga = LIGAS[state.mode] || LIGAS.aldeia;
   return `
   <section class="panel">
-    <p class="eyebrow">Batalha da Norte</p>
+    <p class="eyebrow">${esc(liga.nome)}</p>
     <h1 class="h1">Escolha o formato</h1>
     <div class="modes">
-      <button type="button" class="mode" data-fmt="solo"><span class="k" aria-hidden="true">01</span><span class="mode-txt"><span class="mode-t">Solo</span><span class="mode-d">16 MCs, 1 contra 1 em MD3: primeira fase, segunda fase, semifinal e final${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>
-      <button type="button" class="mode" data-fmt="duplas"><span class="k" aria-hidden="true">02</span><span class="mode-txt"><span class="mode-t">Duplas</span><span class="mode-d">16 duplas em MD3: 2 rounds de dupla e X1 de desempate${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>
-      <button type="button" class="mode" data-fmt="copa"><span class="k" aria-hidden="true">03</span><span class="mode-txt"><span class="mode-t">Copa Norte</span><span class="mode-d">12 times de 4 com capitão e draft; 3 batalham em MD5, estilo BDA${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>
+      ${liga.formatos.map(([k,t,d],i)=>`<button type="button" class="mode" data-fmt="${k}"><span class="k" aria-hidden="true">${String(i+1).padStart(2,"0")}</span><span class="mode-txt"><span class="mode-t">${t}</span><span class="mode-d">${d}${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>`).join("")}
     </div>
     <div class="btn-row"><button type="button" class="btn secondary" data-act="home">Voltar</button></div>
   </section>`;
@@ -1219,7 +1279,7 @@ function matchRow(s){
   const team = (t,i,key)=>{
     const lineup = s[key==="a"?"la":"lb"];
     const mcs = t.mcs.map(n=>lineup&&!lineup.includes(n)?`<s>${esc(n)}</s>`:esc(n));
-    return `<div class="t ${cls(i)}"><div class="tn">${esc(t.name)}${t.you?' <span class="you-tag">você</span>':""}${hiddenStats()?"":` <span class="eyebrow">${trioOv(lineup||t.mcs)}</span>`}</div><div class="tm">${t.mcs.length>1?mcs.join(" · "):""}</div></div>`;
+    return `<div class="t ${cls(i)}"><div class="tn">${esc(t.name)}${t.you?' <span class="you-tag">você</span>':""}${hiddenStats()?"":` <span class="eyebrow">${trioOv(lineup||t.mcs)}</span>`}</div><div class="tm">${t.mcs.length>1?mcs.join(" · "):t.tag?esc(t.tag):""}</div></div>`;
   };
   const label = s.done ? `${A.name} ${s.wa} a ${s.wb} ${B.name}` : `${A.name} contra ${B.name}`;
   return `<li class="mt ${A.you||B.you?"you":""}" aria-label="${esc(label)}">${team(A,s.a,"a")}<div class="sc" aria-hidden="true">${s.done?`${s.wa}–${s.wb}`:"vs"}</div>${team(B,s.b,"b")}</li>`;
@@ -1234,21 +1294,30 @@ function gruposHTML(){
     </tbody></table></div>`).join("")}</div>
     <p class="field-hint">O 1º de cada grupo vai pra semifinal (A x C e B x D).</p>`;
 }
+function suicoHTML(){
+  return `<div class="tbl-wrap" tabindex="0" role="region" aria-label="Classificação do suíço"><table><caption class="sr-only">Classificação do suíço</caption><thead><tr><th scope="col">#</th><th scope="col">${fmt().Un}</th><th scope="col" class="n">V</th><th scope="col" class="n">D</th><th scope="col" class="n">Saldo</th></tr></thead><tbody>
+    ${swissTable().map((r,pos)=>{ const t=state.trios[r.i]; return `<tr class="${t.you?"you-row":""}${pos<4&&(r.v+r.d)>0?" lider":""}"><td>${pos+1}</td><th scope="row">${esc(t.name)}${t.you?" (você)":""}</th><td class="n">${r.v}</td><td class="n">${r.d}</td><td class="n">${r.rf-r.ra>0?"+":""}${r.rf-r.ra}</td></tr>`; }).join("")}
+    </tbody></table></div>
+    <p class="field-hint">Depois de 3 rodadas, os 4 primeiros vão pra semifinal (1º x 4º e 2º x 3º). Desempate: vitórias, saldo de rounds, rounds vencidos.</p>`;
+}
+function faseInicialHTML(){ return fmt().fase==="grupos" ? gruposHTML() : fmt().fase==="suico" ? suicoHTML() : ""; }
+const faseInicialNome = () => fmt().fase==="grupos" ? "Fase de grupos" : "Fase suíça";
 function chaveHTML(){
   const st = state.stages[state.stageIdx], f = fmt();
   const prev = state.stages.slice(0,state.stageIdx).map(stageList).join("");
   const voceJoga = !!yourSeries();
   const nome = stageNames()[state.stageIdx];
-  const btn = voceJoga ? `Jogar ${nome.replace("Grupos · ","").toLowerCase()}` : `Simular ${nome.replace("Grupos · ","").toLowerCase()} (seu time folga)`;
+  const curto = nome.replace("Grupos · ","").replace("Suíço · ","").toLowerCase();
+  const btn = voceJoga ? `Jogar ${curto}` : `Simular ${curto} (seu time folga)`;
   return `
   <section class="panel">
     <p class="eyebrow">${esc(f.nome)} · ${nome} · melhor de ${f.plan.length}</p>
-    <h1 class="h1">${state.fmt==="copa"&&state.stageIdx<=GRUPOS_FIM?"Fase de grupos":"Chave"}</h1>
-    ${state.fmt==="copa"&&state.stageIdx<=GRUPOS_FIM?gruposHTML():""}
+    <h1 class="h1">${temFaseInicial()&&state.stageIdx<=GRUPOS_FIM?faseInicialNome():"Chave"}</h1>
+    ${temFaseInicial()&&state.stageIdx<=GRUPOS_FIM?faseInicialHTML():""}
     <ul class="mt-list">${st.map(matchRow).join("")}</ul>
     <div class="btn-row"><button type="button" class="btn" data-act="jogar">${btn}</button></div>
   </section>
-  ${state.fmt==="copa"&&state.stageIdx>GRUPOS_FIM?`<section class="panel"><h2>Fase de grupos</h2>${gruposHTML()}</section>`:""}
+  ${temFaseInicial()&&state.stageIdx>GRUPOS_FIM?`<section class="panel"><h2>${faseInicialNome()}</h2>${faseInicialHTML()}</section>`:""}
   ${prev?`<section class="panel"><h2>Fases anteriores</h2>${prev}</section>`:""}`;
 }
 
@@ -1313,7 +1382,7 @@ function fimHTML(){
   const r = state.result, f = fmt(), solo = f.size===1;
   const won = r.place==="Campeão";
   const titulo = won ? (solo?"Campeão":"Campeões") : r.place==="Vice" ? (solo?"Vice-campeão":"Vice-campeões") : (solo?"Eliminado":"Eliminados");
-  const caiu = r.place==="Fase de grupos" ? "Ficaram na fase de grupos." : `${solo?"Caiu":"Caíram"} na ${r.place.toLowerCase()}.`;
+  const caiu = r.place==="Fase de grupos" ? "Ficaram na fase de grupos." : r.place==="Fase suíça" ? `${solo?"Ficou":"Ficaram"} fora dos 4 primeiros no suíço.` : `${solo?"Caiu":"Caíram"} na ${r.place.toLowerCase()}.`;
   return `
   <section class="panel center">
     <p class="eyebrow">${esc(f.nome)} · ${esc(state.trioName)}</p>
@@ -1323,7 +1392,7 @@ function fimHTML(){
   <div class="mvpbox"><p class="eyebrow">MVP do torneio</p><p class="nm">${esc(r.mvp)}</p><p class="lead">${esc(r.champ)}</p></div>
   <section class="panel"><h2>${solo?"Seu MC":f.un==="dupla"?"Sua dupla":"Seu "+f.un}</h2>${statsTable(state.roster, r.mvp, "Seu desempenho")}
     ${isSelva(state)?`<div class="cands">${state.roster.map(n=>`<div class="cand static"><span class="nm">${esc(n)}</span><span class="ov">${MC[n].ov}<small>OVR</small></span>${barsHTML(MC[n])}</div>`).join("")}</div>`:""}</section>
-  ${state.groups?`<section class="panel"><h2>Fase de grupos</h2>${gruposHTML()}</section>`:""}
+  ${temFaseInicial()&&state.stages.length?`<section class="panel"><h2>${faseInicialNome()}</h2>${faseInicialHTML()}</section>`:""}
   <section class="panel"><h2>Chave completa</h2>${state.stages.map(stageList).join("")}</section>
   ${endButtons()}`;
 }
@@ -1344,6 +1413,12 @@ function regrasHTML(){
       <li><b>Rounds 3, 4 e 5 · X1:</b> um MC de cada trio, frente a frente. Você escolhe quem manda em cada X1, e cada MC só faz um X1 por série. Pesa mais gastação, entrega, construção e punchline. A química não entra.</li>
     </ul>
     <p>Quem fechar 3 rounds primeiro vence, então o round 5 só acontece se estiver 2–2. Quem ganha um round entra no seguinte com um pouco de embalo.</p>
+    <h2>Batalha da Aldeia</h2>
+    <ul>
+      <li><b>BDA de Aniversário:</b> 16 trios em MD5 (regras acima).</li>
+      <li><b>Aldeia Semanal:</b> 16 MCs em mata-mata direto, MD3. Metade das vagas vai para convidados (os MCs mais fortes) e metade é sorteada entre o resto do elenco.</li>
+      <li><b>Aldeia Cup:</b> 8 MCs ou 8 duplas. Primeiro, 3 rodadas no formato suíço: quem tem a mesma campanha se enfrenta, sem repetir confronto. Os 4 melhores vão pra semifinal (1º x 4º e 2º x 3º) e depois a final. Batalhas em MD3; nas duplas, o round 3 é um X1.</li>
+    </ul>
     <h2>Batalha da Norte</h2>
     <ul>
       <li><b>Solo:</b> 16 MCs, 1 contra 1. Cada batalha é MD3: quem fechar 2 rounds primeiro vence. Fases: primeira fase, segunda fase, semifinal e final.</li>
@@ -1628,11 +1703,11 @@ const SCREENS = {
   intro:introHTML, formato:formatoHTML, capitao:capitaoHTML, copaDraft:copaDraftHTML, lineup:lineupHTML, nome:nomeHTML, draft:draftHTML, chave:chaveHTML, batalha:batalhaHTML, fim:fimHTML,
   regras:regrasHTML, elenco:elencoHTML, historico:historicoHTML, legal:legalHTML,
 };
-const PHASE_TAGS = {intro:"Início", formato:"Batalha da Norte", capitao:"Capitão", copaDraft:"Draft", lineup:"Escalação", nome:"Escalação", draft:"Escalação", chave:"Chave", batalha:"Batalha", fim:"Resultado",
+const PHASE_TAGS = {intro:"Início", formato:"Formato", capitao:"Capitão", copaDraft:"Draft", lineup:"Escalação", nome:"Escalação", draft:"Escalação", chave:"Chave", batalha:"Batalha", fim:"Resultado",
   regras:"Regras", elenco:"Elenco", historico:"Histórico", legal:"Informações"};
 
 function topbarHTML(){
-  const tag = state.mode && !["intro","legal","regras","elenco","historico"].includes(state.screen) ? modeTagCurto(state) : PHASE_TAGS[state.screen];
+  const tag = state.mode && !["intro","legal","regras","elenco","historico"].includes(state.screen) ? (state.screen==="formato" ? (LIGAS[state.mode]||{}).nome : modeTagCurto(state)) : PHASE_TAGS[state.screen];
   return `
   <header class="topbar">
     <button type="button" class="brand" id="brand-home-btn" aria-label="RIMX, da Zart Jogos — voltar ao início">
@@ -1693,7 +1768,7 @@ function onAppClick(e){
   if(a==="round"){ simRound(state.series); announceLastRound(); render(); focusSel('[data-act="round"],[data-x1],[data-act="pos"]'); return; }
   if(a==="simall"){ simSeries(state.series); announceSeriesEnd(); render(); focusSel('[data-act="pos"]'); return; }
   if(a==="pos"){ finishStage(); return; }
-  if(a==="again"){ const f = state.fmt||"bda"; selvaPref = isSelva(state); startMode(f==="bda"?"classico":"bdn"); if(f!=="bda") startFormat(f); return; }
+  if(a==="again"){ const f = state.fmt||"bda"; selvaPref = isSelva(state); startMode(FORMATS[f].liga); startFormat(f); return; }
   if(a==="lineup-ok"){ confirmLineup(); return; }
   if(a==="selva"){ selvaPref = !selvaPref; render(); focusSel('[data-act="selva"]'); announce(selvaPref?"Selva ligada: atributos escondidos.":"Selva desligada."); return; }
   if(a==="clearhist"){ try{ localStorage.removeItem(HIST_KEY); }catch(err){} render(); announce("Histórico apagado."); return; }

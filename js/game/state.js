@@ -34,24 +34,46 @@ const hiddenStats = () => isSelva(state) && !state.result;
    plan: rounds da série (vence quem fizer mais da metade) · x1Unico: cada MC só faz 1 X1 por série */
 const PLANO_BDA = ["Livre","Livre","X1","X1","X1"];
 const FORMATS = {
-  bda:   {nome:"BDA de Aniversário", curto:"BDA", size:3, teams:16, plan:PLANO_BDA, x1Unico:true,
+  bda:   {liga:"aldeia", nome:"Batalha da Aldeia · BDA de Aniversário", curto:"BDA Aniversário", size:3, teams:16, plan:PLANO_BDA, x1Unico:true,
           stages:["Primeira Fase","Segunda Fase","Semifinal","Grande Final"],
           un:"trio", Un:"Trio", seu:"Seu Trio", do:"do trio", fechado:"Trio fechado", prefixo:"Trio de "},
-  solo:  {nome:"Batalha da Norte · Solo", curto:"BDN Solo", size:1, teams:16, plan:["Solo","Solo","Solo"], x1Unico:false,
+  solo:  {liga:"bdn", nome:"Batalha da Norte · Solo", curto:"BDN Solo", size:1, teams:16, plan:["Solo","Solo","Solo"], x1Unico:false,
           stages:["Primeira Fase","Segunda Fase","Semifinal","Final"],
           un:"MC", Un:"MC", seu:"", do:"do MC", fechado:"MC escolhido", prefixo:""},
-  duplas:{nome:"Batalha da Norte · Duplas", curto:"BDN Duplas", size:2, teams:16, plan:["Livre","Livre","X1"], x1Unico:true,
+  duplas:{liga:"bdn", nome:"Batalha da Norte · Duplas", curto:"BDN Duplas", size:2, teams:16, plan:["Livre","Livre","X1"], x1Unico:true,
           stages:["Primeira Fase","Segunda Fase","Semifinal","Final"],
           un:"dupla", Un:"Dupla", seu:"Sua Dupla", do:"da dupla", fechado:"Dupla fechada", prefixo:"Dupla de "},
-  copa:  {nome:"Batalha da Norte · Copa Norte", curto:"Copa Norte", size:4, joga:3, teams:12, plan:PLANO_BDA, x1Unico:true,
+  copa:  {liga:"bdn", fase:"grupos", nome:"Batalha da Norte · Copa Norte", curto:"Copa Norte", size:4, joga:3, teams:12, plan:PLANO_BDA, x1Unico:true,
           stages:["Grupos · Rodada 1","Grupos · Rodada 2","Grupos · Rodada 3","Semifinal","Final"],
           un:"time", Un:"Time", seu:"Seu Time", do:"do time", fechado:"Time fechado", prefixo:"Time de ", grupos:4},
+  semanal:{liga:"aldeia", nome:"Batalha da Aldeia · Aldeia Semanal", curto:"Aldeia Semanal", size:1, teams:16, plan:["Solo","Solo","Solo"], x1Unico:false, ia:"semanal",
+          stages:["Primeira Fase","Segunda Fase","Semifinal","Final"],
+          un:"MC", Un:"MC", seu:"", do:"do MC", fechado:"MC escolhido", prefixo:""},
+  cupSolo:{liga:"aldeia", fase:"suico", nome:"Batalha da Aldeia · Aldeia Cup (Solo)", curto:"Aldeia Cup", size:1, teams:8, plan:["Solo","Solo","Solo"], x1Unico:false,
+          stages:["Suíço · Rodada 1","Suíço · Rodada 2","Suíço · Rodada 3","Semifinal","Final"],
+          un:"MC", Un:"MC", seu:"", do:"do MC", fechado:"MC escolhido", prefixo:""},
+  cupDuplas:{liga:"aldeia", fase:"suico", nome:"Batalha da Aldeia · Aldeia Cup (Duplas)", curto:"Aldeia Cup Duplas", size:2, teams:8, plan:["Livre","Livre","X1"], x1Unico:true,
+          stages:["Suíço · Rodada 1","Suíço · Rodada 2","Suíço · Rodada 3","Semifinal","Final"],
+          un:"dupla", Un:"Dupla", seu:"Sua Dupla", do:"da dupla", fechado:"Dupla fechada", prefixo:"Dupla de "},
+};
+/* Ligas (tela inicial) e os formatos de cada uma, na ordem do menu. */
+const LIGAS = {
+  aldeia:{nome:"Batalha da Aldeia", formatos:[
+    ["bda","BDA de Aniversário","16 trios, tudo em MD5: 2 rounds livres e 3 X1"],
+    ["semanal","Aldeia Semanal","16 MCs em mata-mata direto (MD3); metade das vagas para convidados, metade por sorteio"],
+    ["cupSolo","Aldeia Cup · Solo","8 MCs: 3 rodadas no suíço e os 4 melhores vão pra semifinal (MD3)"],
+    ["cupDuplas","Aldeia Cup · Duplas","8 duplas: 3 rodadas no suíço e as 4 melhores vão pra semifinal (MD3)"]]},
+  bdn:{nome:"Batalha da Norte", formatos:[
+    ["solo","Solo","16 MCs, 1 contra 1 em MD3: primeira fase, segunda fase, semifinal e final"],
+    ["duplas","Duplas","16 duplas em MD3: 2 rounds de dupla e X1 de desempate"],
+    ["copa","Copa Norte","12 times de 4 com capitão e draft; 3 batalham em MD5, estilo BDA"]]},
 };
 const fmtOf = st => FORMATS[(st && st.fmt) || "bda"] || FORMATS.bda;
 const fmt = () => fmtOf(state);
 const stageNames = () => fmt().stages;
 const lastStage = () => fmt().stages.length-1;
-const GRUPOS_FIM = 2;   // Copa Norte: rodadas 0..2 são a fase de grupos
+const GRUPOS_FIM = 2;   // Copa Norte (grupos) e Aldeia Cup (suíço): rodadas 0..2 vêm antes do mata-mata
+const temFaseInicial = () => !!fmt().fase;
 // Nome do modo/formato com " · Selva" quando a Selva estiver ligada.
 const modeLabel = st => fmtOf(st).nome;
 const modeTag = st => modeLabel(st) + (isSelva(st) ? " · Selva" : "");
