@@ -3,14 +3,14 @@
    ========================================================== */
 
 const SCREENS = {
-  intro:introHTML, nome:nomeHTML, draft:draftHTML, chave:chaveHTML, batalha:batalhaHTML, fim:fimHTML,
+  intro:introHTML, formato:formatoHTML, capitao:capitaoHTML, copaDraft:copaDraftHTML, lineup:lineupHTML, nome:nomeHTML, draft:draftHTML, chave:chaveHTML, batalha:batalhaHTML, fim:fimHTML,
   regras:regrasHTML, elenco:elencoHTML, historico:historicoHTML, legal:legalHTML,
 };
-const PHASE_TAGS = {intro:"Início", nome:"Escalação", draft:"Escalação", chave:"Chave", batalha:"Batalha", fim:"Resultado",
+const PHASE_TAGS = {intro:"Início", formato:"Batalha da Norte", capitao:"Capitão", copaDraft:"Draft", lineup:"Escalação", nome:"Escalação", draft:"Escalação", chave:"Chave", batalha:"Batalha", fim:"Resultado",
   regras:"Regras", elenco:"Elenco", historico:"Histórico", legal:"Informações"};
 
 function topbarHTML(){
-  const tag = state.mode && !["intro","legal","regras","elenco","historico"].includes(state.screen) ? modeTag(state) : PHASE_TAGS[state.screen];
+  const tag = state.mode && !["intro","legal","regras","elenco","historico"].includes(state.screen) ? modeTagCurto(state) : PHASE_TAGS[state.screen];
   return `
   <header class="topbar">
     <button type="button" class="brand" id="brand-home-btn" aria-label="RIMX, da Zart Jogos — voltar ao início">
@@ -55,6 +55,10 @@ function onAppClick(e){
   if(b.dataset.legal && state.screen!=="legal"){ openLegal(b.dataset.legal); return; }
   if(b.dataset.mode){ startMode(b.dataset.mode); return; }
   if(b.dataset.pick){ pickCand(b.dataset.pick); return; }
+  if(b.dataset.fmt){ startFormat(b.dataset.fmt); return; }
+  if(b.dataset.cap){ pickCaptain(b.dataset.cap); return; }
+  if(b.dataset.dpick){ pickDraft(b.dataset.dpick); focusSel('.pick-row'); return; }
+  if(b.dataset.lu){ toggleLineup(b.dataset.lu); focusSel(`[data-lu="${b.dataset.lu}"]`); return; }
   if(b.dataset.x1){ simRound(state.series, b.dataset.x1); announceLastRound(); render(); return; }
   const a = b.dataset.act;
   if(!a) return;
@@ -67,7 +71,8 @@ function onAppClick(e){
   if(a==="round"){ simRound(state.series); announceLastRound(); render(); focusSel('[data-act="round"],[data-x1],[data-act="pos"]'); return; }
   if(a==="simall"){ simSeries(state.series); announceSeriesEnd(); render(); focusSel('[data-act="pos"]'); return; }
   if(a==="pos"){ finishStage(); return; }
-  if(a==="again"){ selvaPref = isSelva(state); startMode(state.mode==="selva"?"classico":state.mode); return; }
+  if(a==="again"){ const f = state.fmt||"bda"; selvaPref = isSelva(state); startMode(f==="bda"?"classico":"bdn"); if(f!=="bda") startFormat(f); return; }
+  if(a==="lineup-ok"){ confirmLineup(); return; }
   if(a==="selva"){ selvaPref = !selvaPref; render(); focusSel('[data-act="selva"]'); announce(selvaPref?"Selva ligada: atributos escondidos.":"Selva desligada."); return; }
   if(a==="clearhist"){ try{ localStorage.removeItem(HIST_KEY); }catch(err){} render(); announce("Histórico apagado."); return; }
   if(a==="copy"){

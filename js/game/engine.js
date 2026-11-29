@@ -10,15 +10,19 @@ const pick = arr => arr[Math.floor(Math.random()*arr.length)];
 
 const ROUND_TYPES = {
   "Livre": {const:.16, flow:.13, metr:.11, ideo:.11, gast:.11, pres:.13, entr:.13, punch:.12, d:"Round livre: trio contra trio, os três rimam e a química conta. Pesa construção, flow, presença, entrega e punchline."},
+  "Solo":  {const:.14, flow:.09, metr:.09, ideo:.12, gast:.19, pres:.10, entr:.14, punch:.13, d:"Round 1 contra 1."},
   "X1":    {const:.14, flow:.09, metr:.09, ideo:.12, gast:.19, pres:.10, entr:.14, punch:.13, d:"X1: um MC de cada trio, frente a frente. Pesa gastação, entrega, construção e punchline. Cada MC só faz um X1 na série."},
 };
-function roundPlan(best){ return best===5 ? ["Livre","Livre","X1","X1","X1"] : ["Livre","Livre","X1"]; }
 function x1Score(n){ const w=ROUND_TYPES.X1; return ATTRS.reduce((s,a)=>s+MC[n].at[a.k]*w[a.k],0); }
 function trioByIdx(i){ return state.trios[i]; }
+// Quem está escalado nessa série (Copa Norte: 3 dos 4; nos outros formatos, todos).
+function lineupOf(sr,key){ return sr[key==="a"?"la":"lb"] || trioByIdx(sr[key]).mcs; }
 function x1Left(sr,key){
-  const t = trioByIdx(sr[key]);
+  const l = lineupOf(sr,key);
+  if(sr.x1Unico===false) return l;
   const used = sr.rounds.filter(r=>r.x1).map(r=>r.x1[key]);
-  return t.mcs.filter(n=>!used.includes(n));
+  const left = l.filter(n=>!used.includes(n));
+  return left.length ? left : l;
 }
 function youKey(sr){ return trioByIdx(sr.a).you ? "a" : trioByIdx(sr.b).you ? "b" : null; }
 
@@ -46,14 +50,19 @@ function perf(name,type){
 }
 const nota = p => clamp((p-62)/3.6, 0, 10);
 
-function newSeries(a,b,best){ return {a,b,best,rounds:[],wa:0,wb:0,done:false,winner:null}; }
+function newSeries(a,b){
+  const f = fmt();
+  return {a,b,plan:f.plan.slice(),x1Unico:f.x1Unico,la:null,lb:null,rounds:[],wa:0,wb:0,done:false,winner:null};
+}
+// Rounds de 1 MC de cada lado (X1 e Solo).
+const isUmContraUm = type => type!=="Livre";
 
 function simRound(sr, yourPick){
-  const type = roundPlan(sr.best)[sr.rounds.length];
+  const type = sr.plan[sr.rounds.length];
   const A = trioByIdx(sr.a), B = trioByIdx(sr.b);
   const last = sr.rounds[sr.rounds.length-1];
   let x1 = null;
-  if(type==="X1"){
+  if(isUmContraUm(type)){
     const yk = youKey(sr);
     const choose = key=>{
       const left = x1Left(sr,key);
@@ -66,12 +75,13 @@ function simRound(sr, yourPick){
     x1 = {a:choose("a"), b:choose("b")};
   }
   const side = (t,key)=>{
-    const names = x1 ? [x1[key]] : t.mcs;
+    const lineup = lineupOf(sr,key);
+    const names = x1 ? [x1[key]] : lineup;
     // Habilidade especial: bônus no X1 (ex.: Psicopata de X1).
     const ps = names.map(n=>({n, p:perf(n,type) + (x1 ? especiais(n).reduce((t,e)=>t+(e.bonusX1||0),0) : 0)}));
     const avg = ps.reduce((s,x)=>s+x.p,0)/ps.length;
     const mom = last && last.w===key ? 0.8 : 0;
-    return {ps, score: avg + (x1?0:chem(t.mcs)) + mom + gauss(x1?3:2.2)};
+    return {ps, score: avg + (x1?0:chem(lineup)) + mom + gauss(x1?3:2.2)};
   };
   const sa = side(A,"a"), sb = side(B,"b");
   const w = sa.score>=sb.score ? "a" : "b";
@@ -92,7 +102,7 @@ function simRound(sr, yourPick){
   }));
   sr.rounds.push({type,w,pct,dest:best.n,line,x1});
   if(w==="a") sr.wa++; else sr.wb++;
-  const need = Math.ceil(sr.best/2);
+  const need = Math.ceil(sr.plan.length/2);
   if(sr.wa>=need || sr.wb>=need){ sr.done = true; sr.winner = sr.wa>sr.wb ? sr.a : sr.b; }
 }
 function simSeries(sr){ while(!sr.done) simRound(sr); return sr; }

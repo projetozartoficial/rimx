@@ -35,14 +35,16 @@ function mcAria(m){
 /* ---------------- INÍCIO ---------------- */
 function introHTML(){
   const sv = loadSave();
+  const sel = selvaPref?" · Selva":"";
   return `
   <section class="panel angle">
-    <p class="eyebrow">Fantasy de batalha de rima · Trios</p>
-    <h1 class="hero">RIMX<span class="hero-sub">Monte o seu trio e leve a roda</span></h1>
-    <p class="lead">Escale 3 MCs entre ${MCS.length} nomes da cena: campeões nacionais (2003 a 2026), das edições de aniversário e estaduais, e MCs de trios da BDA, e dispute o torneio contra outros 15 trios. Toda batalha é MD5: dois rounds livres de trio contra trio e três X1. Química conta: quem já foi trio junto rende mais.</p>
+    <p class="eyebrow">Fantasy de batalha de rima</p>
+    <h1 class="hero">RIMX<span class="hero-sub">Monte o seu time e leve a roda</span></h1>
+    <p class="lead">Escale MCs entre ${MCS.length} nomes da cena: campeões nacionais (2003 a 2026), das edições de aniversário e estaduais, e MCs de trios da BDA. Química conta: quem já foi campeão junto rende mais.</p>
     <div class="modes">
       ${sv?`<button type="button" class="mode resume" data-act="resume"><span class="k" aria-hidden="true">▶</span><span class="mode-txt"><span class="mode-t">Continuar</span><span class="mode-d">${esc(sv.trioName||"Torneio em andamento")} · ${modeTag(sv)}</span></span><span class="arr" aria-hidden="true">›</span></button>`:""}
-      <button type="button" class="mode" data-mode="classico"><span class="k" aria-hidden="true">01</span><span class="mode-txt"><span class="mode-t">BDA de Aniversário</span><span class="mode-d">Escale seu trio e jogue o torneio${selvaPref?" · Selva":""}</span></span><span class="arr" aria-hidden="true">›</span></button>
+      <button type="button" class="mode" data-mode="classico"><span class="k" aria-hidden="true">01</span><span class="mode-txt"><span class="mode-t">BDA de Aniversário</span><span class="mode-d">16 trios, tudo em MD5${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>
+      <button type="button" class="mode" data-mode="bdn"><span class="k" aria-hidden="true">02</span><span class="mode-txt"><span class="mode-t">Batalha da Norte</span><span class="mode-d">Solo, Duplas ou Copa Norte${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>
     </div>
     <div class="selva-row">
       <button type="button" class="selva-toggle ${selvaPref?"on":""}" data-act="selva" aria-pressed="${selvaPref}">
@@ -59,114 +61,227 @@ function introHTML(){
   <p class="disc">Jogo fan-made, gratuito e sem fins lucrativos, sem ligação oficial com batalhas, ligas ou MCs citados. Os nomes de MCs reais aparecem como homenagem. Atributos e resultados são estimativas fictícias, não avaliações oficiais. O jogo não cria rimas: a narração só descreve o round.</p>`;
 }
 
-/* ---------------- NOME DO TRIO ---------------- */
-function nomeHTML(){
+/* ---------------- BATALHA DA NORTE: FORMATO ---------------- */
+function formatoHTML(){
+  const sel = selvaPref?" · Selva":"";
   return `
   <section class="panel">
-    <h1 class="h1">Nome do trio</h1>
+    <p class="eyebrow">Batalha da Norte</p>
+    <h1 class="h1">Escolha o formato</h1>
+    <div class="modes">
+      <button type="button" class="mode" data-fmt="solo"><span class="k" aria-hidden="true">01</span><span class="mode-txt"><span class="mode-t">Solo</span><span class="mode-d">16 MCs, 1 contra 1 em MD3: primeira fase, segunda fase, semifinal e final${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>
+      <button type="button" class="mode" data-fmt="duplas"><span class="k" aria-hidden="true">02</span><span class="mode-txt"><span class="mode-t">Duplas</span><span class="mode-d">16 duplas em MD3: 2 rounds de dupla e X1 de desempate${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>
+      <button type="button" class="mode" data-fmt="copa"><span class="k" aria-hidden="true">03</span><span class="mode-txt"><span class="mode-t">Copa Norte</span><span class="mode-d">12 times de 4 com capitão e draft; 3 batalham em MD5, estilo BDA${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>
+    </div>
+    <div class="btn-row"><button type="button" class="btn secondary" data-act="home">Voltar</button></div>
+  </section>`;
+}
+
+/* ---------------- NOME DA EQUIPE ---------------- */
+function nomeHTML(){
+  const f = fmt();
+  return `
+  <section class="panel">
+    <p class="eyebrow">${esc(f.nome)}</p>
+    <h1 class="h1">Nome ${f.do}</h1>
     <form id="nome-form" novalidate>
-      <label for="trio-name" class="field-label">Como seu trio vai ser chamado na chave?</label>
-      <input type="text" id="trio-name" name="trio" maxlength="28" placeholder="Seu Trio" autocomplete="off" data-autofocus aria-describedby="trio-hint" value="${esc(state.trioName)}">
+      <label for="trio-name" class="field-label">Como ${f.un==="dupla"?"sua dupla":"seu "+f.un} vai ser chamad${f.un==="dupla"?"a":"o"} na chave?</label>
+      <input type="text" id="trio-name" name="trio" maxlength="28" placeholder="${esc(f.seu)}" autocomplete="off" data-autofocus aria-describedby="trio-hint" value="${esc(state.trioName)}">
       <p class="field-hint" id="trio-hint">Opcional. O nome fica só no seu aparelho e serve só para aparecer na chave. Nada é enviado. <button type="button" class="inline-link" data-legal="privacy">Política de Privacidade</button></p>
-      <div class="btn-row"><button type="submit" class="btn">Começar a escalação</button><button type="button" class="btn secondary" data-act="home">Voltar</button></div>
+      <div class="btn-row"><button type="submit" class="btn">${state.fmt==="copa"?"Escolher o capitão":"Começar a escalação"}</button><button type="button" class="btn secondary" data-act="home">Voltar</button></div>
     </form>
   </section>`;
 }
 
-/* ---------------- ESCALAÇÃO ---------------- */
+/* ---------------- CARD DE MC (reaproveitado) ---------------- */
+function mcCard(n, attrs, label, extraChips){
+  const m = MC[n];
+  return `<button type="button" class="cand${extraChips&&extraChips.chem?" chem":""}" ${attrs} aria-label="${esc(label)}">
+    <span class="nm">${esc(n)}</span>
+    ${hiddenStats()?`<span class="ov">??<small>OVR</small></span><span class="hidden-note">Atributos escondidos no modo Selva</span>`:`<span class="ov">${m.ov}<small>OVR</small></span>${barsHTML(m)}`}
+    <span class="chips">${especialChips(m)}${hiddenStats()?"":`<span class="chip">Forte em ${m.top.full}</span>`}${achChips(m)}${extraChips&&extraChips.html||""}</span>
+  </button>`;
+}
+// Lista compacta (capitão e draft da Copa Norte).
+function pickList(names, dataAttr, verbo){
+  return `<ul class="picklist">${names.map(n=>{ const m=MC[n]; return `<li><button type="button" class="pick-row" data-${dataAttr}="${esc(n)}" aria-label="${esc(verbo+" "+mcAria(m))}">
+    <span class="pr-nm">${esc(n)}${especiais(n).length&&!hiddenStats()?' <span class="gold-txt" aria-hidden="true">★</span>':""}</span>
+    <span class="pr-top">${hiddenStats()?"":esc("Forte em "+m.top.full)}</span>
+    <span class="pr-ov">${hiddenStats()?"??":m.ov}</span></button></li>`; }).join("")}</ul>`;
+}
+
+/* ---------------- ESCALAÇÃO POR SORTEIO ---------------- */
 function draftHTML(){
-  const slots = [0,1,2].map(i=>{
+  const f = fmt(), size = f.size;
+  const slots = [...Array(size).keys()].map(i=>{
     const n = state.roster[i];
     return n ? `<li class="slot on"><span class="n">${esc(n)}</span><span class="s">${hiddenStats()?"??":MC[n].ov}</span></li>`
              : `<li class="slot"><span class="s">MC ${i+1}: vaga aberta</span></li>`;
   }).join("");
   let body;
-  if(state.roster.length>=3){
+  if(state.roster.length>=size){
     const c = chem(state.roster);
     body = `<section class="panel center">
-      <h2>Trio fechado</h2>
-      <p class="lead">${hiddenStats()?"Os números ficam escondidos até o fim.":`Força do trio: <b class="gold-txt">${trioOv(state.roster)}</b>${c>0?` · química +${c.toFixed(1)}`:""}`}</p>
+      <h2>${f.fechado}</h2>
+      <p class="lead">${hiddenStats()?"Os números ficam escondidos até o fim.":`Força ${f.do}: <b class="gold-txt">${trioOv(state.roster)}</b>${c>0?` · química +${c.toFixed(1)}`:""}`}</p>
       <div class="btn-row c"><button type="button" class="btn" data-act="torneio">Ir pro torneio</button></div>
     </section>`;
   } else {
     body = `<section class="panel">
-      <div class="row-between"><h2>Escolha o MC ${state.roster.length+1}</h2><button type="button" class="btn secondary sm" data-act="skip" ${state.skips?"":"disabled"}>Sortear outros (${state.skips})</button></div>
+      <div class="row-between"><h2>${size===1?"Escolha o seu MC":`Escolha o MC ${state.roster.length+1}`}</h2><button type="button" class="btn secondary sm" data-act="skip" ${state.skips?"":"disabled"}>Sortear outros (${state.skips})</button></div>
       <div class="cands">${state.cands.map(n=>{
-        const m = MC[n];
         const mates = state.roster.filter(r=>pairVal(r,n)>0);
         const showChem = mates.length && !hiddenStats();
-        const chemChip = showChem ? `<span class="chip green">Já fez trio com ${mates.map(esc).join(" e ")}</span>` : "";
-        return `<button type="button" class="cand ${showChem?"chem":""}" data-pick="${esc(n)}" aria-label="Escolher ${esc(mcAria(m))}${showChem?", já fez trio com "+esc(mates.join(" e ")):""}">
-          <span class="nm">${esc(n)}</span>
-          ${hiddenStats()?`<span class="ov">??<small>OVR</small></span><span class="hidden-note">Atributos escondidos no modo Selva</span>`:`<span class="ov">${m.ov}<small>OVR</small></span>${barsHTML(m)}`}
-          <span class="chips">${especialChips(m)}${hiddenStats()?"":`<span class="chip">Forte em ${m.top.full}</span>`}${achChips(m)}${chemChip}</span>
-        </button>`;}).join("")}</div>
+        return mcCard(n, `data-pick="${esc(n)}"`, `Escolher ${mcAria(MC[n])}${showChem?", já foi campeão com "+mates.join(" e "):""}`,
+          {chem:showChem, html: showChem?`<span class="chip green">Já foi campeão com ${mates.map(esc).join(" e ")}</span>`:""});
+      }).join("")}</div>
     </section>`;
   }
   return `
   <section class="panel">
-    <div class="row-between"><h1 class="h1">${esc(state.trioName)}</h1><span class="eyebrow">${state.roster.length}/3</span></div>
-    <ul class="slots" aria-label="Vagas do trio">${slots}</ul>
+    <p class="eyebrow">${esc(f.nome)}</p>
+    <div class="row-between"><h1 class="h1">${size===1?"Seu MC":esc(state.trioName)}</h1><span class="eyebrow">${state.roster.length}/${size}</span></div>
+    <ul class="slots${size!==3?" s"+size:""}" aria-label="Vagas">${slots}</ul>
   </section>
   ${body}`;
+}
+
+/* ---------------- COPA NORTE: CAPITÃO E DRAFT ---------------- */
+function capitaoHTML(){
+  return `
+  <section class="panel">
+    <p class="eyebrow">Copa Norte · ${esc(state.trioName)}</p>
+    <h1 class="h1">Escolha o capitão</h1>
+    <p class="lead">O capitão abre o seu time. Depois os 12 capitães escolhem mais 3 MCs cada, em cobra (quem escolhe por último numa volta escolhe primeiro na próxima).</p>
+    ${pickList(MCS.map(m=>m.name), "cap", "Escolher como capitão")}
+    <div class="btn-row"><button type="button" class="btn secondary" data-act="home">Voltar</button></div>
+  </section>`;
+}
+function copaDraftHTML(){
+  const d = state.draft, me = state.trios[youIdx()], f = fmt();
+  const volta = Math.floor(d.pos/f.teams)+1;
+  const slots = [...Array(f.size).keys()].map(i=>{
+    const n = me.mcs[i];
+    return n ? `<li class="slot on"><span class="n">${esc(n)}${i===0?" (C)":""}</span><span class="s">${hiddenStats()?"??":MC[n].ov}</span></li>`
+             : `<li class="slot"><span class="s">Vaga ${i+1}</span></li>`;
+  }).join("");
+  const ultimas = d.log.slice(-11).reverse().map(x=>`<li><b>${esc(x.mc)}</b> → ${esc(x.team)}</li>`).join("");
+  return `
+  <section class="panel">
+    <p class="eyebrow">Copa Norte · draft · volta ${volta} de ${f.size-1}</p>
+    <div class="row-between"><h1 class="h1">Sua vez: ${esc(me.name)}</h1><span class="eyebrow">${me.mcs.length}/${f.size}</span></div>
+    <ul class="slots s4" aria-label="Seu time">${slots}</ul>
+  </section>
+  ${ultimas?`<section class="panel"><h2>Últimas escolhas</h2><ul class="draft-log">${ultimas}</ul></section>`:""}
+  <section class="panel">
+    <h2>MCs disponíveis</h2>
+    ${pickList(draftAvailable().map(m=>m.name), "dpick", "Escolher")}
+  </section>`;
+}
+function lineupHTML(){
+  const sr = state.series, yk = youKey(sr), me = state.trios[youIdx()], opp = state.trios[yk==="a"?sr.b:sr.a];
+  const sel = state.lineupSel || [], k = fmt().joga;
+  return `
+  <section class="panel">
+    <p class="eyebrow">${stageNames()[state.stageIdx]} · contra ${esc(opp.name)}</p>
+    <h1 class="h1">Quem batalha?</h1>
+    <p class="lead">Escolha ${k} dos ${me.mcs.length} do seu time. Quem ficar de fora descansa nessa série. Adversário: ${opp.mcs.map(esc).join(", ")}.</p>
+    <div class="cands">${me.mcs.map(n=>{
+      const on = sel.includes(n);
+      const m = MC[n];
+      return `<button type="button" class="cand lu ${on?"on":""}" data-lu="${esc(n)}" aria-pressed="${on}" aria-label="${esc(mcAria(m))}">
+        <span class="nm">${esc(n)}</span>
+        ${hiddenStats()?`<span class="ov">??<small>OVR</small></span>`:`<span class="ov">${m.ov}<small>OVR</small></span>${barsHTML(m)}`}
+        <span class="chips"><span class="chip ${on?"gold":""}">${on?"Escalado":"Fora"}</span>${especialChips(m)}</span>
+      </button>`;}).join("")}</div>
+    <p class="eyebrow" aria-live="polite">${sel.length} de ${k} escolhidos${!hiddenStats()&&sel.length===k&&chem(sel)>0?` · química +${chem(sel).toFixed(1)}`:""}</p>
+    <div class="btn-row"><button type="button" class="btn" data-act="lineup-ok" ${sel.length===k?"":"disabled"}>Confirmar e batalhar</button></div>
+  </section>`;
 }
 
 /* ---------------- CHAVE ---------------- */
 function matchRow(s){
   const A = trioByIdx(s.a), B = trioByIdx(s.b);
   const cls = t => !s.done ? "" : (s.winner===t ? "w" : "l");
-  const team = (t,i)=>`<div class="t ${cls(i)}"><div class="tn">${esc(t.name)}${t.you?' <span class="you-tag">você</span>':""}${hiddenStats()?"":` <span class="eyebrow">${trioOv(t.mcs)}</span>`}</div><div class="tm">${t.mcs.map(esc).join(" · ")}</div></div>`;
+  const team = (t,i,key)=>{
+    const lineup = s[key==="a"?"la":"lb"];
+    const mcs = t.mcs.map(n=>lineup&&!lineup.includes(n)?`<s>${esc(n)}</s>`:esc(n));
+    return `<div class="t ${cls(i)}"><div class="tn">${esc(t.name)}${t.you?' <span class="you-tag">você</span>':""}${hiddenStats()?"":` <span class="eyebrow">${trioOv(lineup||t.mcs)}</span>`}</div><div class="tm">${t.mcs.length>1?mcs.join(" · "):""}</div></div>`;
+  };
   const label = s.done ? `${A.name} ${s.wa} a ${s.wb} ${B.name}` : `${A.name} contra ${B.name}`;
-  return `<li class="mt ${A.you||B.you?"you":""}" aria-label="${esc(label)}">${team(A,s.a)}<div class="sc" aria-hidden="true">${s.done?`${s.wa}–${s.wb}`:"vs"}</div>${team(B,s.b)}</li>`;
+  return `<li class="mt ${A.you||B.you?"you":""}" aria-label="${esc(label)}">${team(A,s.a,"a")}<div class="sc" aria-hidden="true">${s.done?`${s.wa}–${s.wb}`:"vs"}</div>${team(B,s.b,"b")}</li>`;
 }
-function stageList(s,i){ return `<div class="stage"><h3 class="eyebrow">${STAGE_NAMES[i]}</h3><ul class="mt-list">${s.map(matchRow).join("")}</ul></div>`; }
+function stageList(s,i){ return `<div class="stage"><h3 class="eyebrow">${stageNames()[i]}</h3><ul class="mt-list">${s.map(matchRow).join("")}</ul></div>`; }
+function gruposHTML(){
+  if(!state.groups) return "";
+  return `<div class="grupos">${state.groups.map((g,gi)=>`
+    <div class="grupo"><h3 class="eyebrow">Grupo ${"ABCD"[gi]}</h3>
+    <table><caption class="sr-only">Classificação do grupo ${"ABCD"[gi]}</caption><thead><tr><th scope="col">Time</th><th scope="col" class="n">V</th><th scope="col" class="n">D</th><th scope="col" class="n">Saldo</th></tr></thead><tbody>
+    ${groupTable(g).map((r,pos)=>{ const t=state.trios[r.i]; return `<tr class="${t.you?"you-row":""}${pos===0&&r.v>0?" lider":""}"><th scope="row">${esc(t.name)}${t.you?" (você)":""}</th><td class="n">${r.v}</td><td class="n">${r.d}</td><td class="n">${r.rf-r.ra>0?"+":""}${r.rf-r.ra}</td></tr>`; }).join("")}
+    </tbody></table></div>`).join("")}</div>
+    <p class="field-hint">O 1º de cada grupo vai pra semifinal (A x C e B x D).</p>`;
+}
 function chaveHTML(){
-  const st = state.stages[state.stageIdx];
+  const st = state.stages[state.stageIdx], f = fmt();
   const prev = state.stages.slice(0,state.stageIdx).map(stageList).join("");
+  const voceJoga = !!yourSeries();
+  const nome = stageNames()[state.stageIdx];
+  const btn = voceJoga ? `Jogar ${nome.replace("Grupos · ","").toLowerCase()}` : `Simular ${nome.replace("Grupos · ","").toLowerCase()} (seu time folga)`;
   return `
   <section class="panel">
-    <p class="eyebrow">${STAGE_NAMES[state.stageIdx]} · melhor de ${BEST[state.stageIdx]}</p>
-    <h1 class="h1">Chave</h1>
+    <p class="eyebrow">${esc(f.nome)} · ${nome} · melhor de ${f.plan.length}</p>
+    <h1 class="h1">${state.fmt==="copa"&&state.stageIdx<=GRUPOS_FIM?"Fase de grupos":"Chave"}</h1>
+    ${state.fmt==="copa"&&state.stageIdx<=GRUPOS_FIM?gruposHTML():""}
     <ul class="mt-list">${st.map(matchRow).join("")}</ul>
-    <div class="btn-row"><button type="button" class="btn" data-act="jogar">Jogar ${STAGE_NAMES[state.stageIdx].toLowerCase()}</button></div>
+    <div class="btn-row"><button type="button" class="btn" data-act="jogar">${btn}</button></div>
   </section>
+  ${state.fmt==="copa"&&state.stageIdx>GRUPOS_FIM?`<section class="panel"><h2>Fase de grupos</h2>${gruposHTML()}</section>`:""}
   ${prev?`<section class="panel"><h2>Fases anteriores</h2>${prev}</section>`:""}`;
 }
 
 /* ---------------- BATALHA ---------------- */
+function roundDesc(type){
+  const f = fmt();
+  if(type==="Solo") return "Round 1 contra 1. Quem fechar 2 rounds primeiro vence.";
+  if(type==="Livre") return f.un==="dupla" ? "Dupla contra dupla: os dois rimam e a química conta." : "Trio contra trio: os três rimam e a química conta.";
+  return f.un==="dupla" ? "X1 de desempate: um MC de cada dupla, frente a frente." : "X1: um MC de cada lado, frente a frente. Cada MC só faz um X1 na série.";
+}
 function batalhaHTML(){
-  const sr = state.series, A = trioByIdx(sr.a), B = trioByIdx(sr.b);
-  const stageLabel = STAGE_NAMES[state.stageIdx];
-  const next = roundPlan(sr.best)[sr.rounds.length];
+  const sr = state.series, A = trioByIdx(sr.a), B = trioByIdx(sr.b), f = fmt();
+  const stageLabel = stageNames()[state.stageIdx];
+  const next = sr.plan[sr.rounds.length];
+  const la = lineupOf(sr,"a"), lb = lineupOf(sr,"b");
   const rounds = sr.rounds.map((r,i)=>{
     const wt = r.w==="a" ? A : B;
     const pa = r.w==="a" ? r.pct : 100-r.pct;
     const winnerName = r.x1 ? r.x1[r.w] : wt.name;
+    const titulo = r.type==="Solo" ? "1 contra 1" : r.x1 ? `X1 · ${esc(r.x1.a)} vs ${esc(r.x1.b)}` : "Livre";
     return `<li class="rd ${r.w}${i===sr.rounds.length-1?" new":""}">
-      <div class="h"><span class="rd-t">Round ${i+1} · ${r.x1?`X1 · ${esc(r.x1.a)} vs ${esc(r.x1.b)}`:"Livre"}</span><span class="rd-w side-${r.w}">${esc(winnerName)}</span></div>
+      <div class="h"><span class="rd-t">Round ${i+1} · ${titulo}</span><span class="rd-w side-${r.w}">${esc(winnerName)}</span></div>
       <div class="vote" role="img" aria-label="Votação da plateia: ${pa}% para ${esc(A.name)}, ${100-pa}% para ${esc(B.name)}"><u style="width:${pa}%"></u></div>
       <div class="vl" aria-hidden="true"><span>${pa}%</span><span>votação da plateia</span><span>${100-pa}%</span></div>
       <p>${esc(r.line)}</p>
     </li>`;}).reverse().join("");
   let actions;
+  const yk = youKey(sr);
   if(sr.done){
     actions = `<section class="panel center"><h2>${esc(trioByIdx(sr.winner).name)} vence ${Math.max(sr.wa,sr.wb)}–${Math.min(sr.wa,sr.wb)}</h2><div class="btn-row c"><button type="button" class="btn" data-act="pos">Continuar</button></div></section>`;
-  } else if(next==="X1" && youKey(sr)){
-    const yk = youKey(sr);
-    actions = `<section class="panel"><p class="eyebrow">Próximo: round ${sr.rounds.length+1} · X1</p><h2>Quem do seu trio vai pro X1?</h2><p class="lead">O adversário escolhe sem você ver.</p>
+  } else if(next==="X1" && yk && x1Left(sr,yk).length>1){
+    actions = `<section class="panel"><p class="eyebrow">Próximo: round ${sr.rounds.length+1} · X1</p><h2>Quem ${f.do} vai pro X1?</h2><p class="lead">O adversário escolhe sem você ver.</p>
       <div class="cands">${x1Left(sr,yk).map(n=>{ const m=MC[n]; return `<button type="button" class="cand" data-x1="${esc(n)}" aria-label="Mandar ${esc(mcAria(m))} pro X1"><span class="nm">${esc(n)}</span>${hiddenStats()?`<span class="ov">??<small>OVR</small></span>`:`<span class="ov">${m.ov}<small>OVR</small></span>${barsHTML(m)}${especialChips(m)?`<span class="chips">${especialChips(m)}</span>`:""}`}</button>`; }).join("")}</div>
-      <p class="eyebrow">Ainda no outro trio: ${x1Left(sr,yk==="a"?"b":"a").map(esc).join(" · ")}</p>
+      <p class="eyebrow">Do outro lado ainda podem ir: ${x1Left(sr,yk==="a"?"b":"a").map(esc).join(" · ")}</p>
       <div class="btn-row"><button type="button" class="btn secondary" data-act="simall">Simular o resto</button></div></section>`;
   } else {
-    actions = `<section class="panel"><p class="eyebrow">Próximo: round ${sr.rounds.length+1} · ${next}</p><p class="lead">${ROUND_TYPES[next].d}</p><div class="btn-row"><button type="button" class="btn" data-act="round">Rodar round</button><button type="button" class="btn secondary" data-act="simall">Simular o resto</button></div></section>`;
+    const rotulo = next==="Solo" ? "1 contra 1" : next;
+    actions = `<section class="panel"><p class="eyebrow">Próximo: round ${sr.rounds.length+1} · ${rotulo}</p><p class="lead">${roundDesc(next)}</p><div class="btn-row"><button type="button" class="btn" data-act="round">Rodar round</button><button type="button" class="btn secondary" data-act="simall">Simular o resto</button></div></section>`;
   }
   return `
   <h1 class="sr-only">Batalha: ${esc(A.name)} contra ${esc(B.name)}</h1>
   <div class="board" aria-label="Placar: ${esc(A.name)} ${sr.wa}, ${esc(B.name)} ${sr.wb}" role="group">
-    <div class="side"><div class="tn side-a">${esc(A.name)}</div><div class="tm">${A.mcs.map(esc).join(" · ")}</div></div>
+    <div class="side"><div class="tn side-a">${esc(A.name)}</div><div class="tm">${la.length>1?la.map(esc).join(" · "):""}</div></div>
     <div class="score" aria-hidden="true">${sr.wa}<span>–</span>${sr.wb}</div>
-    <div class="side"><div class="tn side-b">${esc(B.name)}</div><div class="tm">${B.mcs.map(esc).join(" · ")}</div></div>
-    <div class="meta">${stageLabel} · melhor de ${sr.best}</div>
+    <div class="side"><div class="tn side-b">${esc(B.name)}</div><div class="tm">${lb.length>1?lb.map(esc).join(" · "):""}</div></div>
+    <div class="meta">${stageLabel} · melhor de ${sr.plan.length}</div>
   </div>
   ${actions}
   ${rounds?`<section aria-label="Rounds"><ol class="rounds" reversed>${rounds}</ol></section>`:""}`;
@@ -182,17 +297,20 @@ function endButtons(){
   return `<div class="btn-row c"><button type="button" class="btn" data-act="again">Jogar de novo</button><button type="button" class="btn secondary" data-act="copy">Copiar resultado</button><button type="button" class="btn secondary" data-act="home">Início</button></div>`;
 }
 function fimHTML(){
-  const r = state.result;
+  const r = state.result, f = fmt(), solo = f.size===1;
   const won = r.place==="Campeão";
+  const titulo = won ? (solo?"Campeão":"Campeões") : r.place==="Vice" ? (solo?"Vice-campeão":"Vice-campeões") : (solo?"Eliminado":"Eliminados");
+  const caiu = r.place==="Fase de grupos" ? "Ficaram na fase de grupos." : `${solo?"Caiu":"Caíram"} na ${r.place.toLowerCase()}.`;
   return `
   <section class="panel center">
-    <p class="eyebrow">${esc(state.trioName)}</p>
-    <h1 class="big ${won?"win":""}">${won?"Campeões":r.place==="Vice"?"Vice-campeões":"Eliminados"}</h1>
-    <p class="lead">${won?`Título em cima de ${esc(r.vice)} por ${r.placar}.`:r.place==="Vice"?`Perderam a final para ${esc(r.champ)} por ${r.placar}.`:`Caíram na ${r.place.toLowerCase()}. Campeão: ${esc(r.champ)} (${r.champMcs.map(esc).join(", ")}).`}</p>
+    <p class="eyebrow">${esc(f.nome)} · ${esc(state.trioName)}</p>
+    <h1 class="big ${won?"win":""}">${titulo}</h1>
+    <p class="lead">${won?`Título em cima de ${esc(r.vice)} por ${r.placar}.`:r.place==="Vice"?`${solo?"Perdeu":"Perderam"} a final para ${esc(r.champ)} por ${r.placar}.`:`${caiu} Campeão: ${esc(r.champ)}${r.champMcs.length>1?` (${r.champMcs.map(esc).join(", ")})`:""}.`}</p>
   </section>
   <div class="mvpbox"><p class="eyebrow">MVP do torneio</p><p class="nm">${esc(r.mvp)}</p><p class="lead">${esc(r.champ)}</p></div>
-  <section class="panel"><h2>Seu trio</h2>${statsTable(state.roster, r.mvp, "Desempenho do seu trio")}
+  <section class="panel"><h2>${solo?"Seu MC":f.un==="dupla"?"Sua dupla":"Seu "+f.un}</h2>${statsTable(state.roster, r.mvp, "Seu desempenho")}
     ${isSelva(state)?`<div class="cands">${state.roster.map(n=>`<div class="cand static"><span class="nm">${esc(n)}</span><span class="ov">${MC[n].ov}<small>OVR</small></span>${barsHTML(MC[n])}</div>`).join("")}</div>`:""}</section>
+  ${state.groups?`<section class="panel"><h2>Fase de grupos</h2>${gruposHTML()}</section>`:""}
   <section class="panel"><h2>Chave completa</h2>${state.stages.map(stageList).join("")}</section>
   ${endButtons()}`;
 }
@@ -213,10 +331,16 @@ function regrasHTML(){
       <li><b>Rounds 3, 4 e 5 · X1:</b> um MC de cada trio, frente a frente. Você escolhe quem manda em cada X1, e cada MC só faz um X1 por série. Pesa mais gastação, entrega, construção e punchline. A química não entra.</li>
     </ul>
     <p>Quem fechar 3 rounds primeiro vence, então o round 5 só acontece se estiver 2–2. Quem ganha um round entra no seguinte com um pouco de embalo.</p>
+    <h2>Batalha da Norte</h2>
+    <ul>
+      <li><b>Solo:</b> 16 MCs, 1 contra 1. Cada batalha é MD3: quem fechar 2 rounds primeiro vence. Fases: primeira fase, segunda fase, semifinal e final.</li>
+      <li><b>Duplas:</b> 16 duplas, MD3. Os rounds 1 e 2 são dupla contra dupla; se empatar, o round 3 é um X1 e você escolhe quem vai.</li>
+      <li><b>Copa Norte:</b> 12 times de 4. Você escolhe o capitão e os 12 capitães fazem um draft em cobra até cada time ter 4 MCs. Fase de grupos (4 grupos de 3, todos contra todos); o 1º de cada grupo vai pra semifinal. Antes de cada série você escolhe 3 dos 4 pra batalhar, no formato da BDA: MD5 com 2 rounds livres e 3 X1.</li>
+    </ul>
     <h2>Química</h2>
     <p>MCs que já foram trio campeão juntos rendem mais juntos. Quanto mais títulos juntos, maior o bônus.</p>
-    <h2>Torneio</h2>
-    <p>BDA de Aniversário: 16 trios e 4 fases, todas em melhor de 5: Primeira Fase, Segunda Fase, Semifinal e Grande Final. O MVP é o MC do trio campeão com a melhor nota média e mais destaques.</p>
+    <h2>BDA de Aniversário</h2>
+    <p> 16 trios e 4 fases, todas em melhor de 5: Primeira Fase, Segunda Fase, Semifinal e Grande Final. O MVP é o MC do trio campeão com a melhor nota média e mais destaques.</p>
     <h2>Habilidade especial</h2>
     <ul>${Object.entries(ESPECIAL_DE).map(([n,ks])=>ks.map(k=>`<li><b>${ESPECIAIS[k].nome}</b> (só ${esc(n)}): ${ESPECIAIS[k].d} Não muda o OVR.</li>`).join("")).join("")}</ul>
     <h2>Selva</h2>

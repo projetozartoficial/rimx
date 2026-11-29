@@ -1,97 +1,239 @@
 /* ==========================================================
-   flow.js — Fluxo: escalação, chave de 16 trios
+   flow.js — Fluxo dos torneios
+   BDA de Aniversário (16 trios) · Batalha da Norte: Solo (16 MCs),
+   Duplas (16 duplas) e Copa Norte (12 times de 4, grupos + mata-mata).
    ========================================================== */
 
+/* ---------- Início ---------- */
 function startMode(mode){
   state = freshState();
-  state.mode = mode;
   state.selva = selvaPref;
-  state.screen = "nome";
-  render();
+  if(mode==="bdn"){ state.mode = "bdn"; state.screen = "formato"; render(); return; }
+  state.mode = "classico"; state.fmt = "bda";
+  state.screen = "nome"; render();
 }
+function startFormat(f){
+  if(!FORMATS[f]) return;
+  state.fmt = f;
+  if(f==="solo"){ state.screen = "draft"; drawCands(); render(); return; }
+  state.screen = "nome"; render();
+}
+function startDraft(){
+  const inp = document.getElementById("trio-name");
+  state.trioName = (inp && inp.value.trim().slice(0,28)) || fmt().seu;
+  if(state.fmt==="copa"){ state.screen = "capitao"; render(); return; }
+  state.screen = "draft"; drawCands(); render();
+}
+
+/* ---------- Escalação por sorteio (BDA, Solo, Duplas) ---------- */
 function drawCands(){
   const taken = new Set(state.roster);
   state.cands = shuffle(MCS.filter(m=>!taken.has(m.name))).slice(0,4).map(m=>m.name);
 }
-function startDraft(){
-  const inp = document.getElementById("trio-name");
-  state.trioName = (inp && inp.value.trim().slice(0,28)) || "Seu Trio";
-  state.screen = "draft"; drawCands(); render();
-}
 function pickCand(n){
-  if(!state.cands.includes(n) || state.roster.length>=3) return;
+  const size = fmt().size;
+  if(!state.cands.includes(n) || state.roster.length>=size) return;
   state.roster.push(n);
-  if(state.roster.length<3) drawCands(); else state.cands = [];
-  announce(`${n} entrou no trio. ${state.roster.length} de 3.`);
+  if(state.fmt==="solo") state.trioName = n;
+  if(state.roster.length<size) drawCands(); else state.cands = [];
+  announce(size===1 ? `${n} escolhido.` : `${n} entrou. ${state.roster.length} de ${size}.`);
   render();
 }
 function skipCands(){ if(state.skips>0){ state.skips--; drawCands(); announce("Novos MCs sorteados."); render(); } }
 
-function buildAITrios(){
-  const taken = new Set(state.roster);
-  const pool = MCS.filter(m=>!taken.has(m.name)).map(m=>({n:m.name, s:m.ov+gauss(4)}))
-    .sort((a,b)=>b.s-a.s).slice(0,(N_TRIOS-1)*3).map(x=>x.n);
-  // Divisão em "cobra" para os trios da IA ficarem equilibrados.
-  const nIA = N_TRIOS-1;
-  const trios = Array.from({length:nIA}, ()=>[]);
-  pool.forEach((n,i)=>{ const r=Math.floor(i/nIA), c=i%nIA; trios[r%2===0?c:nIA-1-c].push(n); });
-  return trios.map(mcs=>{
-    const lead = mcs.slice().sort((a,b)=>MC[b].ov-MC[a].ov)[0];
-    return {name:"Trio de "+lead, mcs:shuffle(mcs), you:false};
-  });
+/* ---------- Equipes da IA ---------- */
+function teamName(mcs){
+  const lead = mcs.slice().sort((a,b)=>MC[b].ov-MC[a].ov)[0];
+  return fmt().prefixo + lead;
 }
-function pairUp(arr,stage){ const m=[]; for(let i=0;i<arr.length;i+=2) m.push(newSeries(arr[i],arr[i+1],BEST[stage])); return m; }
+function buildAITeams(n, size, taken){
+  const pool = MCS.filter(m=>!taken.has(m.name)).map(m=>({n:m.name, s:m.ov+gauss(4)}))
+    .sort((a,b)=>b.s-a.s).slice(0,n*size).map(x=>x.n);
+  // Divisão em "cobra" para as equipes da IA ficarem equilibradas.
+  const teams = Array.from({length:n}, ()=>[]);
+  pool.forEach((m,i)=>{ const r=Math.floor(i/n), c=i%n; teams[r%2===0?c:n-1-c].push(m); });
+  return teams.map(mcs=>({name:teamName(mcs), mcs:shuffle(mcs), you:false}));
+}
+
+function pairUp(arr){ const m=[]; for(let i=0;i<arr.length;i+=2) m.push(newSeries(arr[i],arr[i+1])); return m; }
 function youIdx(){ return state.trios.findIndex(t=>t.you); }
 function yourSeries(){ const st=state.stages[state.stageIdx]; return st && st.find(s=>s.a===youIdx()||s.b===youIdx()); }
 
+/* Mata-mata (BDA, Solo, Duplas) */
 function startTournament(){
+  const f = fmt();
   const you = {name:state.trioName, mcs:state.roster.slice(), you:true};
-  state.trios = shuffle([you, ...buildAITrios()]);
-  state.stages = [pairUp([...Array(N_TRIOS).keys()],0)];
+  state.trios = shuffle([you, ...buildAITeams(f.teams-1, f.size, new Set(state.roster))]);
+  state.stages = [pairUp([...Array(f.teams).keys()])];
   state.stageIdx = 0;
   state.screen = "chave"; render();
 }
-function playStage(){ state.series = yourSeries(); state.screen = "batalha"; render(); }
 
+/* ---------- Copa Norte: capitão + draft em cobra ---------- */
+function pickCaptain(n){
+  if(!MC[n] || state.fmt!=="copa") return;
+  const f = fmt();
+  const caps = MCS.filter(m=>m.name!==n).map(m=>({n:m.name, s:m.ov+gauss(2)})).sort((a,b)=>b.s-a.s).slice(0,f.teams-1).map(x=>x.n);
+  state.roster = [n];
+  state.trios = shuffle([{name:state.trioName, mcs:[n], cap:n, you:true}, ...caps.map(c=>({name:f.prefixo+c, mcs:[c], cap:c, you:false}))]);
+  // Ordem do draft: 3 voltas em cobra pelos 12 capitães.
+  const ids = [...Array(f.teams).keys()], order = [];
+  for(let r=0;r<f.size-1;r++) order.push(...(r%2===0 ? ids : ids.slice().reverse()));
+  state.draft = {order, pos:0, log:[]};
+  state.screen = "copaDraft";
+  aiDraftUntilYou();
+}
+function draftAvailable(){
+  const taken = new Set(state.trios.flatMap(t=>t.mcs));
+  return MCS.filter(m=>!taken.has(m.name));
+}
+function aiDraftUntilYou(){
+  const d = state.draft;
+  while(d.pos<d.order.length && !state.trios[d.order[d.pos]].you){
+    const t = state.trios[d.order[d.pos]];
+    const best = draftAvailable().map(m=>({n:m.name, s:m.ov + gauss(2) + t.mcs.reduce((x,o)=>x+pairVal(o,m.name),0)}))
+      .sort((a,b)=>b.s-a.s)[0];
+    t.mcs.push(best.n);
+    d.log.push({team:t.name, mc:best.n});
+    d.pos++;
+  }
+  if(d.pos>=d.order.length){ startCopa(); return; }
+  render();
+}
+function pickDraft(n){
+  const d = state.draft;
+  if(!d || d.pos>=d.order.length) return;
+  const t = state.trios[d.order[d.pos]];
+  if(!t.you || !draftAvailable().some(m=>m.name===n)) return;
+  t.mcs.push(n); state.roster = t.mcs.slice();
+  d.log.push({team:t.name, mc:n});
+  d.pos++;
+  announce(`${n} entrou no seu time.`);
+  aiDraftUntilYou();
+}
+
+/* ---------- Copa Norte: grupos de 3, todos contra todos ---------- */
+function startCopa(){
+  const f = fmt();
+  const ids = shuffle([...Array(f.teams).keys()]);
+  state.groups = Array.from({length:f.grupos}, (_,g)=>ids.slice(g*3, g*3+3));
+  const rodada = r => state.groups.map(([x,y,z])=>[[x,y],[x,z],[y,z]][r]).map(([a,b])=>newSeries(a,b));
+  state.stages = [rodada(0), rodada(1), rodada(2)];
+  state.stageIdx = 0;
+  state.draft = null;
+  state.screen = "chave"; render();
+}
+function groupTable(g){
+  const rows = g.map(i=>({i, v:0, d:0, rf:0, ra:0}));
+  const get = i => rows.find(r=>r.i===i);
+  state.stages.slice(0, GRUPOS_FIM+1).flat().forEach(s=>{
+    if(!s.done || !g.includes(s.a)) return;
+    const A=get(s.a), B=get(s.b);
+    A.rf+=s.wa; A.ra+=s.wb; B.rf+=s.wb; B.ra+=s.wa;
+    if(s.winner===s.a){ A.v++; B.d++; } else { B.v++; A.d++; }
+  });
+  return rows.sort((x,y)=>y.v-x.v || (y.rf-y.ra)-(x.rf-x.ra) || y.rf-x.rf || trioOv(state.trios[y.i].mcs)-trioOv(state.trios[x.i].mcs));
+}
+const groupWinners = () => state.groups.map(g=>groupTable(g)[0].i);
+
+/* Escalação: quem entra na série (Copa Norte: 3 dos 4). */
+function bestLineup(team){
+  const k = fmt().joga;
+  if(!k || team.mcs.length<=k) return team.mcs.slice();
+  const combos = team.mcs.map(fora=>team.mcs.filter(n=>n!==fora));
+  return combos.map(c=>({c, s:c.reduce((t,n)=>t+MC[n].ov,0)/c.length + chem(c)})).sort((a,b)=>b.s-a.s)[0].c;
+}
+function prepSeries(s){
+  if(fmt().joga){
+    if(!s.la) s.la = bestLineup(state.trios[s.a]);
+    if(!s.lb) s.lb = bestLineup(state.trios[s.b]);
+  }
+  return s;
+}
+
+/* ---------- Jogar / avançar ---------- */
+function playStage(){
+  const sr = yourSeries();
+  if(!sr){ finishStage(); return; }          // Copa Norte: seu time folga nessa rodada
+  state.series = sr;
+  if(fmt().joga){
+    state.lineupSel = bestLineup(state.trios[youIdx()]);
+    state.screen = "lineup"; render(); return;
+  }
+  state.screen = "batalha"; render();
+}
+function toggleLineup(n){
+  const sel = state.lineupSel || [];
+  const i = sel.indexOf(n);
+  if(i>=0) sel.splice(i,1); else if(sel.length<fmt().joga) sel.push(n);
+  state.lineupSel = sel; render();
+}
+function confirmLineup(){
+  const sr = state.series, k = fmt().joga;
+  if(!sr || !state.lineupSel || state.lineupSel.length!==k) return;
+  sr[youKey(sr)==="a"?"la":"lb"] = state.lineupSel.slice();
+  prepSeries(sr);
+  state.screen = "batalha"; render();
+}
+
+function advanceFrom(i){
+  if(state.fmt==="copa"){
+    if(i<GRUPOS_FIM) return state.stages[i+1];
+    if(i===GRUPOS_FIM){ const w = groupWinners(); return [newSeries(w[0],w[2]), newSeries(w[1],w[3])]; }
+  }
+  return pairUp(state.stages[i].map(s=>s.winner));
+}
+function aliveAfter(i){
+  const y = youIdx();
+  if(state.fmt==="copa" && i<GRUPOS_FIM) return true;
+  if(state.fmt==="copa" && i===GRUPOS_FIM) return groupWinners().includes(y);
+  return state.stages[i].some(s=>s.winner===y);
+}
 function finishStage(){
-  const st = state.stages[state.stageIdx];
-  st.forEach(s=>{ if(!s.done) simSeries(s); });
-  const youAlive = st.some(s=>s.winner===youIdx());
-  if(state.stageIdx===LAST_STAGE || !youAlive){
-    let i = state.stageIdx;
-    while(i<LAST_STAGE){
-      const next = pairUp(state.stages[i].map(s=>s.winner), i+1);
-      next.forEach(simSeries);
-      state.stages.push(next); i++;
+  const i = state.stageIdx, last = lastStage();
+  state.stages[i].forEach(s=>{ if(!s.done) simSeries(prepSeries(s)); });
+  if(i===last || !aliveAfter(i)){
+    let j = i;
+    while(j<last){
+      if(!state.stages[j+1]) state.stages.push(advanceFrom(j));
+      state.stages[j+1].forEach(s=>{ if(!s.done) simSeries(prepSeries(s)); });
+      j++;
     }
-    state.stageIdx = LAST_STAGE;
+    state.stageIdx = last;
     endTournament();
     return;
   }
-  state.stages.push(pairUp(st.map(s=>s.winner), state.stageIdx+1));
+  if(!state.stages[i+1]) state.stages.push(advanceFrom(i));
   state.stageIdx++;
   state.series = null; state.screen = "chave"; render();
 }
+
+/* ---------- Fim ---------- */
 function mvpOf(names){
   return names.map(n=>{ const s=state.stats[n]||{r:1,sum:0,dest:0,rw:0}; return {n, v:(s.sum/Math.max(1,s.r)) + s.dest*0.35}; })
     .sort((a,b)=>b.v-a.v)[0];
 }
 function endTournament(){
-  const final = state.stages[LAST_STAGE][0];
+  const last = lastStage();
+  const final = state.stages[last][0];
   const champ = trioByIdx(final.winner), vice = trioByIdx(final.winner===final.a ? final.b : final.a);
   const y = youIdx();
   let place;
   if(final.winner===y) place = "Campeão";
   else if(final.a===y || final.b===y) place = "Vice";
-  else place = STAGE_NAMES[Math.max(...state.stages.map((st,i)=>st.some(s=>s.a===y||s.b===y)?i:0))];
+  else {
+    const maxI = Math.max(...state.stages.map((st,i)=>st.some(s=>s.a===y||s.b===y)?i:0));
+    place = state.fmt==="copa" && maxI<=GRUPOS_FIM ? "Fase de grupos" : stageNames()[maxI];
+  }
   const mvp = mvpOf(champ.mcs);
   state.result = {place, champ:champ.name, champMcs:champ.mcs, vice:vice.name,
-    placar:`${Math.max(final.wa,final.wb)}\u2060–\u2060${Math.min(final.wa,final.wb)}`, mvp:mvp.n};
-  pushHist({d:new Date().toISOString(), mode:state.mode, trio:state.trioName, mcs:state.roster, place, champ:champ.name, mvp:mvp.n, selva:state.selva});
+    placar:`${Math.max(final.wa,final.wb)}⁠–⁠${Math.min(final.wa,final.wb)}`, mvp:mvp.n};
+  pushHist({d:new Date().toISOString(), mode:state.mode, fmt:state.fmt, trio:state.trioName, mcs:state.roster, place, champ:champ.name, mvp:mvp.n, selva:state.selva});
   state.screen = "fim"; render();
 }
 
 function shareText(){
-  const r = state.result;
-  return `Meu trio ${state.trioName} (${state.roster.join(", ")}) terminou como ${r.place} no RIMX, da Zart Jogos. Campeão: ${r.champ}. MVP: ${r.mvp}.`;
+  const r = state.result, f = fmt();
+  const quem = f.size===1 ? `Joguei com ${state.roster[0]}` : `Montei ${f.un==="dupla"?"a dupla":"o "+f.un} ${state.trioName} (${state.roster.join(", ")})`;
+  return `${quem} e terminei como ${r.place} no RIMX (${f.nome}), da Zart Jogos. Campeão: ${r.champ}. MVP: ${r.mvp}.`;
 }
