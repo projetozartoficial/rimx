@@ -136,7 +136,10 @@ const MDM_TAGS = {};
 ["Dudu","Jhony MC","Zuluzão","Neo","Big Mike","Kant"].forEach(n=>(MDM_TAGS[n] ||= []).push("Campeão Mar de Monstros"));
 ["Jotapê","Barreto"].forEach(n=>(MDM_TAGS[n] ||= []).push("Campeão Mar de Monstros · Armagedom 2023"));
 ["César","Noventa","Salvador","Ravena","Guerra","Alves"].forEach(n=>(MDM_TAGS[n] ||= []).push("Campeão de etapa do Mar de Monstros"));
-const SELOS = { "Brennuz":["Rei do Detroit"], "Torvi":["MC da Galera"] };
+const SELOS = { "Brennuz":["Rei do Detroit"], "Torvi":["MC da Galera"],
+  "Neo":["Guerreiro do Coliseu","O primeiro MVP"], "Apollo":["Samurai da Aldeia","Japonês Paulista"], "Japa":["Japonês Baiano"],
+  "Jhony MC":["10 anos de corre KRLH!"], "Big Mike":["GOAT!"], "Maria ZN":["Rainha do Detroit"], "Levinsk":["Rainha do Twolala"],
+  "Magrão":["WadaWadaWell"], "Barreto":["Girassol"] };
 
 /* FMS Brasil */
 const FMS = {camp:["Jotapê"]};
