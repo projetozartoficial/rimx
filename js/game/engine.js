@@ -49,7 +49,7 @@ const LINES_PSICOPATA = [
 function perf(name,type){
   const w = ROUND_TYPES[type], m = MC[name];
   let s = 0; ATTRS.forEach(a=>s+=m.at[a.k]*w[a.k]);
-  return s + gauss(5);
+  return s + gauss(5) + especiais(name).reduce((t,e)=>t+(e.bonusTodos||0),0);
 }
 const nota = p => clamp((p-62)/3.6, 0, 10);
 

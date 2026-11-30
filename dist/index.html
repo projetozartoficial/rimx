@@ -554,6 +554,7 @@ const HAB_FIXAS = {
 /* Habilidades especiais: exclusivas, não entram no OVR. */
 const ESPECIAIS = {
   psicopataX1: {nome:"Psicopata de X1", bonusX1:3, d:"+3 na nota de todo round X1. No mano a mano, ele não dá espaço nenhum."},
+  donoDaRoda:  {nome:"Dono da Roda", bonusTodos:4, d:"+4 na nota de todos os rounds, em qualquer formato. Desbloqueada pelo seu MC do Modo Carreira ao chegar a 95 de OVR."},
 };
 const ESPECIAL_DE = { "Jotapê": ["psicopataX1"] };
 const especiais = n => (ESPECIAL_DE[n]||[]).map(k=>ESPECIAIS[k]);
@@ -852,7 +853,7 @@ const LINES_PSICOPATA = [
 function perf(name,type){
   const w = ROUND_TYPES[type], m = MC[name];
   let s = 0; ATTRS.forEach(a=>s+=m.at[a.k]*w[a.k]);
-  return s + gauss(5);
+  return s + gauss(5) + especiais(name).reduce((t,e)=>t+(e.bonusTodos||0),0);
 }
 const nota = p => clamp((p-62)/3.6, 0, 10);
 
@@ -1364,7 +1365,7 @@ function fmsNovaBatalha(a,b){ return {a,b,rounds:[],replica:null,ta:0,tb:0,done:
 function fmsNota(n, tipo){
   const w = FMS_ROUNDS[tipo].w, m = MC[n];
   let p = 0; ATTRS.forEach(a=>p += m.at[a.k]*w[a.k]);
-  p += gauss(5) + especiais(n).reduce((t,e)=>t+(e.bonusX1||0),0);
+  p += gauss(5) + especiais(n).reduce((t,e)=>t+(e.bonusX1||0)+(e.bonusTodos||0),0);
   return {perf:p, pts: clamp(Math.round((p-55)*0.8 + gauss(1.2)), 0, 40)};
 }
 function fmsRound(bt, tipo){
@@ -1492,6 +1493,8 @@ const CAR_KEY = "rimx_carreira_v1";
 const CAR_ANO_INICIAL = 2027;
 const CAR_TEMPORADAS = 14;
 const CAR_XP_POR_PONTO = 40;
+const CAR_NOVATO_MAX = 88;        // novatos (MCs fictícios) nunca passam de 88 de OVR
+const CAR_DONO_DA_RODA = 95;      // OVR em que o seu MC desbloqueia a habilidade especial Dono da Roda
 const CAR_ANOS_CRESCIMENTO = 6;   // nas 6 primeiras temporadas o MC ganha +1 em tudo ao virar o ano
 
 /* Estilos de MC na criação: dão o perfil inicial das habilidades (média 65). */
@@ -1514,11 +1517,13 @@ function carNovatos(qtd, ovBase){
     if(!MCS.some(m=>m.name===n) && n!==state.car.mc.name) nomes.add(n);
   }
   return [...nomes].map(n=>{
-    const ov = clamp(Math.round(ovBase - 1 + gauss(4)), 56, 92);
+    const ov = clamp(Math.round(ovBase - 1 + gauss(4)), 56, CAR_NOVATO_MAX);
     const at = {};
     const offs = ATTRS.map(()=>Math.round(gauss(4)));
     const mean = offs.reduce((x,y)=>x+y,0)/offs.length;
     ATTRS.forEach((a,i)=>at[a.k] = clamp(Math.round(ov + offs[i] - mean), 50, 99));
+    // Garante o teto: se a média passar de 88, tira das habilidades mais altas.
+    while(ATTRS.reduce((t,a)=>t+at[a.k],0)/ATTRS.length > CAR_NOVATO_MAX + 0.49){ const k = ATTRS.slice().sort((x,y)=>at[y.k]-at[x.k])[0].k; at[k]--; }
     const ovr = Math.round(ATTRS.reduce((t,a)=>t+at[a.k],0)/ATTRS.length);
     (state.car.novData = state.car.novData || {})[n] = at;
     MC[n] = {name:n, at, ov:ovr, top:ATTRS.slice().sort((a,b)=>at[b.k]-at[a.k])[0], x:{}, titles:[], mvps:[], nTitles:[], lTitles:[], iTitles:[], fms:null, pts:0, custom:true, novato:true};
@@ -1577,6 +1582,9 @@ function carAtualizaMC(car){
   const ov = Math.round(ATTRS.reduce((t,a)=>t+m.at[a.k],0)/ATTRS.length);
   MC[m.name] = {name:m.name, at:m.at, ov, top:ATTRS.slice().sort((a,b)=>m.at[b.k]-m.at[a.k])[0],
     x:{uf:m.uf}, titles:[], mvps:[], nTitles:[], lTitles:[], iTitles:[], fms:null, pts:0, custom:true};
+  // Dono da Roda: habilidade especial do seu MC a partir de 95 de OVR (fica pra sempre depois de desbloqueada).
+  if(ov >= CAR_DONO_DA_RODA) car.donoDaRoda = true;
+  if(car.donoDaRoda) ESPECIAL_DE[m.name] = ["donoDaRoda"]; else delete ESPECIAL_DE[m.name];
   return MC[m.name];
 }
 
@@ -2215,6 +2223,8 @@ function regrasHTML(){
       <li><b>Seu MC:</b> você cria nome, estado e estilo (Gastação, Ideológico, Técnico ou Showman). Começa com OVR 65, com as 2 habilidades do estilo mais altas.</li>
       <li><b>Temporada:</b> 14 temporadas, de 2027 a 2040, com 18 eventos cada, nesta ordem: Interestadual, batalha de rua, Aldeia Semanal, Aldeia Cup, batalha de rua, BDA de Aniversário, batalha de rua, FMS, batalha de rua, Circuito Duelo de MCs, batalha de rua, Aniversário Coliseu, batalha de rua, Jardim das Rimas, batalha de rua, Copa Norte e mais duas batalhas de rua.</li>
       <li><b>Fama e convites:</b> resultados dão fama. Aldeia Cup pede fama 15, Interestadual 35, Jardim das Rimas 40, Aniversário Coliseu 45, Copa Norte 50, BDA de Aniversário 55 e FMS 75. Sem a fama, o evento passa sem você.</li>
+      <li><b>Dono da Roda:</b> quando o seu MC chega a 95 de OVR, desbloqueia essa habilidade especial: +4 em todos os rounds, em qualquer formato. Ela fica pra sempre.</li>
+      <li><b>Rivais:</b> os novatos fictícios nunca passam de 88 de OVR.</li>
       <li><b>Bônus:</b> título de batalha de rua, Aldeia Semanal, Seletiva Regional ou Aldeia Cup dá +1 ponto pra distribuir; títulos grandes (Estadual, Interestadual, BDA de Aniversário, Aniversário Coliseu, Jardim das Rimas, Copa Norte e FMS) dão +1 em todas as habilidades; o Nacional dá +2 em todas. Ser MVP do evento dá +2 pontos pra distribuir e +3 de fama. Nas batalhas solo, o campeão também é o MVP.</li>
       <li><b>Eventos em equipe:</b> no BDA de Aniversário, no Aniversário Coliseu, no Jardim das Rimas e na Copa Norte, com pouca fama você recebe 3 convites de equipes (um forte, um médio e um mais fraco) e escolhe uma, ou recusa. Com 20 de fama acima do mínimo do evento, você vira líder e monta a sua equipe; na Copa Norte, vira capitão.</li>
       <li><b>Evolução:</b> depois de cada evento, 1 treino: +3 numa habilidade até 79, +2 de 80 a 89 e +1 a partir de 90. Rounds vencidos e títulos dão experiência; a cada 40 você ganha 1 ponto pra colocar onde quiser. Nas 6 primeiras viradas de ano o MC ainda cresce +1 em tudo.</li>
@@ -2373,7 +2383,7 @@ function carMcCard(car){
   return `<div class="cand static car-mc">
     <span class="nm">${esc(m.name)}</span><span class="ov">${m.ov}<small>OVR</small></span>
     ${barsHTML(m)}
-    <span class="chips"><span class="chip">${esc(car.mc.uf)}</span><span class="chip">${esc(CAR_ESTILOS[car.mc.estilo].nome)}</span><span class="chip">Forte em ${m.top.full}</span></span>
+    <span class="chips">${especialChips(m)}${!car.donoDaRoda?`<span class="chip">Dono da Roda aos ${CAR_DONO_DA_RODA} de OVR</span>`:""}<span class="chip">${esc(car.mc.uf)}</span><span class="chip">${esc(CAR_ESTILOS[car.mc.estilo].nome)}</span><span class="chip">Forte em ${m.top.full}</span></span>
   </div>`;
 }
 

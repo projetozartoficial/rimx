@@ -59,7 +59,7 @@ function fmsNovaBatalha(a,b){ return {a,b,rounds:[],replica:null,ta:0,tb:0,done:
 function fmsNota(n, tipo){
   const w = FMS_ROUNDS[tipo].w, m = MC[n];
   let p = 0; ATTRS.forEach(a=>p += m.at[a.k]*w[a.k]);
-  p += gauss(5) + especiais(n).reduce((t,e)=>t+(e.bonusX1||0),0);
+  p += gauss(5) + especiais(n).reduce((t,e)=>t+(e.bonusX1||0)+(e.bonusTodos||0),0);
   return {perf:p, pts: clamp(Math.round((p-55)*0.8 + gauss(1.2)), 0, 40)};
 }
 function fmsRound(bt, tipo){

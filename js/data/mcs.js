@@ -115,6 +115,7 @@ const HAB_FIXAS = {
 /* Habilidades especiais: exclusivas, não entram no OVR. */
 const ESPECIAIS = {
   psicopataX1: {nome:"Psicopata de X1", bonusX1:3, d:"+3 na nota de todo round X1. No mano a mano, ele não dá espaço nenhum."},
+  donoDaRoda:  {nome:"Dono da Roda", bonusTodos:4, d:"+4 na nota de todos os rounds, em qualquer formato. Desbloqueada pelo seu MC do Modo Carreira ao chegar a 95 de OVR."},
 };
 const ESPECIAL_DE = { "Jotapê": ["psicopataX1"] };
 const especiais = n => (ESPECIAL_DE[n]||[]).map(k=>ESPECIAIS[k]);

@@ -9,6 +9,8 @@ const CAR_KEY = "rimx_carreira_v1";
 const CAR_ANO_INICIAL = 2027;
 const CAR_TEMPORADAS = 14;
 const CAR_XP_POR_PONTO = 40;
+const CAR_NOVATO_MAX = 88;        // novatos (MCs fictícios) nunca passam de 88 de OVR
+const CAR_DONO_DA_RODA = 95;      // OVR em que o seu MC desbloqueia a habilidade especial Dono da Roda
 const CAR_ANOS_CRESCIMENTO = 6;   // nas 6 primeiras temporadas o MC ganha +1 em tudo ao virar o ano
 
 /* Estilos de MC na criação: dão o perfil inicial das habilidades (média 65). */
@@ -31,11 +33,13 @@ function carNovatos(qtd, ovBase){
     if(!MCS.some(m=>m.name===n) && n!==state.car.mc.name) nomes.add(n);
   }
   return [...nomes].map(n=>{
-    const ov = clamp(Math.round(ovBase - 1 + gauss(4)), 56, 92);
+    const ov = clamp(Math.round(ovBase - 1 + gauss(4)), 56, CAR_NOVATO_MAX);
     const at = {};
     const offs = ATTRS.map(()=>Math.round(gauss(4)));
     const mean = offs.reduce((x,y)=>x+y,0)/offs.length;
     ATTRS.forEach((a,i)=>at[a.k] = clamp(Math.round(ov + offs[i] - mean), 50, 99));
+    // Garante o teto: se a média passar de 88, tira das habilidades mais altas.
+    while(ATTRS.reduce((t,a)=>t+at[a.k],0)/ATTRS.length > CAR_NOVATO_MAX + 0.49){ const k = ATTRS.slice().sort((x,y)=>at[y.k]-at[x.k])[0].k; at[k]--; }
     const ovr = Math.round(ATTRS.reduce((t,a)=>t+at[a.k],0)/ATTRS.length);
     (state.car.novData = state.car.novData || {})[n] = at;
     MC[n] = {name:n, at, ov:ovr, top:ATTRS.slice().sort((a,b)=>at[b.k]-at[a.k])[0], x:{}, titles:[], mvps:[], nTitles:[], lTitles:[], iTitles:[], fms:null, pts:0, custom:true, novato:true};
@@ -94,6 +98,9 @@ function carAtualizaMC(car){
   const ov = Math.round(ATTRS.reduce((t,a)=>t+m.at[a.k],0)/ATTRS.length);
   MC[m.name] = {name:m.name, at:m.at, ov, top:ATTRS.slice().sort((a,b)=>m.at[b.k]-m.at[a.k])[0],
     x:{uf:m.uf}, titles:[], mvps:[], nTitles:[], lTitles:[], iTitles:[], fms:null, pts:0, custom:true};
+  // Dono da Roda: habilidade especial do seu MC a partir de 95 de OVR (fica pra sempre depois de desbloqueada).
+  if(ov >= CAR_DONO_DA_RODA) car.donoDaRoda = true;
+  if(car.donoDaRoda) ESPECIAL_DE[m.name] = ["donoDaRoda"]; else delete ESPECIAL_DE[m.name];
   return MC[m.name];
 }
 
