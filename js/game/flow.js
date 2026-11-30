@@ -6,6 +6,7 @@
 
 /* ---------- Início ---------- */
 function startMode(mode){
+  restaurarRivais();
   state = freshState();
   state.selva = selvaPref;
   state.mode = LIGAS[mode] ? mode : "aldeia";

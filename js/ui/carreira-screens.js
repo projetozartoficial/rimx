@@ -72,6 +72,10 @@ function carHubHTML(){
       : `<div class="btn-row"><button type="button" class="btn" data-act="carJogar">Jogar: ${esc(carEvNome(ev))}</button></div>
          <p class="field-hint">${esc(FORMATS[ev.fmt].nome)}</p>`}
   </section>
+  <section class="panel"><h2>Rivais em ascensão</h2>
+    <p class="lead">Esses MCs também evoluem a cada temporada, cada um até o seu limite.</p>
+    <ul class="car-rivais">${Object.entries(car.rivais||{}).sort((a,b)=>b[1].ov-a[1].ov).map(([n,r])=>`<li><span class="cr-n">${esc(n)}</span><span class="cr-o">${hiddenStats()?"??":r.ov}${!hiddenStats()&&r.ov>=r.teto?' <small>no auge</small>':""}</span></li>`).join("")}</ul>
+  </section>
   ${car.titulos.length?`<section class="panel"><h2>Títulos</h2><ul class="car-tit">${car.titulos.map(t=>`<li class="${t.startsWith("Campeão Nacional")?"tit-nac":""}">${t.startsWith("Campeão Nacional")?"♛ ":""}${esc(t)}</li>`).join("")}</ul></section>`:""}
   <div class="btn-row c"><button type="button" class="btn secondary" data-act="home">Início</button></div>`;
 }

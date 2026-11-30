@@ -410,6 +410,11 @@ button:focus:not(:focus-visible){outline:none;}
   .car-tit li.tit-nac{font-weight:700;}
   .fms-gt{margin:12px 0 6px;}
   .car-bonus{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px;color:var(--gold);font-weight:600;}
+  .car-rivais{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+  .car-rivais li{display:flex;justify-content:space-between;align-items:baseline;background:var(--bg-panel-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:8px 12px;}
+  .cr-n{font-weight:600;}
+  .cr-o{font-family:var(--font-display);font-weight:700;color:var(--gold);}
+  .cr-o small{font-family:var(--font-mono);font-size:10px;color:var(--text-soft);font-weight:400;}
 </style>
 </head>
 <body>
@@ -922,6 +927,7 @@ function simSeries(sr){ while(!sr.done) simRound(sr); return sr; }
 
 /* ---------- Início ---------- */
 function startMode(mode){
+  restaurarRivais();
   state = freshState();
   state.selva = selvaPref;
   state.mode = LIGAS[mode] ? mode : "aldeia";
@@ -1494,7 +1500,40 @@ const CAR_ANO_INICIAL = 2027;
 const CAR_TEMPORADAS = 14;
 const CAR_XP_POR_PONTO = 40;
 const CAR_NOVATO_MAX = 88;        // novatos (MCs fictícios) nunca passam de 88 de OVR
-const CAR_DONO_DA_RODA = 95;      // OVR em que o seu MC desbloqueia a habilidade especial Dono da Roda
+const CAR_DONO_DA_RODA = 95;
+
+/* Rivais em ascensão: MCs que evoluem durante a carreira, cada um até um teto diferente (máx. 96). */
+const CAR_RIVAIS = ["Derick","Tito","WL BXD","Vitu","Torvi","Valle"];
+const CAR_RIVAL_TETO_MIN = 91, CAR_RIVAL_TETO_MAX = 96;
+// Habilidades originais dos rivais (pra voltar ao normal fora da carreira).
+const RIVAIS_BASE = {};
+CAR_RIVAIS.forEach(n=>{ if(MC[n]) RIVAIS_BASE[n] = {at:{...MC[n].at}, ov:MC[n].ov}; });
+function carNovosRivais(){
+  // Tetos todos diferentes, sorteados entre 91 e 96.
+  const tetos = shuffle([...Array(CAR_RIVAL_TETO_MAX-CAR_RIVAL_TETO_MIN+1).keys()].map(i=>CAR_RIVAL_TETO_MIN+i));
+  const r = {};
+  CAR_RIVAIS.forEach((n,i)=>{ if(RIVAIS_BASE[n]) r[n] = {ov:RIVAIS_BASE[n].ov, teto:Math.max(RIVAIS_BASE[n].ov, tetos[i % tetos.length])}; });
+  return r;
+}
+// Aplica o OVR atual de cada rival somando a diferença em todas as habilidades (mantém o estilo dele).
+function aplicarRivais(rivais){
+  Object.entries(rivais||{}).forEach(([n,r])=>{
+    const base = RIVAIS_BASE[n]; if(!base || !MC[n]) return;
+    const at = {};
+    ATTRS.forEach(a=>{ at[a.k] = clamp(base.at[a.k] + (r.ov-base.ov), 50, 99); });
+    // Se alguma habilidade travou em 99, completa nas outras pra média bater com o OVR.
+    let falta = ATTRS.length*r.ov - ATTRS.reduce((t,a)=>t+at[a.k],0), g = 0;
+    while(falta>0 && g++<100){ const k = ATTRS.filter(a=>at[a.k]<99).sort((x,y)=>at[x.k]-at[y.k])[0]; if(!k) break; at[k.k]++; falta--; }
+    MC[n].at = at; MC[n].ov = r.ov; MC[n].top = ATTRS.slice().sort((x,y)=>at[y.k]-at[x.k])[0];
+  });
+}
+function restaurarRivais(){
+  Object.entries(RIVAIS_BASE).forEach(([n,b])=>{ MC[n].at = {...b.at}; MC[n].ov = b.ov; MC[n].top = ATTRS.slice().sort((x,y)=>b.at[y.k]-b.at[x.k])[0]; });
+}
+function carEvoluirRivais(car){
+  // Por temporada: 60% +1, 25% +2, 15% fica igual — chegam ao auge lá pelo meio da carreira.
+  Object.values(car.rivais||{}).forEach(r=>{ if(r.ov < r.teto){ const x = Math.random(); r.ov = Math.min(r.teto, r.ov + (x<0.6 ? 1 : x<0.85 ? 2 : 0)); } });
+}      // OVR em que o seu MC desbloqueia a habilidade especial Dono da Roda
 const CAR_ANOS_CRESCIMENTO = 6;   // nas 6 primeiras temporadas o MC ganha +1 em tudo ao virar o ano
 
 /* Estilos de MC na criação: dão o perfil inicial das habilidades (média 65). */
@@ -1574,6 +1613,8 @@ function apagarCar(){ try{ localStorage.removeItem(CAR_KEY); }catch(e){} }
 
 /* O MC criado entra no mapa MC (para o motor das batalhas), mas não no elenco dos rivais. */
 function carAtualizaMC(car){
+  if(!car.rivais) car.rivais = carNovosRivais();   // carreiras salvas antes dessa versão
+  aplicarRivais(car.rivais);
   // Novatos do evento em andamento (salvos junto com a carreira).
   Object.entries(car.novData||{}).forEach(([n,at])=>{
     if(!MC[n]) MC[n] = {name:n, at, ov:Math.round(ATTRS.reduce((t,a)=>t+at[a.k],0)/ATTRS.length), top:ATTRS.slice().sort((a,b)=>at[b.k]-at[a.k])[0], x:{}, titles:[], mvps:[], nTitles:[], lTitles:[], iTitles:[], fms:null, pts:0, custom:true, novato:true};
@@ -1599,7 +1640,7 @@ function carNovo(nome, uf, estilo){
   ATTRS.forEach(a=>{ at[a.k] = est.forte.includes(a.k) ? 71 : 63; });   // média 65
   const car = {mc:{name:nome, uf, estilo, at}, temporada:1, ano:CAR_ANO_INICIAL, evtIdx:0,
     cal:carCalendario(), fama:0, xp:0, pontos:0, treinoPendente:false,
-    titulos:[], historico:[], fim:false};
+    titulos:[], historico:[], fim:false, rivais:carNovosRivais()};
   state = freshState();
   state.car = car;
   carAtualizaMC(car);
@@ -1781,6 +1822,7 @@ function carProxTemporada(){
   if(car.evtIdx < car.cal.length) return;
   if(car.temporada >= CAR_TEMPORADAS){ car.fim = true; saveCar(); state.screen = "carFim"; render(); return; }
   if(car.temporada <= CAR_ANOS_CRESCIMENTO) ATTRS.forEach(a=>{ car.mc.at[a.k] = Math.min(99, car.mc.at[a.k]+1); });
+  carEvoluirRivais(car);
   car.temporada++; car.ano++; car.evtIdx = 0; car.cal = carCalendario();
   carAtualizaMC(car);
   carPularBloqueados();
@@ -2223,6 +2265,7 @@ function regrasHTML(){
       <li><b>Seu MC:</b> você cria nome, estado e estilo (Gastação, Ideológico, Técnico ou Showman). Começa com OVR 65, com as 2 habilidades do estilo mais altas.</li>
       <li><b>Temporada:</b> 14 temporadas, de 2027 a 2040, com 18 eventos cada, nesta ordem: Interestadual, batalha de rua, Aldeia Semanal, Aldeia Cup, batalha de rua, BDA de Aniversário, batalha de rua, FMS, batalha de rua, Circuito Duelo de MCs, batalha de rua, Aniversário Coliseu, batalha de rua, Jardim das Rimas, batalha de rua, Copa Norte e mais duas batalhas de rua.</li>
       <li><b>Fama e convites:</b> resultados dão fama. Aldeia Cup pede fama 15, Interestadual 35, Jardim das Rimas 40, Aniversário Coliseu 45, Copa Norte 50, BDA de Aniversário 55 e FMS 75. Sem a fama, o evento passa sem você.</li>
+      <li><b>Rivais em ascensão:</b> Derick, Tito, WL BXD, Vitu, Torvi e Valle evoluem durante a carreira, até +2 de OVR por temporada, cada um até um limite diferente entre 91 e 96, sorteado no começo da carreira.</li>
       <li><b>Dono da Roda:</b> quando o seu MC chega a 95 de OVR, desbloqueia essa habilidade especial: +4 em todos os rounds, em qualquer formato. Ela fica pra sempre.</li>
       <li><b>Rivais:</b> os novatos fictícios nunca passam de 88 de OVR.</li>
       <li><b>Bônus:</b> título de batalha de rua, Aldeia Semanal, Seletiva Regional ou Aldeia Cup dá +1 ponto pra distribuir; títulos grandes (Estadual, Interestadual, BDA de Aniversário, Aniversário Coliseu, Jardim das Rimas, Copa Norte e FMS) dão +1 em todas as habilidades; o Nacional dá +2 em todas. Ser MVP do evento dá +2 pontos pra distribuir e +3 de fama. Nas batalhas solo, o campeão também é o MVP.</li>
@@ -2443,6 +2486,10 @@ function carHubHTML(){
       ? `<div class="btn-row"><button type="button" class="btn" data-act="carTemporada">${car.temporada>=CAR_TEMPORADAS?"Encerrar a carreira":`Começar a temporada ${car.ano+1}`}</button></div>`
       : `<div class="btn-row"><button type="button" class="btn" data-act="carJogar">Jogar: ${esc(carEvNome(ev))}</button></div>
          <p class="field-hint">${esc(FORMATS[ev.fmt].nome)}</p>`}
+  </section>
+  <section class="panel"><h2>Rivais em ascensão</h2>
+    <p class="lead">Esses MCs também evoluem a cada temporada, cada um até o seu limite.</p>
+    <ul class="car-rivais">${Object.entries(car.rivais||{}).sort((a,b)=>b[1].ov-a[1].ov).map(([n,r])=>`<li><span class="cr-n">${esc(n)}</span><span class="cr-o">${hiddenStats()?"??":r.ov}${!hiddenStats()&&r.ov>=r.teto?' <small>no auge</small>':""}</span></li>`).join("")}</ul>
   </section>
   ${car.titulos.length?`<section class="panel"><h2>Títulos</h2><ul class="car-tit">${car.titulos.map(t=>`<li class="${t.startsWith("Campeão Nacional")?"tit-nac":""}">${t.startsWith("Campeão Nacional")?"♛ ":""}${esc(t)}</li>`).join("")}</ul></section>`:""}
   <div class="btn-row c"><button type="button" class="btn secondary" data-act="home">Início</button></div>`;
@@ -2785,7 +2832,7 @@ function toast(msg){
   setTimeout(()=>t.remove(), 2200);
 }
 
-function goHome(){ state = freshState(); render(); }
+function goHome(){ restaurarRivais(); state = freshState(); render(); }
 
 function onAppClick(e){
   const b = e.target.closest("button");
@@ -2804,7 +2851,7 @@ function onAppClick(e){
   if(b.dataset.x1){ simRound(state.series, b.dataset.x1); announceLastRound(); render(); return; }
   const a = b.dataset.act;
   if(!a) return;
-  if(a==="resume"){ const sv=loadSave(); if(sv){ state=sv; if(state.car) carAtualizaMC(state.car); render(); } return; }
+  if(a==="resume"){ const sv=loadSave(); if(sv){ restaurarRivais(); state=sv; if(state.car) carAtualizaMC(state.car); render(); } return; }
   if(a==="carreira"){ state = freshState(); state.screen = "carEntrada"; render(); return; }
   if(a==="carNova"){ state = freshState(); state.screen = "carEntrada"; render(); return; }
   if(a==="carContinuar"){ carContinuar(); return; }

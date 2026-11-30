@@ -10,7 +10,40 @@ const CAR_ANO_INICIAL = 2027;
 const CAR_TEMPORADAS = 14;
 const CAR_XP_POR_PONTO = 40;
 const CAR_NOVATO_MAX = 88;        // novatos (MCs fictícios) nunca passam de 88 de OVR
-const CAR_DONO_DA_RODA = 95;      // OVR em que o seu MC desbloqueia a habilidade especial Dono da Roda
+const CAR_DONO_DA_RODA = 95;
+
+/* Rivais em ascensão: MCs que evoluem durante a carreira, cada um até um teto diferente (máx. 96). */
+const CAR_RIVAIS = ["Derick","Tito","WL BXD","Vitu","Torvi","Valle"];
+const CAR_RIVAL_TETO_MIN = 91, CAR_RIVAL_TETO_MAX = 96;
+// Habilidades originais dos rivais (pra voltar ao normal fora da carreira).
+const RIVAIS_BASE = {};
+CAR_RIVAIS.forEach(n=>{ if(MC[n]) RIVAIS_BASE[n] = {at:{...MC[n].at}, ov:MC[n].ov}; });
+function carNovosRivais(){
+  // Tetos todos diferentes, sorteados entre 91 e 96.
+  const tetos = shuffle([...Array(CAR_RIVAL_TETO_MAX-CAR_RIVAL_TETO_MIN+1).keys()].map(i=>CAR_RIVAL_TETO_MIN+i));
+  const r = {};
+  CAR_RIVAIS.forEach((n,i)=>{ if(RIVAIS_BASE[n]) r[n] = {ov:RIVAIS_BASE[n].ov, teto:Math.max(RIVAIS_BASE[n].ov, tetos[i % tetos.length])}; });
+  return r;
+}
+// Aplica o OVR atual de cada rival somando a diferença em todas as habilidades (mantém o estilo dele).
+function aplicarRivais(rivais){
+  Object.entries(rivais||{}).forEach(([n,r])=>{
+    const base = RIVAIS_BASE[n]; if(!base || !MC[n]) return;
+    const at = {};
+    ATTRS.forEach(a=>{ at[a.k] = clamp(base.at[a.k] + (r.ov-base.ov), 50, 99); });
+    // Se alguma habilidade travou em 99, completa nas outras pra média bater com o OVR.
+    let falta = ATTRS.length*r.ov - ATTRS.reduce((t,a)=>t+at[a.k],0), g = 0;
+    while(falta>0 && g++<100){ const k = ATTRS.filter(a=>at[a.k]<99).sort((x,y)=>at[x.k]-at[y.k])[0]; if(!k) break; at[k.k]++; falta--; }
+    MC[n].at = at; MC[n].ov = r.ov; MC[n].top = ATTRS.slice().sort((x,y)=>at[y.k]-at[x.k])[0];
+  });
+}
+function restaurarRivais(){
+  Object.entries(RIVAIS_BASE).forEach(([n,b])=>{ MC[n].at = {...b.at}; MC[n].ov = b.ov; MC[n].top = ATTRS.slice().sort((x,y)=>b.at[y.k]-b.at[x.k])[0]; });
+}
+function carEvoluirRivais(car){
+  // Por temporada: 60% +1, 25% +2, 15% fica igual — chegam ao auge lá pelo meio da carreira.
+  Object.values(car.rivais||{}).forEach(r=>{ if(r.ov < r.teto){ const x = Math.random(); r.ov = Math.min(r.teto, r.ov + (x<0.6 ? 1 : x<0.85 ? 2 : 0)); } });
+}      // OVR em que o seu MC desbloqueia a habilidade especial Dono da Roda
 const CAR_ANOS_CRESCIMENTO = 6;   // nas 6 primeiras temporadas o MC ganha +1 em tudo ao virar o ano
 
 /* Estilos de MC na criação: dão o perfil inicial das habilidades (média 65). */
@@ -90,6 +123,8 @@ function apagarCar(){ try{ localStorage.removeItem(CAR_KEY); }catch(e){} }
 
 /* O MC criado entra no mapa MC (para o motor das batalhas), mas não no elenco dos rivais. */
 function carAtualizaMC(car){
+  if(!car.rivais) car.rivais = carNovosRivais();   // carreiras salvas antes dessa versão
+  aplicarRivais(car.rivais);
   // Novatos do evento em andamento (salvos junto com a carreira).
   Object.entries(car.novData||{}).forEach(([n,at])=>{
     if(!MC[n]) MC[n] = {name:n, at, ov:Math.round(ATTRS.reduce((t,a)=>t+at[a.k],0)/ATTRS.length), top:ATTRS.slice().sort((a,b)=>at[b.k]-at[a.k])[0], x:{}, titles:[], mvps:[], nTitles:[], lTitles:[], iTitles:[], fms:null, pts:0, custom:true, novato:true};
@@ -115,7 +150,7 @@ function carNovo(nome, uf, estilo){
   ATTRS.forEach(a=>{ at[a.k] = est.forte.includes(a.k) ? 71 : 63; });   // média 65
   const car = {mc:{name:nome, uf, estilo, at}, temporada:1, ano:CAR_ANO_INICIAL, evtIdx:0,
     cal:carCalendario(), fama:0, xp:0, pontos:0, treinoPendente:false,
-    titulos:[], historico:[], fim:false};
+    titulos:[], historico:[], fim:false, rivais:carNovosRivais()};
   state = freshState();
   state.car = car;
   carAtualizaMC(car);
@@ -297,6 +332,7 @@ function carProxTemporada(){
   if(car.evtIdx < car.cal.length) return;
   if(car.temporada >= CAR_TEMPORADAS){ car.fim = true; saveCar(); state.screen = "carFim"; render(); return; }
   if(car.temporada <= CAR_ANOS_CRESCIMENTO) ATTRS.forEach(a=>{ car.mc.at[a.k] = Math.min(99, car.mc.at[a.k]+1); });
+  carEvoluirRivais(car);
   car.temporada++; car.ano++; car.evtIdx = 0; car.cal = carCalendario();
   carAtualizaMC(car);
   carPularBloqueados();

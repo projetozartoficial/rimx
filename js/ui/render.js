@@ -46,7 +46,7 @@ function toast(msg){
   setTimeout(()=>t.remove(), 2200);
 }
 
-function goHome(){ state = freshState(); render(); }
+function goHome(){ restaurarRivais(); state = freshState(); render(); }
 
 function onAppClick(e){
   const b = e.target.closest("button");
@@ -65,7 +65,7 @@ function onAppClick(e){
   if(b.dataset.x1){ simRound(state.series, b.dataset.x1); announceLastRound(); render(); return; }
   const a = b.dataset.act;
   if(!a) return;
-  if(a==="resume"){ const sv=loadSave(); if(sv){ state=sv; if(state.car) carAtualizaMC(state.car); render(); } return; }
+  if(a==="resume"){ const sv=loadSave(); if(sv){ restaurarRivais(); state=sv; if(state.car) carAtualizaMC(state.car); render(); } return; }
   if(a==="carreira"){ state = freshState(); state.screen = "carEntrada"; render(); return; }
   if(a==="carNova"){ state = freshState(); state.screen = "carEntrada"; render(); return; }
   if(a==="carContinuar"){ carContinuar(); return; }
