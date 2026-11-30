@@ -1,5 +1,5 @@
 /* ==========================================================
-   carreira.js — Modo Carreira: crie seu MC e leve ele por 14 temporadas (2027–2040).
+   carreira.js — Modo Carreira: crie seu MC e leve ele por 10 temporadas (2027–2036).
    Cada temporada tem um calendário de eventos; fama libera convites para eventos maiores.
    Evolução: depois de cada evento, 1 treino (+2 numa habilidade) e pontos extras de experiência.
    A carreira fica salva no aparelho (localStorage), separada do torneio em andamento.
@@ -7,7 +7,7 @@
 
 const CAR_KEY = "rimx_carreira_v1";
 const CAR_ANO_INICIAL = 2027;
-const CAR_TEMPORADAS = 14;
+const CAR_TEMPORADAS = 10;
 const CAR_XP_POR_PONTO = 40;
 const CAR_NOVATO_MAX = 88;        // novatos (MCs fictícios) nunca passam de 88 de OVR
 const CAR_DONO_DA_RODA = 95;

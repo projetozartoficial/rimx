@@ -1547,7 +1547,7 @@ function fmsFim(){
 }
 
 /* ==========================================================
-   carreira.js — Modo Carreira: crie seu MC e leve ele por 14 temporadas (2027–2040).
+   carreira.js — Modo Carreira: crie seu MC e leve ele por 10 temporadas (2027–2036).
    Cada temporada tem um calendário de eventos; fama libera convites para eventos maiores.
    Evolução: depois de cada evento, 1 treino (+2 numa habilidade) e pontos extras de experiência.
    A carreira fica salva no aparelho (localStorage), separada do torneio em andamento.
@@ -1555,7 +1555,7 @@ function fmsFim(){
 
 const CAR_KEY = "rimx_carreira_v1";
 const CAR_ANO_INICIAL = 2027;
-const CAR_TEMPORADAS = 14;
+const CAR_TEMPORADAS = 10;
 const CAR_XP_POR_PONTO = 40;
 const CAR_NOVATO_MAX = 88;        // novatos (MCs fictícios) nunca passam de 88 de OVR
 const CAR_DONO_DA_RODA = 95;
@@ -2005,7 +2005,7 @@ function introHTML(){
     <h1 class="hero">RIMX<span class="hero-sub">Monte o seu time e leve a roda</span></h1>
     <p class="lead">Escale MCs entre ${MCS.length} nomes da cena: campeões nacionais (2003 a 2026), das edições de aniversário e estaduais, e MCs de trios da BDA. Química conta: quem já foi campeão junto rende mais.</p>
     <div class="modes">
-      <button type="button" class="mode car-mode" data-act="carreira"><span class="k" aria-hidden="true">★</span><span class="mode-txt"><span class="mode-t">Modo Carreira</span><span class="mode-d">Crie o seu MC e leve ele por 14 temporadas, do bairro à FMS</span></span><span class="arr" aria-hidden="true">›</span></button>
+      <button type="button" class="mode car-mode" data-act="carreira"><span class="k" aria-hidden="true">★</span><span class="mode-txt"><span class="mode-t">Modo Carreira</span><span class="mode-d">Crie o seu MC e leve ele por 10 temporadas, do bairro à FMS</span></span><span class="arr" aria-hidden="true">›</span></button>
       ${sv?`<button type="button" class="mode resume" data-act="resume"><span class="k" aria-hidden="true">▶</span><span class="mode-txt"><span class="mode-t">Continuar</span><span class="mode-d">${esc(sv.trioName||"Torneio em andamento")} · ${modeTag(sv)}</span></span><span class="arr" aria-hidden="true">›</span></button>`:""}
       ${Object.entries(LIGAS).map(([k,l],i)=>`<button type="button" class="mode" data-mode="${k}"><span class="k" aria-hidden="true">${String(i+1).padStart(2,"0")}</span><span class="mode-txt"><span class="mode-t">${l.nome}</span><span class="mode-d">${l.formatos.map(f=>f[1]).join(", ")}${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>`).join("")}
     </div>
@@ -2390,7 +2390,7 @@ function regrasHTML(){
     <h2>Modo Carreira</h2>
     <ul>
       <li><b>Seu MC:</b> você cria nome, estado e estilo (Gastação, Ideológico, Técnico ou Showman). Começa com OVR 65, com as 2 habilidades do estilo mais altas.</li>
-      <li><b>Temporada:</b> 14 temporadas, de 2027 a 2040, com 19 eventos cada, nesta ordem: Interestadual, batalha de rua, Aldeia Semanal, Aldeia Cup, Mar de Monstros (Tradicional nos anos ímpares e Armagedom, em duplas, nos anos pares), batalha de rua, BDA de Aniversário, batalha de rua, FMS, batalha de rua, Circuito Duelo de MCs, batalha de rua, Aniversário Coliseu, batalha de rua, Jardim das Rimas, batalha de rua, Copa Norte e mais duas batalhas de rua.</li>
+      <li><b>Temporada:</b> 10 temporadas, de 2027 a 2036, com 19 eventos cada, nesta ordem: Interestadual, batalha de rua, Aldeia Semanal, Aldeia Cup, Mar de Monstros (Tradicional nos anos ímpares e Armagedom, em duplas, nos anos pares), batalha de rua, BDA de Aniversário, batalha de rua, FMS, batalha de rua, Circuito Duelo de MCs, batalha de rua, Aniversário Coliseu, batalha de rua, Jardim das Rimas, batalha de rua, Copa Norte e mais duas batalhas de rua.</li>
       <li><b>Batalhas de rua:</b> cada uma é sorteada entre Leste, Ana Rosa, Tanque, Coliseu e Norte, no solo ou, na Leste, no Ana Rosa e na Norte, também em edição de duplas. Nas duplas, com pouca fama você entra por convite; com 20 de fama ou mais, escolhe o seu parceiro.</li>
       <li><b>Fama e convites:</b> resultados dão fama. Aldeia Cup pede fama 15, Interestadual 35, Jardim das Rimas 40, Aniversário Coliseu 45, Copa Norte 50, BDA de Aniversário 55 e FMS 75. Sem a fama, o evento passa sem você.</li>
       <li><b>Rivais em ascensão:</b> Derick, Tito, WL BXD, Vitu, Torvi e Valle evoluem durante a carreira, até +2 de OVR por temporada, cada um até um limite diferente entre 91 e 96, sorteado no começo da carreira. Mano Ayron também evolui, até 97.</li>
