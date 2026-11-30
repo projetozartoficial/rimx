@@ -169,7 +169,7 @@ const MCS = (()=>{
   });
   return Object.values(map).map(m=>{
     // Pontos de título → OVR: 80 + pontos (máximo 99). Jotapê soma 20 pontos e fica no teto de 99.
-    m.pts = 3*m.titles.length + 1.5*m.mvps.length + 4*m.nTitles.length + 4*m.lTitles.length + 4*m.iTitles.length
+    m.pts = 3*m.titles.length + 1.5*m.mvps.length + 6*m.nTitles.length + 4*m.lTitles.length + 4*m.iTitles.length
       + (m.fms==="camp"?4:0) + Math.min(3, estN(m.x.est)) + (m.x.rb==="camp"?2:0);
     const base = OVR_FIXO[m.name] ?? clamp(Math.round(80 + m.pts), 70, 99);
     // Variação fixa por nome entre as 8 habilidades, com média zero. Ela encolhe perto do 99

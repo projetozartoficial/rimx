@@ -406,6 +406,8 @@ button:focus:not(:focus-visible){outline:none;}
   .car-treino li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;background:var(--bg-panel-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:6px 6px 6px 12px;}
   .ct-v{font-family:var(--font-display);font-weight:700;font-size:20px;color:var(--gold);min-width:2.2ch;text-align:right;}
   .cand.convite .hidden-note{color:var(--gold);}
+  .chip.nacional{border-color:var(--gold);background:var(--gold);color:#1A1300;font-weight:700;}
+  .car-tit li.tit-nac{font-weight:700;}
 </style>
 </head>
 <body>
@@ -604,7 +606,7 @@ const MCS = (()=>{
   });
   return Object.values(map).map(m=>{
     // Pontos de título → OVR: 80 + pontos (máximo 99). Jotapê soma 20 pontos e fica no teto de 99.
-    m.pts = 3*m.titles.length + 1.5*m.mvps.length + 4*m.nTitles.length + 4*m.lTitles.length + 4*m.iTitles.length
+    m.pts = 3*m.titles.length + 1.5*m.mvps.length + 6*m.nTitles.length + 4*m.lTitles.length + 4*m.iTitles.length
       + (m.fms==="camp"?4:0) + Math.min(3, estN(m.x.est)) + (m.x.rb==="camp"?2:0);
     const base = OVR_FIXO[m.name] ?? clamp(Math.round(80 + m.pts), 70, 99);
     // Variação fixa por nome entre as 8 habilidades, com média zero. Ela encolhe perto do 99
@@ -1644,7 +1646,8 @@ function carRecompensa(ev, r){
       if(h.etapa==="regional" && h.place==="Campeão"){ fama += 6; titulos.push("Seletiva Regional"); }
       if(h.etapa==="estadual"){ if(h.place==="Campeão"){ fama += 12; titulos.push(`Estadual ${state.car.mc.uf}`); } else if(h.place==="Vice") fama += 6; else if(h.place==="Semifinal") fama += 4; }
       if(h.etapa==="repescagem" && h.place==="Classificado") fama += 3;
-      if(h.etapa==="nacional"){ fama += h.place==="Campeão" ? 25 : h.place==="Vice" ? 14 : h.place==="Semifinal" ? 8 : 4; if(h.place==="Campeão") titulos.push("Duelo de MCs Nacional"); }
+      // O Nacional é a competição mais importante: a maior fama do jogo.
+      if(h.etapa==="nacional"){ fama += h.place==="Campeão" ? 40 : h.place==="Vice" ? 20 : h.place==="Semifinal" ? 12 : 6; if(h.place==="Campeão") titulos.push("Campeão Nacional (Duelo de MCs)"); }
     });
     return {fama, titulos};
   }
@@ -1663,7 +1666,8 @@ function carVoltar(){
   const st = state.stats[me] || {rw:0};
   const rec = carRecompensa(ev, r);
   const campeao = rec.titulos.length>0;
-  const xp = 4*st.rw + 4 + (campeao ? 20 : 0);
+  const nacional = rec.titulos.some(t=>t.startsWith("Campeão Nacional"));
+  const xp = 4*st.rw + 4 + (campeao ? 20 : 0) + (nacional ? 40 : 0);
   car.fama = Math.min(100, car.fama + rec.fama);
   car.xp += xp;
   while(car.xp >= CAR_XP_POR_PONTO){ car.xp -= CAR_XP_POR_PONTO; car.pontos++; }
@@ -1720,9 +1724,10 @@ function carProxTemporada(){
 // Título de carreira no fim (pela fama e pelos títulos).
 function carLegado(car){
   const tem = t => car.titulos.some(x=>x.startsWith(t));
-  const grandes = ["FMS","Duelo de MCs Nacional","BDA de Aniversário","Interestadual da BDA"].filter(tem).length;
-  if(tem("FMS") && tem("Duelo de MCs Nacional")) return "Lenda da cena";
-  if(grandes>=2 || (grandes>=1 && car.titulos.length>=6)) return "Ícone do freestyle";
+  const grandes = ["FMS","Campeão Nacional","BDA de Aniversário","Interestadual da BDA"].filter(tem).length;
+  const nacionais = car.titulos.filter(t=>t.startsWith("Campeão Nacional")).length;
+  if(nacionais>=2 || (nacionais>=1 && tem("FMS"))) return "Lenda da cena";
+  if(nacionais>=1 || grandes>=2 || (grandes>=1 && car.titulos.length>=6)) return "Ícone do freestyle";
   if(grandes>=1 || car.titulos.length>=4 || car.fama>=70) return "Nome forte da cena";
   if(car.fama>=30 || car.titulos.length>=2) return "Respeitado nas rodas";
   return "MC de batalha";
@@ -1737,10 +1742,10 @@ const esc = s => String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"
 
 function achChips(m){
   const c = [];
+  if(m.nTitles.length) c.push(`<span class="chip nacional">♛ Campeão Nacional ${m.nTitles.join(", ")}</span>`);
   if(m.x.uf) c.push(`<span class="chip">${m.x.uf}</span>`);
   (SELOS[m.name]||[]).forEach(t=>c.push(`<span class="chip gold">${esc(t)}</span>`));
   if(m.fms==="camp") c.push(`<span class="chip gold">Campeão FMS</span>`);
-  if(m.nTitles.length) c.push(`<span class="chip gold">Campeão Nacional ${m.nTitles.join(", ")}</span>`);
   if(m.iTitles.length) c.push(`<span class="chip gold">Campeão Interestadual ${m.iTitles.join(", ")}</span>`);
   if(m.lTitles.length) c.push(`<span class="chip gold">Campeão Liga dos MC's ${m.lTitles.join(", ")}</span>`);
   if(m.titles.length) c.push(`<span class="chip gold">${m.titles.length}× campeão de trio</span>`);
@@ -2065,8 +2070,8 @@ function fimCircuitoHTML(){
   return `
   <section class="panel center">
     <p class="eyebrow">Duelo de MCs · ${esc(state.roster[0])}</p>
-    <h1 class="big ${won?"win":""}">${won?"Campeão Nacional":"Fim da campanha"}</h1>
-    <p class="lead">${won?"Do bairro até Belo Horizonte: título nacional.":esc(r.place)+"."}</p>
+    <h1 class="big ${won?"win":""}">${won?"♛ Campeão Nacional":"Fim da campanha"}</h1>
+    <p class="lead">${won?"Do bairro até Belo Horizonte: o título mais importante do freestyle brasileiro.":esc(r.place)+"."}</p>
   </section>
   <section class="panel"><h2>Sua campanha</h2>${trajetoriaHTML(r.hist)}</section>
   <section class="panel"><h2>Seu MC</h2>${statsTable(state.roster, null, "Seu desempenho no circuito")}
@@ -2104,7 +2109,7 @@ function regrasHTML(){
     <p>Seu trio tem 3 vagas. A cada escolha aparecem 4 MCs sorteados e você fica com 1. Dá pra pedir outro sorteio 2 vezes na escalação toda.</p>
     <h2>As 8 habilidades</h2>
     <ul>${ATTRS.map(a=>`<li><b>${a.full}:</b> ${a.d}</li>`).join("")}</ul>
-    <p>O OVR vem dos títulos: todo MC começa com 80 e soma 4 por título nacional (Liga dos MC's ou Duelo de MCs Nacional), 4 pelo Interestadual da BDA, 4 pelo título da FMS, 3 por título de trio nas edições de aniversário, 2 pelo Red Bull FrancaMente, 1,5 por MVP e 1 por título estadual (até 3). O máximo é 99. Alguns MCs têm o OVR ajustado na mão. As 8 habilidades variam em volta do OVR, e a média delas é o próprio OVR. Vices não contam. Nada disso é avaliação oficial.</p>
+    <p>O OVR vem dos títulos: todo MC começa com 80 e soma 6 por título do Nacional do Duelo de MCs (a competição mais importante), 4 por título da Liga dos MC's, 4 pelo Interestadual da BDA, 4 pelo título da FMS, 3 por título de trio nas edições de aniversário, 2 pelo Red Bull FrancaMente, 1,5 por MVP e 1 por título estadual (até 3). O máximo é 99. Alguns MCs têm o OVR ajustado na mão. As 8 habilidades variam em volta do OVR, e a média delas é o próprio OVR. Vices não contam. Nada disso é avaliação oficial.</p>
     <h2>Formato da batalha (MD5)</h2>
     <ul>
       <li><b>Rounds 1 e 2 · Livre:</b> trio contra trio. Os três rimam, pesa mais construção, flow, presença de palco, entrega e punchline, e a química do trio conta.</li>
@@ -2137,6 +2142,7 @@ function regrasHTML(){
     </ul>
     <h2>Duelo de MCs</h2>
     <ul>
+      <li><b>O título mais importante:</b> o Nacional do Duelo de MCs vale mais que qualquer outro: +6 no OVR dos MCs do elenco e, na carreira, mais fama que qualquer outro evento.</li>
       <li><b>Circuito:</b> você leva um MC por todas as etapas. Seletiva regional (16 MCs, mata-mata): só o campeão vai pro estadual. Estadual (16 campeões regionais): o campeão tem vaga direta no Nacional; vice e semifinalistas vão pra repescagem. Repescagem (10 MCs, 5 vagas): vença o seu confronto e vá pro Nacional. Nacional em Belo Horizonte: 32 MCs, mata-mata da primeira fase à final.</li>
       <li><b>Nacional:</b> direto no Nacional, 32 MCs em mata-mata.</li>
       <li><b>Rounds:</b> 45–90–45. Um MC ataca por 45 segundos; o outro tem 90 (45 pra responder e 45 pra atacar); o primeiro volta por mais 45 pra responder. Quem fechar 2 rounds vence. Se empatar 1 a 1, o desempate é no bate-volta (versos alternados), que pesa mais gastação, punchline e entrega.</li>
@@ -2360,7 +2366,7 @@ function carHubHTML(){
       : `<div class="btn-row"><button type="button" class="btn" data-act="carJogar">Jogar: ${esc(carEvNome(ev))}</button></div>
          <p class="field-hint">${esc(FORMATS[ev.fmt].nome)}</p>`}
   </section>
-  ${car.titulos.length?`<section class="panel"><h2>Títulos</h2><ul class="car-tit">${car.titulos.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></section>`:""}
+  ${car.titulos.length?`<section class="panel"><h2>Títulos</h2><ul class="car-tit">${car.titulos.map(t=>`<li class="${t.startsWith("Campeão Nacional")?"tit-nac":""}">${t.startsWith("Campeão Nacional")?"♛ ":""}${esc(t)}</li>`).join("")}</ul></section>`:""}
   <div class="btn-row c"><button type="button" class="btn secondary" data-act="home">Início</button></div>`;
 }
 
@@ -2398,7 +2404,7 @@ function carFimHTML(){
     <p class="lead">${esc(m.name)} (${esc(car.mc.uf)}) termina com OVR ${m.ov}, fama ${car.fama} e ${car.titulos.length} ${car.titulos.length===1?"título":"títulos"}.</p>
   </section>
   ${carMcCard(car)}
-  <section class="panel"><h2>Títulos</h2>${car.titulos.length?`<ul class="car-tit">${car.titulos.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:`<p class="lead">Nenhum título dessa vez.</p>`}</section>
+  <section class="panel"><h2>Títulos</h2>${car.titulos.length?`<ul class="car-tit">${car.titulos.map(t=>`<li class="${t.startsWith("Campeão Nacional")?"tit-nac":""}">${t.startsWith("Campeão Nacional")?"♛ ":""}${esc(t)}</li>`).join("")}</ul>`:`<p class="lead">Nenhum título dessa vez.</p>`}</section>
   <section class="panel"><h2>Ano a ano</h2><ul class="car-anos">${porAno}</ul></section>
   <div class="btn-row c"><button type="button" class="btn" data-act="carNova">Nova carreira</button><button type="button" class="btn secondary" data-act="home">Início</button></div>`;
 }

@@ -7,10 +7,10 @@ const esc = s => String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"
 
 function achChips(m){
   const c = [];
+  if(m.nTitles.length) c.push(`<span class="chip nacional">♛ Campeão Nacional ${m.nTitles.join(", ")}</span>`);
   if(m.x.uf) c.push(`<span class="chip">${m.x.uf}</span>`);
   (SELOS[m.name]||[]).forEach(t=>c.push(`<span class="chip gold">${esc(t)}</span>`));
   if(m.fms==="camp") c.push(`<span class="chip gold">Campeão FMS</span>`);
-  if(m.nTitles.length) c.push(`<span class="chip gold">Campeão Nacional ${m.nTitles.join(", ")}</span>`);
   if(m.iTitles.length) c.push(`<span class="chip gold">Campeão Interestadual ${m.iTitles.join(", ")}</span>`);
   if(m.lTitles.length) c.push(`<span class="chip gold">Campeão Liga dos MC's ${m.lTitles.join(", ")}</span>`);
   if(m.titles.length) c.push(`<span class="chip gold">${m.titles.length}× campeão de trio</span>`);
@@ -335,8 +335,8 @@ function fimCircuitoHTML(){
   return `
   <section class="panel center">
     <p class="eyebrow">Duelo de MCs · ${esc(state.roster[0])}</p>
-    <h1 class="big ${won?"win":""}">${won?"Campeão Nacional":"Fim da campanha"}</h1>
-    <p class="lead">${won?"Do bairro até Belo Horizonte: título nacional.":esc(r.place)+"."}</p>
+    <h1 class="big ${won?"win":""}">${won?"♛ Campeão Nacional":"Fim da campanha"}</h1>
+    <p class="lead">${won?"Do bairro até Belo Horizonte: o título mais importante do freestyle brasileiro.":esc(r.place)+"."}</p>
   </section>
   <section class="panel"><h2>Sua campanha</h2>${trajetoriaHTML(r.hist)}</section>
   <section class="panel"><h2>Seu MC</h2>${statsTable(state.roster, null, "Seu desempenho no circuito")}
@@ -374,7 +374,7 @@ function regrasHTML(){
     <p>Seu trio tem 3 vagas. A cada escolha aparecem 4 MCs sorteados e você fica com 1. Dá pra pedir outro sorteio 2 vezes na escalação toda.</p>
     <h2>As 8 habilidades</h2>
     <ul>${ATTRS.map(a=>`<li><b>${a.full}:</b> ${a.d}</li>`).join("")}</ul>
-    <p>O OVR vem dos títulos: todo MC começa com 80 e soma 4 por título nacional (Liga dos MC's ou Duelo de MCs Nacional), 4 pelo Interestadual da BDA, 4 pelo título da FMS, 3 por título de trio nas edições de aniversário, 2 pelo Red Bull FrancaMente, 1,5 por MVP e 1 por título estadual (até 3). O máximo é 99. Alguns MCs têm o OVR ajustado na mão. As 8 habilidades variam em volta do OVR, e a média delas é o próprio OVR. Vices não contam. Nada disso é avaliação oficial.</p>
+    <p>O OVR vem dos títulos: todo MC começa com 80 e soma 6 por título do Nacional do Duelo de MCs (a competição mais importante), 4 por título da Liga dos MC's, 4 pelo Interestadual da BDA, 4 pelo título da FMS, 3 por título de trio nas edições de aniversário, 2 pelo Red Bull FrancaMente, 1,5 por MVP e 1 por título estadual (até 3). O máximo é 99. Alguns MCs têm o OVR ajustado na mão. As 8 habilidades variam em volta do OVR, e a média delas é o próprio OVR. Vices não contam. Nada disso é avaliação oficial.</p>
     <h2>Formato da batalha (MD5)</h2>
     <ul>
       <li><b>Rounds 1 e 2 · Livre:</b> trio contra trio. Os três rimam, pesa mais construção, flow, presença de palco, entrega e punchline, e a química do trio conta.</li>
@@ -407,6 +407,7 @@ function regrasHTML(){
     </ul>
     <h2>Duelo de MCs</h2>
     <ul>
+      <li><b>O título mais importante:</b> o Nacional do Duelo de MCs vale mais que qualquer outro: +6 no OVR dos MCs do elenco e, na carreira, mais fama que qualquer outro evento.</li>
       <li><b>Circuito:</b> você leva um MC por todas as etapas. Seletiva regional (16 MCs, mata-mata): só o campeão vai pro estadual. Estadual (16 campeões regionais): o campeão tem vaga direta no Nacional; vice e semifinalistas vão pra repescagem. Repescagem (10 MCs, 5 vagas): vença o seu confronto e vá pro Nacional. Nacional em Belo Horizonte: 32 MCs, mata-mata da primeira fase à final.</li>
       <li><b>Nacional:</b> direto no Nacional, 32 MCs em mata-mata.</li>
       <li><b>Rounds:</b> 45–90–45. Um MC ataca por 45 segundos; o outro tem 90 (45 pra responder e 45 pra atacar); o primeiro volta por mais 45 pra responder. Quem fechar 2 rounds vence. Se empatar 1 a 1, o desempate é no bate-volta (versos alternados), que pesa mais gastação, punchline e entrega.</li>

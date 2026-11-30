@@ -211,7 +211,8 @@ function carRecompensa(ev, r){
       if(h.etapa==="regional" && h.place==="Campeão"){ fama += 6; titulos.push("Seletiva Regional"); }
       if(h.etapa==="estadual"){ if(h.place==="Campeão"){ fama += 12; titulos.push(`Estadual ${state.car.mc.uf}`); } else if(h.place==="Vice") fama += 6; else if(h.place==="Semifinal") fama += 4; }
       if(h.etapa==="repescagem" && h.place==="Classificado") fama += 3;
-      if(h.etapa==="nacional"){ fama += h.place==="Campeão" ? 25 : h.place==="Vice" ? 14 : h.place==="Semifinal" ? 8 : 4; if(h.place==="Campeão") titulos.push("Duelo de MCs Nacional"); }
+      // O Nacional é a competição mais importante: a maior fama do jogo.
+      if(h.etapa==="nacional"){ fama += h.place==="Campeão" ? 40 : h.place==="Vice" ? 20 : h.place==="Semifinal" ? 12 : 6; if(h.place==="Campeão") titulos.push("Campeão Nacional (Duelo de MCs)"); }
     });
     return {fama, titulos};
   }
@@ -230,7 +231,8 @@ function carVoltar(){
   const st = state.stats[me] || {rw:0};
   const rec = carRecompensa(ev, r);
   const campeao = rec.titulos.length>0;
-  const xp = 4*st.rw + 4 + (campeao ? 20 : 0);
+  const nacional = rec.titulos.some(t=>t.startsWith("Campeão Nacional"));
+  const xp = 4*st.rw + 4 + (campeao ? 20 : 0) + (nacional ? 40 : 0);
   car.fama = Math.min(100, car.fama + rec.fama);
   car.xp += xp;
   while(car.xp >= CAR_XP_POR_PONTO){ car.xp -= CAR_XP_POR_PONTO; car.pontos++; }
@@ -287,9 +289,10 @@ function carProxTemporada(){
 // Título de carreira no fim (pela fama e pelos títulos).
 function carLegado(car){
   const tem = t => car.titulos.some(x=>x.startsWith(t));
-  const grandes = ["FMS","Duelo de MCs Nacional","BDA de Aniversário","Interestadual da BDA"].filter(tem).length;
-  if(tem("FMS") && tem("Duelo de MCs Nacional")) return "Lenda da cena";
-  if(grandes>=2 || (grandes>=1 && car.titulos.length>=6)) return "Ícone do freestyle";
+  const grandes = ["FMS","Campeão Nacional","BDA de Aniversário","Interestadual da BDA"].filter(tem).length;
+  const nacionais = car.titulos.filter(t=>t.startsWith("Campeão Nacional")).length;
+  if(nacionais>=2 || (nacionais>=1 && tem("FMS"))) return "Lenda da cena";
+  if(nacionais>=1 || grandes>=2 || (grandes>=1 && car.titulos.length>=6)) return "Ícone do freestyle";
   if(grandes>=1 || car.titulos.length>=4 || car.fama>=70) return "Nome forte da cena";
   if(car.fama>=30 || car.titulos.length>=2) return "Respeitado nas rodas";
   return "MC de batalha";

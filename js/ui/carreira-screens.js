@@ -72,7 +72,7 @@ function carHubHTML(){
       : `<div class="btn-row"><button type="button" class="btn" data-act="carJogar">Jogar: ${esc(carEvNome(ev))}</button></div>
          <p class="field-hint">${esc(FORMATS[ev.fmt].nome)}</p>`}
   </section>
-  ${car.titulos.length?`<section class="panel"><h2>Títulos</h2><ul class="car-tit">${car.titulos.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></section>`:""}
+  ${car.titulos.length?`<section class="panel"><h2>Títulos</h2><ul class="car-tit">${car.titulos.map(t=>`<li class="${t.startsWith("Campeão Nacional")?"tit-nac":""}">${t.startsWith("Campeão Nacional")?"♛ ":""}${esc(t)}</li>`).join("")}</ul></section>`:""}
   <div class="btn-row c"><button type="button" class="btn secondary" data-act="home">Início</button></div>`;
 }
 
@@ -110,7 +110,7 @@ function carFimHTML(){
     <p class="lead">${esc(m.name)} (${esc(car.mc.uf)}) termina com OVR ${m.ov}, fama ${car.fama} e ${car.titulos.length} ${car.titulos.length===1?"título":"títulos"}.</p>
   </section>
   ${carMcCard(car)}
-  <section class="panel"><h2>Títulos</h2>${car.titulos.length?`<ul class="car-tit">${car.titulos.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:`<p class="lead">Nenhum título dessa vez.</p>`}</section>
+  <section class="panel"><h2>Títulos</h2>${car.titulos.length?`<ul class="car-tit">${car.titulos.map(t=>`<li class="${t.startsWith("Campeão Nacional")?"tit-nac":""}">${t.startsWith("Campeão Nacional")?"♛ ":""}${esc(t)}</li>`).join("")}</ul>`:`<p class="lead">Nenhum título dessa vez.</p>`}</section>
   <section class="panel"><h2>Ano a ano</h2><ul class="car-anos">${porAno}</ul></section>
   <div class="btn-row c"><button type="button" class="btn" data-act="carNova">Nova carreira</button><button type="button" class="btn secondary" data-act="home">Início</button></div>`;
 }
