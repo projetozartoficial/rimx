@@ -13,9 +13,9 @@ const CAR_NOVATO_MAX = 88;        // novatos (MCs fictícios) nunca passam de 88
 const CAR_DONO_DA_RODA = 95;
 
 /* Rivais em ascensão: MCs que evoluem durante a carreira, cada um até um teto diferente (máx. 96). */
-const CAR_RIVAIS = ["Derick","Tito","WL BXD","Vitu","Torvi","Valle","Mano Ayron"];
+const CAR_RIVAIS = ["Derick","Tito","WL BXD","Vitu","Torvi","Valle","Mano Ayron","Btc"];
 const CAR_RIVAL_TETO_MIN = 91, CAR_RIVAL_TETO_MAX = 96;
-const CAR_RIVAL_TETO_FIXO = {"Mano Ayron":97};   // teto próprio, fora do sorteio
+const CAR_RIVAL_TETO_FIXO = {"Mano Ayron":97, "Btc":96};   // teto próprio, fora do sorteio
 // Habilidades originais dos rivais (pra voltar ao normal fora da carreira).
 const RIVAIS_BASE = {};
 CAR_RIVAIS.forEach(n=>{ if(MC[n]) RIVAIS_BASE[n] = {at:{...MC[n].at}, ov:MC[n].ov}; });
