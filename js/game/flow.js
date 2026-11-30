@@ -62,7 +62,7 @@ function yourSeries(){ const st=state.stages[state.stageIdx]; return st && st.fi
 function startTournament(){
   const f = fmt();
   const you = {name:state.trioName, mcs:state.roster.slice(), you:true};
-  const ia = f.circuito ? [] : f.ia==="semanal" ? semanalField(new Set(state.roster)) : buildAITeams(f.teams-1, f.size, new Set(state.roster));
+  const ia = f.circuito ? [] : f.ia==="interestadual" ? interestadualField(new Set(state.roster)) : f.ia==="semanal" ? semanalField(new Set(state.roster)) : buildAITeams(f.teams-1, f.size, new Set(state.roster));
   if(f.circuito){ startCircuito(); return; }
   if(f.pontos){ startLiga(); return; }
   state.trios = shuffle([you, ...ia]);
@@ -144,6 +144,12 @@ function finishCircuito(){
   state.result = {circuito:true, place, hist:c.hist.slice(), champ:h.campeao||"", champMcs:[], mvp:state.roster[0]};
   pushHist({d:new Date().toISOString(), mode:state.mode, fmt:state.fmt, trio:state.roster[0], mcs:state.roster, place, champ:h.campeao||"", mvp:"", selva:state.selva});
   state.screen = "fim"; render();
+}
+
+/* Interestadual: os 31 rivais saem dos mais fortes do elenco (com sorte), cada um com o estado dele. */
+function interestadualField(taken){
+  return MCS.filter(m=>!taken.has(m.name)).map(m=>({n:m.name, s:m.ov+gauss(6)})).sort((a,b)=>b.s-a.s).slice(0,fmt().teams-1)
+    .map(x=>({name:x.n, mcs:[x.n], tag: MC[x.n].x.uf || "Convidado", you:false}));
 }
 
 /* Aldeia Semanal: metade das vagas para convidados (os mais fortes), metade por sorteio. */

@@ -252,6 +252,7 @@ function chaveHTML(){
 function roundDesc(type){
   const f = fmt();
   if(type==="Solo") return "Round 1 contra 1. Quem fechar 2 rounds primeiro vence.";
+  if(type==="Ataque") return "Ataque e resposta: cada MC tem cerca de 45 segundos pra atacar e responder. Quem fechar 2 rounds vence; se empatar 1 a 1, tem bate-volta.";
   if(type==="Duelo") return "Round 45–90–45: um MC ataca por 45 segundos, o outro tem 90 (45 pra responder e 45 pra atacar) e o primeiro volta por mais 45 pra responder. Quem fechar 2 rounds vence.";
   if(type==="Bate-volta") return "Empatou 1 a 1: desempate no bate-volta, com versos alternados. Pesa mais gastação, punchline e entrega.";
   if(type==="Livre") return f.un==="dupla" ? "Dupla contra dupla: os dois rimam e a química conta." : "Trio contra trio: os três rimam e a química conta.";
@@ -266,11 +267,11 @@ function batalhaHTML(){
     const wt = r.w==="a" ? A : B;
     const pa = r.w==="a" ? r.pct : 100-r.pct;
     const winnerName = r.x1 ? r.x1[r.w] : wt.name;
-    const titulo = r.type==="Solo" ? "1 contra 1" : r.type==="Duelo" ? "45–90–45" : r.type==="Bate-volta" ? "Bate-volta (desempate)" : r.x1 ? `X1 · ${esc(r.x1.a)} vs ${esc(r.x1.b)}` : "Livre";
+    const titulo = r.type==="Solo" ? "1 contra 1" : r.type==="Ataque" ? "Ataque e resposta" : r.type==="Duelo" ? "45–90–45" : r.type==="Bate-volta" ? "Bate-volta (desempate)" : r.x1 ? `X1 · ${esc(r.x1.a)} vs ${esc(r.x1.b)}` : "Livre";
     return `<li class="rd ${r.w}${i===sr.rounds.length-1?" new":""}">
       <div class="h"><span class="rd-t">Round ${i+1} · ${titulo}</span><span class="rd-w side-${r.w}">${esc(winnerName)}</span></div>
       <div class="vote" role="img" aria-label="Votação da plateia: ${pa}% para ${esc(A.name)}, ${100-pa}% para ${esc(B.name)}"><u style="width:${pa}%"></u></div>
-      <div class="vl" aria-hidden="true"><span>${pa}%</span><span>votação da plateia</span><span>${100-pa}%</span></div>
+      <div class="vl" aria-hidden="true"><span>${pa}%</span><span>votação ${esc(f.voto||"da plateia")}</span><span>${100-pa}%</span></div>
       <p>${esc(r.line)}</p>
     </li>`;}).reverse().join("");
   let actions;
@@ -283,7 +284,7 @@ function batalhaHTML(){
       <p class="eyebrow">Do outro lado ainda podem ir: ${x1Left(sr,yk==="a"?"b":"a").map(esc).join(" · ")}</p>
       <div class="btn-row"><button type="button" class="btn secondary" data-act="simall">Simular o resto</button></div></section>`;
   } else {
-    const rotulo = next==="Solo" ? "1 contra 1" : next==="Duelo" ? "45–90–45" : next;
+    const rotulo = next==="Solo" ? "1 contra 1" : next==="Ataque" ? "ataque e resposta" : next==="Duelo" ? "45–90–45" : next;
     actions = `<section class="panel"><p class="eyebrow">Próximo: round ${sr.rounds.length+1} · ${rotulo}</p><p class="lead">${roundDesc(next)}</p><div class="btn-row"><button type="button" class="btn" data-act="round">Rodar round</button><button type="button" class="btn secondary" data-act="simall">Simular o resto</button></div></section>`;
   }
   return `
@@ -381,6 +382,7 @@ function regrasHTML(){
     <ul>
       <li><b>BDA de Aniversário:</b> 16 trios em MD5 (regras acima).</li>
       <li><b>Aldeia Semanal:</b> 16 MCs em mata-mata direto, MD3. Metade das vagas vai para convidados (os MCs mais fortes) e metade é sorteada entre o resto do elenco.</li>
+      <li><b>Interestadual:</b> 32 MCs de vários estados num dia só, mata-mata 1x1: 16-avos, oitavas, quartas, semifinal e final. Dois rounds de ataque e resposta (cerca de 45 segundos cada) e, se empatar, bate-volta. Quem decide é a bancada de jurados junto com a plateia.</li>
       <li><b>Aldeia Cup:</b> 8 MCs ou 8 duplas. Primeiro, 3 rodadas no formato suíço: quem tem a mesma campanha se enfrenta, sem repetir confronto. Os 4 melhores vão pra semifinal (1º x 4º e 2º x 3º) e depois a final. Batalhas em MD3; nas duplas, o round 3 é um X1.</li>
     </ul>
     <h2>Batalha da Norte</h2>

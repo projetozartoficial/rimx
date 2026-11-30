@@ -80,6 +80,11 @@ Object.assign(FORMATS, {
           stages:["Primeira Fase","Oitavas de Final","Quartas de Final","Semifinal","Final"],
           un:"MC", Un:"MC", seu:"", do:"do MC", fechado:"MC escolhido", prefixo:""},
 });
+// Interestadual da BDA: 32 MCs de vários estados, mata-mata 1x1 num dia só.
+FORMATS.interestadual = {liga:"aldeia", ia:"interestadual", nome:"Batalha da Aldeia · Interestadual", curto:"Interestadual", size:1, teams:32,
+  plan:["Ataque","Ataque","Bate-volta"], x1Unico:false, voto:"jurados + plateia",
+  stages:["16-avos de Final","Oitavas de Final","Quartas de Final","Semifinal","Final"],
+  un:"MC", Un:"MC", seu:"", do:"do MC", fechado:"MC escolhido", prefixo:""};
 FORMATS.fms = {liga:"fms", pontos:true, nome:"FMS · Liga", curto:"FMS", size:1, teams:10, plan:["Solo"], x1Unico:false,
   stages:["Liga"], un:"MC", Un:"MC", seu:"", do:"do MC", fechado:"MC escolhido", prefixo:""};
 /* Etapas do circuito do Duelo de MCs (o vencedor de cada uma avança). */
@@ -95,7 +100,8 @@ const LIGAS = {
     ["bda","BDA de Aniversário","16 trios, tudo em MD5: 2 rounds livres e 3 X1"],
     ["semanal","Aldeia Semanal","16 MCs em mata-mata direto (MD3); metade das vagas para convidados, metade por sorteio"],
     ["cupSolo","Aldeia Cup · Solo","8 MCs: 3 rodadas no suíço e os 4 melhores vão pra semifinal (MD3)"],
-    ["cupDuplas","Aldeia Cup · Duplas","8 duplas: 3 rodadas no suíço e as 4 melhores vão pra semifinal (MD3)"]]},
+    ["cupDuplas","Aldeia Cup · Duplas","8 duplas: 3 rodadas no suíço e as 4 melhores vão pra semifinal (MD3)"],
+    ["interestadual","Interestadual","32 MCs de vários estados, 1x1 em mata-mata: 16-avos, oitavas, quartas, semifinal e final"]]},
   bdn:{nome:"Batalha da Norte", formatos:[
     ["solo","Solo","16 MCs, 1 contra 1 em MD3: primeira fase, segunda fase, semifinal e final"],
     ["duplas","Duplas","16 duplas em MD3: 2 rounds de dupla e X1 de desempate"],
