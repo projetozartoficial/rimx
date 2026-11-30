@@ -127,6 +127,52 @@ function carContinuar(){
 
 /* ---------- Calendário ---------- */
 const carEvento = car => car.cal[car.evtIdx] || null;
+/* Eventos em equipe: com pouca fama você recebe convites; com fama de líder, monta a sua equipe. */
+const CAR_LIDER_EXTRA = 20;
+const carEmEquipe = ev => FORMATS[ev.fmt].size>1;
+const carFamaLider = ev => ev.fama + CAR_LIDER_EXTRA;
+const carLider = (car, ev) => !carEmEquipe(ev) || car.fama >= carFamaLider(ev);
+function carGerarConvites(ev){
+  const car = state.car, f = FORMATS[ev.fmt], me = car.mc.name;
+  const usados = new Set([me]);
+  const conv = [];
+  for(let k=0;k<3;k++){
+    // Força dos convites varia: um time forte, um médio e um mais fraco.
+    const faixa = MCS.filter(m=>!usados.has(m.name)).slice().sort((a,b)=>b.ov-a.ov);
+    const terco = Math.floor(faixa.length/3);
+    const grupo = faixa.slice(k*terco, (k+1)*terco || undefined);
+    if(ev.fmt==="copa"){
+      const cap = pick(grupo).name; usados.add(cap);
+      conv.push({tipo:"copa", cap, nome:f.prefixo+cap, mcs:[cap]});
+    } else {
+      const precisa = f.size-1, mcs = [];
+      while(mcs.length<precisa){ const n = pick(grupo).name; if(!usados.has(n)){ usados.add(n); mcs.push(n); } }
+      const lead = mcs.slice().sort((a,b)=>MC[b].ov-MC[a].ov)[0];
+      conv.push({tipo:"equipe", nome:f.prefixo+lead, mcs});
+    }
+  }
+  return conv;
+}
+function carAceitarConvite(i){
+  const car = state.car, ev = carEvento(car), c = (car.convites||[])[i];
+  if(!c) return;
+  car.convites = null;
+  state.naoLider = true;
+  if(c.tipo==="copa"){ copaComoConvidado(c.cap); return; }
+  state.roster = [car.mc.name, ...c.mcs];
+  state.trioName = c.nome;
+  startTournament();
+}
+function carRecusarConvites(){
+  const car = state.car, ev = carEvento(car);
+  if(!ev) return;
+  car.convites = null;
+  car.historico.push({ano:car.ano, idx:car.evtIdx, evento:carEvNome(ev), place:"Recusou os convites", fama:0});
+  car.evtIdx++;
+  carPularBloqueados();
+  state = freshState(); state.car = car; carAtualizaMC(car);
+  saveCar(); state.screen = "carHub"; render();
+}
 const carLiberado = (car, ev) => car.fama >= ev.fama;
 function carPularBloqueados(){
   const car = state.car;
@@ -148,6 +194,7 @@ function carJogar(){
   state.fmt = ev.fmt; state.mode = f.liga;
   state.roster = [me];
   state.trioName = f.size===1 ? me : `Trio de ${me}`;
+  if(carEmEquipe(ev) && !carLider(car, ev)){ car.convites = carGerarConvites(ev); state.screen = "carConvites"; render(); return; }
   if(ev.fmt==="copa"){ state.trioName = `Time de ${me}`; pickCaptain(me); return; }   // Copa Norte: você é o capitão
   if(f.size>1){ state.screen = "draft"; drawCands(); render(); return; }   // trios: você escolhe os parceiros
   startTournament();

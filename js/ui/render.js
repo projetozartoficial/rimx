@@ -3,10 +3,10 @@
    ========================================================== */
 
 const SCREENS = {
-  intro:introHTML, carEntrada:carEntradaHTML, carHub:carHubHTML, carTreino:carTreinoHTML, carFim:carFimHTML, etapa:etapaHTML, fmsTabela:fmsTabelaScreenHTML, fmsBatalha:fmsBatalhaHTML, formato:formatoHTML, capitao:capitaoHTML, copaDraft:copaDraftHTML, lineup:lineupHTML, nome:nomeHTML, draft:draftHTML, chave:chaveHTML, batalha:batalhaHTML, fim:fimHTML,
+  intro:introHTML, carConvites:carConvitesHTML, carEntrada:carEntradaHTML, carHub:carHubHTML, carTreino:carTreinoHTML, carFim:carFimHTML, etapa:etapaHTML, fmsTabela:fmsTabelaScreenHTML, fmsBatalha:fmsBatalhaHTML, formato:formatoHTML, capitao:capitaoHTML, copaDraft:copaDraftHTML, lineup:lineupHTML, nome:nomeHTML, draft:draftHTML, chave:chaveHTML, batalha:batalhaHTML, fim:fimHTML,
   regras:regrasHTML, elenco:elencoHTML, historico:historicoHTML, legal:legalHTML,
 };
-const PHASE_TAGS = {intro:"Início", carEntrada:"Carreira", carHub:"Carreira", carTreino:"Treino", carFim:"Carreira", fmsTabela:"FMS", fmsBatalha:"FMS", etapa:"Circuito", formato:"Formato", capitao:"Capitão", copaDraft:"Draft", lineup:"Escalação", nome:"Escalação", draft:"Escalação", chave:"Chave", batalha:"Batalha", fim:"Resultado",
+const PHASE_TAGS = {intro:"Início", carConvites:"Convites", carEntrada:"Carreira", carHub:"Carreira", carTreino:"Treino", carFim:"Carreira", fmsTabela:"FMS", fmsBatalha:"FMS", etapa:"Circuito", formato:"Formato", capitao:"Capitão", copaDraft:"Draft", lineup:"Escalação", nome:"Escalação", draft:"Escalação", chave:"Chave", batalha:"Batalha", fim:"Resultado",
   regras:"Regras", elenco:"Elenco", historico:"Histórico", legal:"Informações"};
 
 function topbarHTML(){
@@ -56,6 +56,7 @@ function onAppClick(e){
   if(b.dataset.mode){ startMode(b.dataset.mode); return; }
   if(b.dataset.pick){ pickCand(b.dataset.pick); return; }
   if(b.dataset.fmt){ startFormat(b.dataset.fmt); return; }
+  if(b.dataset.convite!==undefined){ carAceitarConvite(+b.dataset.convite); return; }
   if(b.dataset.treino){ carTreinar(b.dataset.treino); focusSel('[data-ponto]:not([disabled]),[data-act="carConcluir"]'); return; }
   if(b.dataset.ponto){ carPonto(b.dataset.ponto); focusSel(`[data-ponto="${b.dataset.ponto}"]:not([disabled]),[data-act="carConcluir"]`); return; }
   if(b.dataset.cap){ pickCaptain(b.dataset.cap); return; }
@@ -71,6 +72,7 @@ function onAppClick(e){
   if(a==="carJogar"){ carJogar(); return; }
   if(a==="carVoltar"){ carVoltar(); return; }
   if(a==="carConcluir"){ carConcluirTreino(); return; }
+  if(a==="carRecusar"){ carRecusarConvites(); return; }
   if(a==="carTemporada"){ carProxTemporada(); return; }
   if(a==="regras"||a==="historico"||a==="elenco"){ state.screen=a; render(); return; }
   if(a==="home"){ goHome(); return; }

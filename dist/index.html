@@ -405,6 +405,7 @@ button:focus:not(:focus-visible){outline:none;}
   .car-treino{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px;}
   .car-treino li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;background:var(--bg-panel-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:6px 6px 6px 12px;}
   .ct-v{font-family:var(--font-display);font-weight:700;font-size:20px;color:var(--gold);min-width:2.2ch;text-align:right;}
+  .cand.convite .hidden-note{color:var(--gold);}
 </style>
 </head>
 <body>
@@ -667,12 +668,12 @@ const HIST_KEY = "rimx_hist_v1";
 function freshState(){
   return {screen:"intro", mode:null, fmt:"bda", trioName:"", roster:[], cands:[], skips:2, trios:[], stages:[],
     selva:false, stageIdx:0, series:null, stats:{}, hist:null, result:null, legalPage:null, legalReturn:null,
-    draft:null, groups:null, lineupSel:null, circ:null, fms:null, car:null};
+    draft:null, groups:null, lineupSel:null, circ:null, fms:null, car:null, naoLider:false};
 }
 let state = freshState();
 
 // Telas que não fazem parte de uma partida em andamento (não sobrescrevem o save).
-const NON_GAME_SCREENS = ["intro","regras","historico","elenco","legal","formato","carEntrada","carHub","carTreino","carFim"];   // a carreira tem save próprio
+const NON_GAME_SCREENS = ["intro","regras","historico","elenco","legal","formato","carEntrada","carHub","carTreino","carFim","carConvites"];   // a carreira tem save próprio
 function save(){
   try{
     if(NON_GAME_SCREENS.includes(state.screen)) return;
@@ -1088,14 +1089,28 @@ function pickCaptain(n){
   state.screen = "copaDraft";
   aiDraftUntilYou();
 }
+// Copa Norte como convidado: o capitão (IA) chama você e faz o draft do time.
+function copaComoConvidado(cap){
+  const f = fmt(), eu = state.roster[0];
+  const caps = poolAtual().filter(m=>m.name!==cap && m.name!==eu).map(m=>({n:m.name, s:m.ov+gauss(2)})).sort((a,b)=>b.s-a.s).slice(0,f.teams-1).map(x=>x.n);
+  state.trios = shuffle([{name:f.prefixo+cap, mcs:[cap, eu], cap, you:true, lider:false}, ...caps.map(c=>({name:f.prefixo+c, mcs:[c], cap:c, you:false}))]);
+  state.trioName = f.prefixo+cap;
+  const ids = [...Array(f.teams).keys()], order = [];
+  for(let r=0;r<f.size-1;r++) order.push(...(r%2===0 ? ids : ids.slice().reverse()));
+  state.draft = {order, pos:0, log:[], auto:true};
+  state.naoLider = true;
+  aiDraftUntilYou();
+}
 function draftAvailable(){
   const taken = new Set(state.trios.flatMap(t=>t.mcs));
   return poolAtual().filter(m=>!taken.has(m.name));
 }
 function aiDraftUntilYou(){
   const d = state.draft;
-  while(d.pos<d.order.length && !state.trios[d.order[d.pos]].you){
+  // d.auto: você foi convidado (não é capitão), então o capitão do seu time escolhe por você.
+  while(d.pos<d.order.length && (!state.trios[d.order[d.pos]].you || d.auto)){
     const t = state.trios[d.order[d.pos]];
+    if(t.mcs.length>=fmt().size){ d.pos++; continue; }
     const best = draftAvailable().map(m=>({n:m.name, s:m.ov + gauss(2) + t.mcs.reduce((x,o)=>x+pairVal(o,m.name),0)}))
       .sort((a,b)=>b.s-a.s)[0];
     t.mcs.push(best.n);
@@ -1183,6 +1198,7 @@ function playStage(){
   const sr = yourSeries();
   if(!sr){ finishStage(); return; }          // Copa Norte: seu time folga nessa rodada
   state.series = sr;
+  if(fmt().joga && state.naoLider){ prepSeries(sr); state.screen = "batalha"; render(); return; }   // o capitão escala
   if(fmt().joga){
     state.lineupSel = bestLineup(state.trios[youIdx()]);
     state.screen = "lineup"; render(); return;
@@ -1544,6 +1560,52 @@ function carContinuar(){
 
 /* ---------- Calendário ---------- */
 const carEvento = car => car.cal[car.evtIdx] || null;
+/* Eventos em equipe: com pouca fama você recebe convites; com fama de líder, monta a sua equipe. */
+const CAR_LIDER_EXTRA = 20;
+const carEmEquipe = ev => FORMATS[ev.fmt].size>1;
+const carFamaLider = ev => ev.fama + CAR_LIDER_EXTRA;
+const carLider = (car, ev) => !carEmEquipe(ev) || car.fama >= carFamaLider(ev);
+function carGerarConvites(ev){
+  const car = state.car, f = FORMATS[ev.fmt], me = car.mc.name;
+  const usados = new Set([me]);
+  const conv = [];
+  for(let k=0;k<3;k++){
+    // Força dos convites varia: um time forte, um médio e um mais fraco.
+    const faixa = MCS.filter(m=>!usados.has(m.name)).slice().sort((a,b)=>b.ov-a.ov);
+    const terco = Math.floor(faixa.length/3);
+    const grupo = faixa.slice(k*terco, (k+1)*terco || undefined);
+    if(ev.fmt==="copa"){
+      const cap = pick(grupo).name; usados.add(cap);
+      conv.push({tipo:"copa", cap, nome:f.prefixo+cap, mcs:[cap]});
+    } else {
+      const precisa = f.size-1, mcs = [];
+      while(mcs.length<precisa){ const n = pick(grupo).name; if(!usados.has(n)){ usados.add(n); mcs.push(n); } }
+      const lead = mcs.slice().sort((a,b)=>MC[b].ov-MC[a].ov)[0];
+      conv.push({tipo:"equipe", nome:f.prefixo+lead, mcs});
+    }
+  }
+  return conv;
+}
+function carAceitarConvite(i){
+  const car = state.car, ev = carEvento(car), c = (car.convites||[])[i];
+  if(!c) return;
+  car.convites = null;
+  state.naoLider = true;
+  if(c.tipo==="copa"){ copaComoConvidado(c.cap); return; }
+  state.roster = [car.mc.name, ...c.mcs];
+  state.trioName = c.nome;
+  startTournament();
+}
+function carRecusarConvites(){
+  const car = state.car, ev = carEvento(car);
+  if(!ev) return;
+  car.convites = null;
+  car.historico.push({ano:car.ano, idx:car.evtIdx, evento:carEvNome(ev), place:"Recusou os convites", fama:0});
+  car.evtIdx++;
+  carPularBloqueados();
+  state = freshState(); state.car = car; carAtualizaMC(car);
+  saveCar(); state.screen = "carHub"; render();
+}
 const carLiberado = (car, ev) => car.fama >= ev.fama;
 function carPularBloqueados(){
   const car = state.car;
@@ -1565,6 +1627,7 @@ function carJogar(){
   state.fmt = ev.fmt; state.mode = f.liga;
   state.roster = [me];
   state.trioName = f.size===1 ? me : `Trio de ${me}`;
+  if(carEmEquipe(ev) && !carLider(car, ev)){ car.convites = carGerarConvites(ev); state.screen = "carConvites"; render(); return; }
   if(ev.fmt==="copa"){ state.trioName = `Time de ${me}`; pickCaptain(me); return; }   // Copa Norte: você é o capitão
   if(f.size>1){ state.screen = "draft"; drawCands(); render(); return; }   // trios: você escolhe os parceiros
   startTournament();
@@ -2088,7 +2151,8 @@ function regrasHTML(){
     <ul>
       <li><b>Seu MC:</b> você cria nome, estado e estilo (Gastação, Ideológico, Técnico ou Showman). Começa com OVR 65, com as 2 habilidades do estilo mais altas.</li>
       <li><b>Temporada:</b> 10 temporadas, de 2027 a 2036, com 18 eventos cada, nesta ordem: Interestadual, batalha de rua, Aldeia Semanal, Aldeia Cup, batalha de rua, BDA de Aniversário, batalha de rua, FMS, batalha de rua, Circuito Duelo de MCs, batalha de rua, Aniversário Coliseu, batalha de rua, Jardim das Rimas, batalha de rua, Copa Norte e mais duas batalhas de rua.</li>
-      <li><b>Fama e convites:</b> resultados dão fama. Aldeia Cup pede fama 15, Interestadual 35, Jardim das Rimas 40, Aniversário Coliseu 45, Copa Norte 50 (você é o capitão), BDA de Aniversário 55 e FMS 75. Sem a fama, o evento passa sem você.</li>
+      <li><b>Fama e convites:</b> resultados dão fama. Aldeia Cup pede fama 15, Interestadual 35, Jardim das Rimas 40, Aniversário Coliseu 45, Copa Norte 50, BDA de Aniversário 55 e FMS 75. Sem a fama, o evento passa sem você.</li>
+      <li><b>Eventos em equipe:</b> no BDA de Aniversário, no Aniversário Coliseu, no Jardim das Rimas e na Copa Norte, com pouca fama você recebe 3 convites de equipes (um forte, um médio e um mais fraco) e escolhe uma, ou recusa. Com 20 de fama acima do mínimo do evento, você vira líder e monta a sua equipe; na Copa Norte, vira capitão.</li>
       <li><b>Evolução:</b> depois de cada evento, 1 treino: +2 numa habilidade até 79, +1 de 80 a 89 e, a partir de 90, +1 só depois de evento grande. Rounds vencidos e títulos dão experiência; a cada 60 você ganha 1 ponto pra colocar onde quiser. Nas 4 primeiras viradas de ano o MC ainda cresce +1 em tudo.</li>
       <li><b>Rivais:</b> nas semanais, batalhas de rua e seletivas regionais você enfrenta novatos fictícios do seu nível. Nos eventos grandes, os MCs do elenco.</li>
     </ul>
@@ -2271,7 +2335,8 @@ function carHubHTML(){
   const fimTemporada = !ev;
   const cal = car.cal.map((e,i)=>{
     const h = car.historico.find(x=>x.ano===car.ano && (x.idx===undefined ? x.evento===carEvNome(e) : x.idx===i));
-    const status = i<car.evtIdx ? (h?h.place:"—") : i===car.evtIdx ? "Próximo" : carLiberado(car,e) ? "Liberado" : `Fama ${e.fama}`;
+    const papel = carEmEquipe(e) && carLiberado(car,e) ? (carLider(car,e) ? " · líder" : " · convite") : "";
+    const status = i<car.evtIdx ? (h?h.place:"—") : (i===car.evtIdx ? "Próximo" : carLiberado(car,e) ? "Liberado" : `Fama ${e.fama}`) + (i>=car.evtIdx ? papel : "");
     const cls = i===car.evtIdx ? "agora" : i<car.evtIdx ? "feito" : carLiberado(car,e) ? "" : "travado";
     return `<li class="car-ev ${cls}"><span class="ce-n">${esc(carEvNome(e))}</span><span class="ce-s">${esc(status)}</span></li>`;
   }).join("");
@@ -2289,7 +2354,7 @@ function carHubHTML(){
   <section class="panel">
     <h2>Calendário ${car.ano}</h2>
     <ol class="car-cal">${cal}</ol>
-    <p class="field-hint">Eventos com "Fama" só mandam convite quando você chega nesse nível. Sem convite, o evento passa sem você.</p>
+    <p class="field-hint">Eventos com "Fama" só mandam convite quando você chega nesse nível. Sem convite, o evento passa sem você. Nos eventos em equipe, com pouca fama você entra por convite de outra equipe; com ${CAR_LIDER_EXTRA} de fama acima do mínimo, você vira líder e monta a sua.</p>
     ${fimTemporada
       ? `<div class="btn-row"><button type="button" class="btn" data-act="carTemporada">${car.temporada>=CAR_TEMPORADAS?"Encerrar a carreira":`Começar a temporada ${car.ano+1}`}</button></div>`
       : `<div class="btn-row"><button type="button" class="btn" data-act="carJogar">Jogar: ${esc(carEvNome(ev))}</button></div>
@@ -2336,6 +2401,28 @@ function carFimHTML(){
   <section class="panel"><h2>Títulos</h2>${car.titulos.length?`<ul class="car-tit">${car.titulos.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:`<p class="lead">Nenhum título dessa vez.</p>`}</section>
   <section class="panel"><h2>Ano a ano</h2><ul class="car-anos">${porAno}</ul></section>
   <div class="btn-row c"><button type="button" class="btn" data-act="carNova">Nova carreira</button><button type="button" class="btn secondary" data-act="home">Início</button></div>`;
+}
+
+/* ---------- Convites para eventos em equipe ---------- */
+function carConvitesHTML(){
+  const car = state.car, ev = carEvento(car), f = FORMATS[ev.fmt], me = car.mc.name;
+  const copa = ev.fmt==="copa";
+  return `
+  <section class="panel">
+    <p class="eyebrow">${esc(carEvNome(ev))} · ${car.ano}</p>
+    <h1 class="h1">Convites</h1>
+    <p class="lead">Você tem fama ${car.fama}: dá pra entrar, mas ainda não pra ${copa?"ser capitão":"montar o seu "+f.un} (precisa de ${carFamaLider(ev)}). ${copa?"Esses capitães querem você no time. O capitão faz o draft e escolhe quem batalha.":`Esses ${f.un}s querem você:`}</p>
+    <div class="cands">${(car.convites||[]).map((c,i)=>{
+      const time = copa ? [c.cap, me] : [...c.mcs, me];
+      const forca = hiddenStats() ? "??" : Math.round(time.reduce((t,n)=>t+MC[n].ov,0)/time.length);
+      return `<button type="button" class="cand convite" data-convite="${i}" aria-label="Aceitar convite: ${esc(c.nome)}, ${copa?"capitão "+esc(c.cap):"com "+c.mcs.map(esc).join(" e ")}">
+        <span class="nm">${esc(c.nome)}</span>
+        <span class="ov">${forca}<small>${copa?"CAPITÃO":"FORÇA"}</small></span>
+        <span class="chips">${(copa?[c.cap]:c.mcs).map(n=>`<span class="chip">${esc(n)}${hiddenStats()?"":" "+MC[n].ov}</span>`).join("")}<span class="chip gold">+ você</span>${!copa&&!hiddenStats()&&chem(time)>0?`<span class="chip green">química +${chem(time).toFixed(1)}</span>`:""}</span>
+        <span class="hidden-note">Aceitar convite</span>
+      </button>`;}).join("")}</div>
+    <div class="btn-row"><button type="button" class="btn secondary" data-act="carRecusar">Recusar todos (o evento passa sem você)</button></div>
+  </section>`;
 }
 
 /* ==========================================================
@@ -2570,10 +2657,10 @@ function legalAttachHandlers(){
    ========================================================== */
 
 const SCREENS = {
-  intro:introHTML, carEntrada:carEntradaHTML, carHub:carHubHTML, carTreino:carTreinoHTML, carFim:carFimHTML, etapa:etapaHTML, fmsTabela:fmsTabelaScreenHTML, fmsBatalha:fmsBatalhaHTML, formato:formatoHTML, capitao:capitaoHTML, copaDraft:copaDraftHTML, lineup:lineupHTML, nome:nomeHTML, draft:draftHTML, chave:chaveHTML, batalha:batalhaHTML, fim:fimHTML,
+  intro:introHTML, carConvites:carConvitesHTML, carEntrada:carEntradaHTML, carHub:carHubHTML, carTreino:carTreinoHTML, carFim:carFimHTML, etapa:etapaHTML, fmsTabela:fmsTabelaScreenHTML, fmsBatalha:fmsBatalhaHTML, formato:formatoHTML, capitao:capitaoHTML, copaDraft:copaDraftHTML, lineup:lineupHTML, nome:nomeHTML, draft:draftHTML, chave:chaveHTML, batalha:batalhaHTML, fim:fimHTML,
   regras:regrasHTML, elenco:elencoHTML, historico:historicoHTML, legal:legalHTML,
 };
-const PHASE_TAGS = {intro:"Início", carEntrada:"Carreira", carHub:"Carreira", carTreino:"Treino", carFim:"Carreira", fmsTabela:"FMS", fmsBatalha:"FMS", etapa:"Circuito", formato:"Formato", capitao:"Capitão", copaDraft:"Draft", lineup:"Escalação", nome:"Escalação", draft:"Escalação", chave:"Chave", batalha:"Batalha", fim:"Resultado",
+const PHASE_TAGS = {intro:"Início", carConvites:"Convites", carEntrada:"Carreira", carHub:"Carreira", carTreino:"Treino", carFim:"Carreira", fmsTabela:"FMS", fmsBatalha:"FMS", etapa:"Circuito", formato:"Formato", capitao:"Capitão", copaDraft:"Draft", lineup:"Escalação", nome:"Escalação", draft:"Escalação", chave:"Chave", batalha:"Batalha", fim:"Resultado",
   regras:"Regras", elenco:"Elenco", historico:"Histórico", legal:"Informações"};
 
 function topbarHTML(){
@@ -2623,6 +2710,7 @@ function onAppClick(e){
   if(b.dataset.mode){ startMode(b.dataset.mode); return; }
   if(b.dataset.pick){ pickCand(b.dataset.pick); return; }
   if(b.dataset.fmt){ startFormat(b.dataset.fmt); return; }
+  if(b.dataset.convite!==undefined){ carAceitarConvite(+b.dataset.convite); return; }
   if(b.dataset.treino){ carTreinar(b.dataset.treino); focusSel('[data-ponto]:not([disabled]),[data-act="carConcluir"]'); return; }
   if(b.dataset.ponto){ carPonto(b.dataset.ponto); focusSel(`[data-ponto="${b.dataset.ponto}"]:not([disabled]),[data-act="carConcluir"]`); return; }
   if(b.dataset.cap){ pickCaptain(b.dataset.cap); return; }
@@ -2638,6 +2726,7 @@ function onAppClick(e){
   if(a==="carJogar"){ carJogar(); return; }
   if(a==="carVoltar"){ carVoltar(); return; }
   if(a==="carConcluir"){ carConcluirTreino(); return; }
+  if(a==="carRecusar"){ carRecusarConvites(); return; }
   if(a==="carTemporada"){ carProxTemporada(); return; }
   if(a==="regras"||a==="historico"||a==="elenco"){ state.screen=a; render(); return; }
   if(a==="home"){ goHome(); return; }

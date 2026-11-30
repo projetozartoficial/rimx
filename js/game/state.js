@@ -8,12 +8,12 @@ const HIST_KEY = "rimx_hist_v1";
 function freshState(){
   return {screen:"intro", mode:null, fmt:"bda", trioName:"", roster:[], cands:[], skips:2, trios:[], stages:[],
     selva:false, stageIdx:0, series:null, stats:{}, hist:null, result:null, legalPage:null, legalReturn:null,
-    draft:null, groups:null, lineupSel:null, circ:null, fms:null, car:null};
+    draft:null, groups:null, lineupSel:null, circ:null, fms:null, car:null, naoLider:false};
 }
 let state = freshState();
 
 // Telas que não fazem parte de uma partida em andamento (não sobrescrevem o save).
-const NON_GAME_SCREENS = ["intro","regras","historico","elenco","legal","formato","carEntrada","carHub","carTreino","carFim"];   // a carreira tem save próprio
+const NON_GAME_SCREENS = ["intro","regras","historico","elenco","legal","formato","carEntrada","carHub","carTreino","carFim","carConvites"];   // a carreira tem save próprio
 function save(){
   try{
     if(NON_GAME_SCREENS.includes(state.screen)) return;

@@ -421,7 +421,8 @@ function regrasHTML(){
     <ul>
       <li><b>Seu MC:</b> você cria nome, estado e estilo (Gastação, Ideológico, Técnico ou Showman). Começa com OVR 65, com as 2 habilidades do estilo mais altas.</li>
       <li><b>Temporada:</b> 10 temporadas, de 2027 a 2036, com 18 eventos cada, nesta ordem: Interestadual, batalha de rua, Aldeia Semanal, Aldeia Cup, batalha de rua, BDA de Aniversário, batalha de rua, FMS, batalha de rua, Circuito Duelo de MCs, batalha de rua, Aniversário Coliseu, batalha de rua, Jardim das Rimas, batalha de rua, Copa Norte e mais duas batalhas de rua.</li>
-      <li><b>Fama e convites:</b> resultados dão fama. Aldeia Cup pede fama 15, Interestadual 35, Jardim das Rimas 40, Aniversário Coliseu 45, Copa Norte 50 (você é o capitão), BDA de Aniversário 55 e FMS 75. Sem a fama, o evento passa sem você.</li>
+      <li><b>Fama e convites:</b> resultados dão fama. Aldeia Cup pede fama 15, Interestadual 35, Jardim das Rimas 40, Aniversário Coliseu 45, Copa Norte 50, BDA de Aniversário 55 e FMS 75. Sem a fama, o evento passa sem você.</li>
+      <li><b>Eventos em equipe:</b> no BDA de Aniversário, no Aniversário Coliseu, no Jardim das Rimas e na Copa Norte, com pouca fama você recebe 3 convites de equipes (um forte, um médio e um mais fraco) e escolhe uma, ou recusa. Com 20 de fama acima do mínimo do evento, você vira líder e monta a sua equipe; na Copa Norte, vira capitão.</li>
       <li><b>Evolução:</b> depois de cada evento, 1 treino: +2 numa habilidade até 79, +1 de 80 a 89 e, a partir de 90, +1 só depois de evento grande. Rounds vencidos e títulos dão experiência; a cada 60 você ganha 1 ponto pra colocar onde quiser. Nas 4 primeiras viradas de ano o MC ainda cresce +1 em tudo.</li>
       <li><b>Rivais:</b> nas semanais, batalhas de rua e seletivas regionais você enfrenta novatos fictícios do seu nível. Nos eventos grandes, os MCs do elenco.</li>
     </ul>

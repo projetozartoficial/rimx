@@ -47,7 +47,8 @@ function carHubHTML(){
   const fimTemporada = !ev;
   const cal = car.cal.map((e,i)=>{
     const h = car.historico.find(x=>x.ano===car.ano && (x.idx===undefined ? x.evento===carEvNome(e) : x.idx===i));
-    const status = i<car.evtIdx ? (h?h.place:"—") : i===car.evtIdx ? "Próximo" : carLiberado(car,e) ? "Liberado" : `Fama ${e.fama}`;
+    const papel = carEmEquipe(e) && carLiberado(car,e) ? (carLider(car,e) ? " · líder" : " · convite") : "";
+    const status = i<car.evtIdx ? (h?h.place:"—") : (i===car.evtIdx ? "Próximo" : carLiberado(car,e) ? "Liberado" : `Fama ${e.fama}`) + (i>=car.evtIdx ? papel : "");
     const cls = i===car.evtIdx ? "agora" : i<car.evtIdx ? "feito" : carLiberado(car,e) ? "" : "travado";
     return `<li class="car-ev ${cls}"><span class="ce-n">${esc(carEvNome(e))}</span><span class="ce-s">${esc(status)}</span></li>`;
   }).join("");
@@ -65,7 +66,7 @@ function carHubHTML(){
   <section class="panel">
     <h2>Calendário ${car.ano}</h2>
     <ol class="car-cal">${cal}</ol>
-    <p class="field-hint">Eventos com "Fama" só mandam convite quando você chega nesse nível. Sem convite, o evento passa sem você.</p>
+    <p class="field-hint">Eventos com "Fama" só mandam convite quando você chega nesse nível. Sem convite, o evento passa sem você. Nos eventos em equipe, com pouca fama você entra por convite de outra equipe; com ${CAR_LIDER_EXTRA} de fama acima do mínimo, você vira líder e monta a sua.</p>
     ${fimTemporada
       ? `<div class="btn-row"><button type="button" class="btn" data-act="carTemporada">${car.temporada>=CAR_TEMPORADAS?"Encerrar a carreira":`Começar a temporada ${car.ano+1}`}</button></div>`
       : `<div class="btn-row"><button type="button" class="btn" data-act="carJogar">Jogar: ${esc(carEvNome(ev))}</button></div>
@@ -112,4 +113,26 @@ function carFimHTML(){
   <section class="panel"><h2>Títulos</h2>${car.titulos.length?`<ul class="car-tit">${car.titulos.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:`<p class="lead">Nenhum título dessa vez.</p>`}</section>
   <section class="panel"><h2>Ano a ano</h2><ul class="car-anos">${porAno}</ul></section>
   <div class="btn-row c"><button type="button" class="btn" data-act="carNova">Nova carreira</button><button type="button" class="btn secondary" data-act="home">Início</button></div>`;
+}
+
+/* ---------- Convites para eventos em equipe ---------- */
+function carConvitesHTML(){
+  const car = state.car, ev = carEvento(car), f = FORMATS[ev.fmt], me = car.mc.name;
+  const copa = ev.fmt==="copa";
+  return `
+  <section class="panel">
+    <p class="eyebrow">${esc(carEvNome(ev))} · ${car.ano}</p>
+    <h1 class="h1">Convites</h1>
+    <p class="lead">Você tem fama ${car.fama}: dá pra entrar, mas ainda não pra ${copa?"ser capitão":"montar o seu "+f.un} (precisa de ${carFamaLider(ev)}). ${copa?"Esses capitães querem você no time. O capitão faz o draft e escolhe quem batalha.":`Esses ${f.un}s querem você:`}</p>
+    <div class="cands">${(car.convites||[]).map((c,i)=>{
+      const time = copa ? [c.cap, me] : [...c.mcs, me];
+      const forca = hiddenStats() ? "??" : Math.round(time.reduce((t,n)=>t+MC[n].ov,0)/time.length);
+      return `<button type="button" class="cand convite" data-convite="${i}" aria-label="Aceitar convite: ${esc(c.nome)}, ${copa?"capitão "+esc(c.cap):"com "+c.mcs.map(esc).join(" e ")}">
+        <span class="nm">${esc(c.nome)}</span>
+        <span class="ov">${forca}<small>${copa?"CAPITÃO":"FORÇA"}</small></span>
+        <span class="chips">${(copa?[c.cap]:c.mcs).map(n=>`<span class="chip">${esc(n)}${hiddenStats()?"":" "+MC[n].ov}</span>`).join("")}<span class="chip gold">+ você</span>${!copa&&!hiddenStats()&&chem(time)>0?`<span class="chip green">química +${chem(time).toFixed(1)}</span>`:""}</span>
+        <span class="hidden-note">Aceitar convite</span>
+      </button>`;}).join("")}</div>
+    <div class="btn-row"><button type="button" class="btn secondary" data-act="carRecusar">Recusar todos (o evento passa sem você)</button></div>
+  </section>`;
 }

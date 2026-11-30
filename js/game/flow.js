@@ -178,14 +178,28 @@ function pickCaptain(n){
   state.screen = "copaDraft";
   aiDraftUntilYou();
 }
+// Copa Norte como convidado: o capitão (IA) chama você e faz o draft do time.
+function copaComoConvidado(cap){
+  const f = fmt(), eu = state.roster[0];
+  const caps = poolAtual().filter(m=>m.name!==cap && m.name!==eu).map(m=>({n:m.name, s:m.ov+gauss(2)})).sort((a,b)=>b.s-a.s).slice(0,f.teams-1).map(x=>x.n);
+  state.trios = shuffle([{name:f.prefixo+cap, mcs:[cap, eu], cap, you:true, lider:false}, ...caps.map(c=>({name:f.prefixo+c, mcs:[c], cap:c, you:false}))]);
+  state.trioName = f.prefixo+cap;
+  const ids = [...Array(f.teams).keys()], order = [];
+  for(let r=0;r<f.size-1;r++) order.push(...(r%2===0 ? ids : ids.slice().reverse()));
+  state.draft = {order, pos:0, log:[], auto:true};
+  state.naoLider = true;
+  aiDraftUntilYou();
+}
 function draftAvailable(){
   const taken = new Set(state.trios.flatMap(t=>t.mcs));
   return poolAtual().filter(m=>!taken.has(m.name));
 }
 function aiDraftUntilYou(){
   const d = state.draft;
-  while(d.pos<d.order.length && !state.trios[d.order[d.pos]].you){
+  // d.auto: você foi convidado (não é capitão), então o capitão do seu time escolhe por você.
+  while(d.pos<d.order.length && (!state.trios[d.order[d.pos]].you || d.auto)){
     const t = state.trios[d.order[d.pos]];
+    if(t.mcs.length>=fmt().size){ d.pos++; continue; }
     const best = draftAvailable().map(m=>({n:m.name, s:m.ov + gauss(2) + t.mcs.reduce((x,o)=>x+pairVal(o,m.name),0)}))
       .sort((a,b)=>b.s-a.s)[0];
     t.mcs.push(best.n);
@@ -273,6 +287,7 @@ function playStage(){
   const sr = yourSeries();
   if(!sr){ finishStage(); return; }          // Copa Norte: seu time folga nessa rodada
   state.series = sr;
+  if(fmt().joga && state.naoLider){ prepSeries(sr); state.screen = "batalha"; render(); return; }   // o capitão escala
   if(fmt().joga){
     state.lineupSel = bestLineup(state.trios[youIdx()]);
     state.screen = "lineup"; render(); return;
