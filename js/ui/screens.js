@@ -342,6 +342,7 @@ function fimCircuitoHTML(){
 }
 function fimHTML(){
   if(state.result && state.result.circuito) return fimCircuitoHTML();
+  if(state.result && state.result.liga) return fimLigaHTML();
   const r = state.result, f = fmt(), solo = f.size===1;
   const won = r.place==="Campeão";
   const titulo = won ? (solo?"Campeão":"Campeões") : r.place==="Vice" ? (solo?"Vice-campeão":"Vice-campeões") : (solo?"Eliminado":"Eliminados");
@@ -404,6 +405,12 @@ function regrasHTML(){
       <li><b>Circuito:</b> você leva um MC por todas as etapas. Seletiva regional (16 MCs, mata-mata): só o campeão vai pro estadual. Estadual (16 campeões regionais): o campeão tem vaga direta no Nacional; vice e semifinalistas vão pra repescagem. Repescagem (10 MCs, 5 vagas): vença o seu confronto e vá pro Nacional. Nacional em Belo Horizonte: 32 MCs, mata-mata da primeira fase à final.</li>
       <li><b>Nacional:</b> direto no Nacional, 32 MCs em mata-mata.</li>
       <li><b>Rounds:</b> 45–90–45. Um MC ataca por 45 segundos; o outro tem 90 (45 pra responder e 45 pra atacar); o primeiro volta por mais 45 pra responder. Quem fechar 2 rounds vence. Se empatar 1 a 1, o desempate é no bate-volta (versos alternados), que pesa mais gastação, punchline e entrega.</li>
+    </ul>
+    <h2>FMS</h2>
+    <ul>
+      <li><b>Liga:</b> 10 MCs em pontos corridos, como um campeonato de futebol: 9 jornadas, cada MC enfrenta todos os outros uma vez. Quem somar mais pontos é campeão.</li>
+      <li><b>Pontos:</b> 3 pela vitória direta, 2 pela vitória na réplica, 1 pela derrota na réplica e 0 pela derrota direta.</li>
+      <li><b>Batalha:</b> 4 rounds com nota dos jurados: Easy e Hard Mode (palavras no telão), Temática, um round que varia por jornada (Kickback, Personagens ou Round Deluxe) e Minutos Livres. Se a diferença no total for de até 4 pontos, tem réplica.</li>
     </ul>
     <h2>Química</h2>
     <p>MCs que já foram trio campeão juntos rendem mais juntos. Quanto mais títulos juntos, maior o bônus.</p>

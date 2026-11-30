@@ -369,6 +369,11 @@ button:focus:not(:focus-visible){outline:none;}
   .tj-e{font-weight:700;}
   .tj-p{font-family:var(--font-mono);font-size:13px;}
   .tj-c{font-size:12.5px;color:var(--text-soft);flex-basis:100%;}
+  .fms-pts{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--font-display);font-weight:700;font-size:22px;}
+  .fms-x{font-family:var(--font-mono);font-size:11px;font-weight:400;color:var(--text-soft);text-transform:uppercase;letter-spacing:.08em;}
+  .fms-tab td,.fms-tab th{padding:6px 6px;}
+  tr.zona th{color:var(--coral);}
+  .fms-tab small{font-size:10px;color:var(--text-soft);margin-left:2px;}
 </style>
 </head>
 <body>
@@ -621,7 +626,7 @@ const HIST_KEY = "rimx_hist_v1";
 function freshState(){
   return {screen:"intro", mode:null, fmt:"bda", trioName:"", roster:[], cands:[], skips:2, trios:[], stages:[],
     selva:false, stageIdx:0, series:null, stats:{}, hist:null, result:null, legalPage:null, legalReturn:null,
-    draft:null, groups:null, lineupSel:null, circ:null};
+    draft:null, groups:null, lineupSel:null, circ:null, fms:null};
 }
 let state = freshState();
 
@@ -693,6 +698,8 @@ Object.assign(FORMATS, {
           stages:["Primeira Fase","Oitavas de Final","Quartas de Final","Semifinal","Final"],
           un:"MC", Un:"MC", seu:"", do:"do MC", fechado:"MC escolhido", prefixo:""},
 });
+FORMATS.fms = {liga:"fms", pontos:true, nome:"FMS · Liga", curto:"FMS", size:1, teams:10, plan:["Solo"], x1Unico:false,
+  stages:["Liga"], un:"MC", Un:"MC", seu:"", do:"do MC", fechado:"MC escolhido", prefixo:""};
 /* Etapas do circuito do Duelo de MCs (o vencedor de cada uma avança). */
 const ETAPAS = {
   regional:  {nome:"Seletiva Regional", teams:16, stages:["Primeira Fase","Quartas de Final","Semifinal","Final"]},
@@ -726,6 +733,8 @@ const LIGAS = {
   duelo:{nome:"Duelo de MCs", formatos:[
     ["duelo","Circuito","Leve seu MC da seletiva regional ao estadual, à repescagem se precisar, e ao Nacional em BH"],
     ["nacional","Nacional","Direto no Nacional: 32 MCs em mata-mata, da primeira fase à final"]]},
+  fms:{nome:"FMS", formatos:[
+    ["fms","Liga","10 MCs em pontos corridos: 9 jornadas, 4 rounds com nota dos jurados e réplica no empate"]]},
 };
 const fmtOf = st => FORMATS[(st && st.fmt) || "bda"] || FORMATS.bda;
 const fmt = () => fmtOf(state);
@@ -915,6 +924,7 @@ function startTournament(){
   const you = {name:state.trioName, mcs:state.roster.slice(), you:true};
   const ia = f.circuito ? [] : f.ia==="semanal" ? semanalField(new Set(state.roster)) : buildAITeams(f.teams-1, f.size, new Set(state.roster));
   if(f.circuito){ startCircuito(); return; }
+  if(f.pontos){ startLiga(); return; }
   state.trios = shuffle([you, ...ia]);
   if(f.fase==="grupos"){ startCopa(); return; }          // Jardim das Rimas: grupos + mata-mata
   if(f.fase==="preliminar"){                             // Aniversário Coliseu: só parte dos trios joga a preliminar
@@ -1212,6 +1222,138 @@ function shareText(){
   if(r.circuito) return `Levei ${state.roster[0]} pelo circuito do Duelo de MCs no RIMX, da Zart Jogos: ${r.hist.map(h=>`${h.nome}: ${h.place}`).join(" → ")}.`;
   const quem = f.size===1 ? `Joguei com ${state.roster[0]}` : `Montei ${f.un==="dupla"?"a dupla":"o "+f.un} ${state.trioName} (${state.roster.join(", ")})`;
   return `${quem} e terminei como ${r.place} no RIMX (${f.nome}), da Zart Jogos. Campeão: ${r.champ}. MVP: ${r.mvp}.`;
+}
+
+/* ==========================================================
+   fms.js — FMS: liga de pontos corridos com 10 MCs (9 jornadas, todos contra todos)
+   Pontos: 3 vitória direta · 2 vitória na réplica · 1 derrota na réplica · 0 derrota direta.
+   Cada batalha tem 4 rounds pontuados pelos jurados; se o total ficar muito perto, vai pra réplica.
+   ========================================================== */
+
+const FMS_ROUNDS = {
+  "Easy/Hard Mode": {nome:"Easy e Hard Mode", d:"Palavras aleatórias no telão: primeiro a cada 10 segundos (Easy), depois a cada 5 (Hard).",
+    w:{const:.10, flow:.20, metr:.25, ideo:.07, gast:.08, pres:.05, entr:.10, punch:.15}},
+  "Temática":       {nome:"Temática", d:"Improviso sobre um tema sorteado na hora.",
+    w:{const:.22, flow:.10, metr:.10, ideo:.20, gast:.08, pres:.05, entr:.10, punch:.15}},
+  "Kickback":       {nome:"Kickback", d:"Duelo de perguntas e respostas: 5 perguntas para cada MC.",
+    w:{const:.10, flow:.08, metr:.07, ideo:.05, gast:.25, pres:.10, entr:.15, punch:.20}},
+  "Personagens":    {nome:"Personagens", d:"Cada MC encarna um personagem oposto ao do adversário.",
+    w:{const:.12, flow:.08, metr:.05, ideo:.05, gast:.22, pres:.20, entr:.18, punch:.10}},
+  "Deluxe":         {nome:"Round Deluxe", d:"Versos a cappella, sem batida, seguidos de um bate-volta com beat.",
+    w:{const:.12, flow:.18, metr:.15, ideo:.05, gast:.10, pres:.10, entr:.15, punch:.15}},
+  "Minutos Livres": {nome:"Minutos Livres", d:"60 segundos livres para cada MC atacar e responder.",
+    w:{const:.15, flow:.10, metr:.05, ideo:.05, gast:.18, pres:.12, entr:.15, punch:.20}},
+  "Réplica":        {nome:"Réplica", d:"Empate técnico: round extra rápido (4x4) pra definir o vencedor.",
+    w:{const:.10, flow:.12, metr:.10, ideo:.05, gast:.20, pres:.08, entr:.15, punch:.20}},
+};
+const FMS_TERCEIRO = ["Kickback","Personagens","Deluxe"];
+const FMS_EMPATE = 4;     // diferença de até 4 pontos no total dos jurados = réplica
+
+// Tabela de jogos: método do círculo (10 MCs → 9 jornadas de 5 batalhas).
+function fmsCalendario(n){
+  const ids = [...Array(n).keys()], jornadas = [];
+  for(let r=0;r<n-1;r++){
+    const j = [];
+    for(let k=0;k<n/2;k++){ const a = ids[k], b = ids[n-1-k]; j.push(r%2 ? [b,a] : [a,b]); }
+    jornadas.push(j);
+    ids.splice(1, 0, ids.pop());
+  }
+  return jornadas;
+}
+
+function startLiga(){
+  const eu = state.roster[0];
+  const rivais = MCS.filter(m=>m.name!==eu).map(m=>({n:m.name, s:m.ov+gauss(3)})).sort((a,b)=>b.s-a.s).slice(0,9).map(x=>x.n);
+  state.trios = shuffle([{name:eu, mcs:[eu], you:true}, ...rivais.map(n=>({name:n, mcs:[n], you:false}))]);
+  const cal = fmsCalendario(state.trios.length);
+  state.fms = {
+    jornadas: cal.map(j=>({plano:["Easy/Hard Mode","Temática",pick(FMS_TERCEIRO),"Minutos Livres"], jogos:j.map(([a,b])=>fmsNovaBatalha(a,b))})),
+    j: 0, atual: null,
+  };
+  state.screen = "fmsTabela"; render();
+}
+function fmsNovaBatalha(a,b){ return {a,b,rounds:[],replica:null,ta:0,tb:0,done:false,winner:null,tipo:null}; }
+
+// Nota dos jurados num round: 4 construções de 0 a 4 + extras por técnica, flow e presença.
+function fmsNota(n, tipo){
+  const w = FMS_ROUNDS[tipo].w, m = MC[n];
+  let p = 0; ATTRS.forEach(a=>p += m.at[a.k]*w[a.k]);
+  p += gauss(5) + especiais(n).reduce((t,e)=>t+(e.bonusX1||0),0);
+  return {perf:p, pts: clamp(Math.round((p-55)*0.8 + gauss(1.2)), 0, 40)};
+}
+function fmsRound(bt, tipo){
+  const A = state.trios[bt.a].name, B = state.trios[bt.b].name;
+  const na = fmsNota(A,tipo), nb = fmsNota(B,tipo);
+  let w = na.pts>nb.pts ? "a" : nb.pts>na.pts ? "b" : (na.perf>=nb.perf ? "a" : "b");
+  const best = w==="a" ? A : B;
+  const wt = FMS_ROUNDS[tipo].w;
+  const pesos = ATTRS.map(a=>Math.pow(Math.max(1, MC[best].at[a.k]-68), 2)*wt[a.k]);
+  let rr = Math.random()*pesos.reduce((x,y)=>x+y,0), attr = ATTRS[0].k;
+  for(let i=0;i<ATTRS.length;i++){ rr -= pesos[i]; if(rr<=0){ attr = ATTRS[i].k; break; } }
+  const line = pick(LINES[attr]).replace("{mc}", best);
+  [[A,na,w==="a"],[B,nb,w==="b"]].forEach(([n,nt,won])=>{
+    const st = state.stats[n] || (state.stats[n] = {r:0,sum:0,dest:0,rw:0});
+    st.r++; st.sum += nota(nt.perf); if(won){ st.rw++; st.dest++; }
+  });
+  return {tipo, pa:na.pts, pb:nb.pts, w, line};
+}
+function fmsPasso(bt, plano){
+  if(bt.done) return;
+  if(bt.rounds.length < plano.length){
+    const r = fmsRound(bt, plano[bt.rounds.length]);
+    bt.rounds.push(r); bt.ta += r.pa; bt.tb += r.pb;
+    if(bt.rounds.length===plano.length && Math.abs(bt.ta-bt.tb)>FMS_EMPATE){
+      bt.done = true; bt.tipo = "direta"; bt.winner = bt.ta>bt.tb ? bt.a : bt.b;
+    }
+    return;
+  }
+  // Réplica
+  const r = fmsRound(bt, "Réplica");
+  bt.replica = r; bt.done = true; bt.tipo = "replica"; bt.winner = r.w==="a" ? bt.a : bt.b;
+}
+function fmsSimular(bt, plano){ while(!bt.done) fmsPasso(bt, plano); return bt; }
+const fmsPrecisaReplica = (bt, plano) => !bt.done && bt.rounds.length===plano.length;
+
+// Pontos de uma batalha para um MC.
+function fmsPontos(bt, i){
+  if(!bt.done) return 0;
+  const venceu = bt.winner===i;
+  return bt.tipo==="direta" ? (venceu?3:0) : (venceu?2:1);
+}
+function fmsTabelaDados(){
+  const rows = state.trios.map((t,i)=>({i, p:0, j:0, vd:0, vr:0, dr:0, dd:0, pj:0, pc:0}));
+  state.fms.jornadas.forEach(jr=>jr.jogos.forEach(bt=>{
+    if(!bt.done) return;
+    [[bt.a,bt.ta,bt.tb],[bt.b,bt.tb,bt.ta]].forEach(([i,pro,contra])=>{
+      const r = rows[i], venceu = bt.winner===i;
+      r.j++; r.p += fmsPontos(bt,i); r.pj += pro; r.pc += contra;
+      if(bt.tipo==="direta"){ if(venceu) r.vd++; else r.dd++; } else { if(venceu) r.vr++; else r.dr++; }
+    });
+  }));
+  return rows.sort((x,y)=>y.p-x.p || y.vd-x.vd || (y.pj-y.pc)-(x.pj-x.pc) || y.pj-x.pj);
+}
+
+/* ---------- Fluxo da jornada ---------- */
+const fmsJornada = () => state.fms.jornadas[state.fms.j];
+const fmsMinha = () => fmsJornada().jogos.find(bt=>state.trios[bt.a].you || state.trios[bt.b].you);
+function fmsJogar(){ state.fms.atual = fmsJornada().jogos.indexOf(fmsMinha()); state.screen = "fmsBatalha"; render(); }
+function fmsRodar(){ const bt = fmsMinha(); fmsPasso(bt, fmsJornada().plano); render(); }
+function fmsSimularResto(){ fmsSimular(fmsMinha(), fmsJornada().plano); render(); }
+function fmsFecharJornada(){
+  const jr = fmsJornada();
+  jr.jogos.forEach(bt=>fmsSimular(bt, jr.plano));
+  state.fms.atual = null;
+  if(state.fms.j < state.fms.jornadas.length-1){ state.fms.j++; state.screen = "fmsTabela"; render(); return; }
+  fmsFim();
+}
+function fmsFim(){
+  const tab = fmsTabelaDados(), y = youIdx();
+  const pos = tab.findIndex(r=>r.i===y)+1;
+  const campeao = state.trios[tab[0].i].name;
+  const place = pos===1 ? "Campeão" : `${pos}º lugar`;
+  state.result = {liga:true, place, pos, champ:campeao, champMcs:[campeao], mvp:campeao};
+  pushHist({d:new Date().toISOString(), mode:state.mode, fmt:state.fmt, trio:state.roster[0], mcs:state.roster, place, champ:campeao, mvp:campeao, selva:state.selva});
+  state.screen = "fim"; render();
 }
 
 /* ==========================================================
@@ -1558,6 +1700,7 @@ function fimCircuitoHTML(){
 }
 function fimHTML(){
   if(state.result && state.result.circuito) return fimCircuitoHTML();
+  if(state.result && state.result.liga) return fimLigaHTML();
   const r = state.result, f = fmt(), solo = f.size===1;
   const won = r.place==="Campeão";
   const titulo = won ? (solo?"Campeão":"Campeões") : r.place==="Vice" ? (solo?"Vice-campeão":"Vice-campeões") : (solo?"Eliminado":"Eliminados");
@@ -1621,6 +1764,12 @@ function regrasHTML(){
       <li><b>Nacional:</b> direto no Nacional, 32 MCs em mata-mata.</li>
       <li><b>Rounds:</b> 45–90–45. Um MC ataca por 45 segundos; o outro tem 90 (45 pra responder e 45 pra atacar); o primeiro volta por mais 45 pra responder. Quem fechar 2 rounds vence. Se empatar 1 a 1, o desempate é no bate-volta (versos alternados), que pesa mais gastação, punchline e entrega.</li>
     </ul>
+    <h2>FMS</h2>
+    <ul>
+      <li><b>Liga:</b> 10 MCs em pontos corridos, como um campeonato de futebol: 9 jornadas, cada MC enfrenta todos os outros uma vez. Quem somar mais pontos é campeão.</li>
+      <li><b>Pontos:</b> 3 pela vitória direta, 2 pela vitória na réplica, 1 pela derrota na réplica e 0 pela derrota direta.</li>
+      <li><b>Batalha:</b> 4 rounds com nota dos jurados: Easy e Hard Mode (palavras no telão), Temática, um round que varia por jornada (Kickback, Personagens ou Round Deluxe) e Minutos Livres. Se a diferença no total for de até 4 pontos, tem réplica.</li>
+    </ul>
     <h2>Química</h2>
     <p>MCs que já foram trio campeão juntos rendem mais juntos. Quanto mais títulos juntos, maior o bônus.</p>
     <h2>BDA de Aniversário</h2>
@@ -1662,6 +1811,93 @@ function historicoHTML(){
     :`<p class="lead">Nenhuma campanha ainda. Termine um torneio e ele aparece aqui.</p>`}
     <div class="btn-row"><button type="button" class="btn secondary" data-act="home">Voltar</button></div>
   </section>`;
+}
+
+/* ==========================================================
+   fms-screens.js — Telas da FMS: classificação, batalha e fim
+   ========================================================== */
+
+function fmsTabelaHTML(){
+  const tab = fmsTabelaDados();
+  const n = state.trios.length;
+  return `<div class="tbl-wrap" tabindex="0" role="region" aria-label="Classificação da FMS"><table class="fms-tab"><caption class="sr-only">Classificação da FMS</caption>
+    <thead><tr><th scope="col">#</th><th scope="col">MC</th><th scope="col" class="n"><abbr title="Pontos">Pts</abbr></th><th scope="col" class="n"><abbr title="Batalhas">J</abbr></th><th scope="col" class="n"><abbr title="Vitórias (na réplica entre parênteses)">V</abbr></th><th scope="col" class="n"><abbr title="Derrotas (na réplica entre parênteses)">D</abbr></th><th scope="col" class="n"><abbr title="Saldo de pontos dos jurados">Saldo</abbr></th></tr></thead>
+    <tbody>${tab.map((r,pos)=>{ const t = state.trios[r.i]; const s = r.pj-r.pc;
+      return `<tr class="${t.you?"you-row":""}${pos===0&&r.j>0?" lider":""}"><td>${pos+1}</td><th scope="row">${esc(t.name)}${t.you?" (você)":""}</th><td class="n"><b>${r.p}</b></td><td class="n">${r.j}</td><td class="n">${r.vd+r.vr}${r.vr?`<small>(${r.vr})</small>`:""}</td><td class="n">${r.dd+r.dr}${r.dr?`<small>(${r.dr})</small>`:""}</td><td class="n">${s>0?"+":""}${s}</td></tr>`; }).join("")}
+    </tbody></table></div>
+    <p class="field-hint">3 pontos: vitória direta · 2: vitória na réplica · 1: derrota na réplica · 0: derrota direta. Entre parênteses: quantas foram na réplica. Desempate: vitórias diretas, saldo e pontos dos jurados.</p>`;
+}
+function fmsJogoRow(bt){
+  const A = state.trios[bt.a], B = state.trios[bt.b];
+  const cls = i => !bt.done ? "" : (bt.winner===i ? "w" : "l");
+  const res = bt.done ? `${bt.ta}–${bt.tb}${bt.tipo==="replica"?" (R)":""}` : "vs";
+  const label = bt.done ? `${A.name} ${bt.ta} a ${bt.tb} ${B.name}${bt.tipo==="replica"?", decidido na réplica":""}` : `${A.name} contra ${B.name}`;
+  return `<li class="mt ${A.you||B.you?"you":""}" aria-label="${esc(label)}">
+    <div class="t ${cls(bt.a)}"><div class="tn">${esc(A.name)}${A.you?' <span class="you-tag">você</span>':""}</div></div>
+    <div class="sc" aria-hidden="true">${res}</div>
+    <div class="t ${cls(bt.b)}"><div class="tn">${esc(B.name)}${B.you?' <span class="you-tag">você</span>':""}</div></div></li>`;
+}
+function fmsTabelaScreenHTML(){
+  const f = state.fms, jr = fmsJornada();
+  const ant = f.j>0 ? f.jornadas[f.j-1] : null;
+  return `
+  <section class="panel">
+    <p class="eyebrow">FMS · Jornada ${f.j+1} de ${f.jornadas.length}</p>
+    <h1 class="h1">Classificação</h1>
+    ${fmsTabelaHTML()}
+  </section>
+  <section class="panel">
+    <h2>Jornada ${f.j+1}</h2>
+    <p class="lead">Rounds: ${jr.plano.map(t=>FMS_ROUNDS[t].nome).join(" · ")}. Se empatar, réplica.</p>
+    <ul class="mt-list">${jr.jogos.map(fmsJogoRow).join("")}</ul>
+    <div class="btn-row"><button type="button" class="btn" data-act="fmsJogar">Jogar jornada ${f.j+1}</button></div>
+  </section>
+  ${ant?`<section class="panel"><h2>Jornada ${f.j} · resultados</h2><ul class="mt-list">${ant.jogos.map(fmsJogoRow).join("")}</ul></section>`:""}`;
+}
+function fmsBatalhaHTML(){
+  const jr = fmsJornada(), bt = fmsMinha(), A = state.trios[bt.a], B = state.trios[bt.b];
+  const rodou = bt.rounds.slice();
+  if(bt.replica) rodou.push(bt.replica);
+  const cards = rodou.map((r,i)=>`<li class="rd ${r.w}${i===rodou.length-1?" new":""}">
+      <div class="h"><span class="rd-t">${esc(FMS_ROUNDS[r.tipo].nome)}</span><span class="rd-w side-${r.w}">${esc(r.w==="a"?A.name:B.name)}</span></div>
+      <div class="fms-pts" aria-label="Jurados: ${esc(A.name)} ${r.pa}, ${esc(B.name)} ${r.pb}"><span class="side-a">${r.pa}</span><span class="fms-x">jurados</span><span class="side-b">${r.pb}</span></div>
+      <p>${esc(r.line)}</p></li>`).reverse().join("");
+  let acao;
+  if(bt.done){
+    const venc = state.trios[bt.winner];
+    const pts = fmsPontos(bt, youIdx());
+    acao = `<section class="panel center"><h2>${esc(venc.name)} vence ${bt.tipo==="replica"?"na réplica":"direto"}</h2>
+      <p class="lead">Você soma ${pts} ${pts===1?"ponto":"pontos"} nesta jornada.</p>
+      <div class="btn-row c"><button type="button" class="btn" data-act="fmsFechar">Ver a classificação</button></div></section>`;
+  } else {
+    const prox = fmsPrecisaReplica(bt, jr.plano) ? "Réplica" : jr.plano[bt.rounds.length];
+    acao = `<section class="panel"><p class="eyebrow">Próximo: ${esc(FMS_ROUNDS[prox].nome)}</p>
+      <p class="lead">${esc(FMS_ROUNDS[prox].d)}${prox==="Réplica"?` O total ficou ${bt.ta} a ${bt.tb}: diferença de até ${FMS_EMPATE} pontos vai pra réplica.`:""}</p>
+      <div class="btn-row"><button type="button" class="btn" data-act="fmsRound">Rodar round</button><button type="button" class="btn secondary" data-act="fmsSimall">Simular o resto</button></div></section>`;
+  }
+  return `
+  <h1 class="sr-only">FMS, jornada ${state.fms.j+1}: ${esc(A.name)} contra ${esc(B.name)}</h1>
+  <div class="board" role="group" aria-label="Pontos dos jurados: ${esc(A.name)} ${bt.ta}, ${esc(B.name)} ${bt.tb}">
+    <div class="side"><div class="tn side-a">${esc(A.name)}</div></div>
+    <div class="score" aria-hidden="true">${bt.ta}<span>–</span>${bt.tb}</div>
+    <div class="side"><div class="tn side-b">${esc(B.name)}</div></div>
+    <div class="meta">FMS · Jornada ${state.fms.j+1} · pontos dos jurados</div>
+  </div>
+  ${acao}
+  ${cards?`<section aria-label="Rounds"><ol class="rounds" reversed>${cards}</ol></section>`:""}`;
+}
+function fimLigaHTML(){
+  const r = state.result, won = r.place==="Campeão";
+  return `
+  <section class="panel center">
+    <p class="eyebrow">FMS · ${esc(state.roster[0])}</p>
+    <h1 class="big ${won?"win":""}">${won?"Campeão da FMS":esc(r.place)}</h1>
+    <p class="lead">${won?"Primeiro lugar depois de 9 jornadas.":`Campeão: ${esc(r.champ)}.`}</p>
+  </section>
+  <section class="panel"><h2>Classificação final</h2>${fmsTabelaHTML()}</section>
+  <section class="panel"><h2>Seu MC</h2>${statsTable(state.roster, null, "Seu desempenho na FMS")}
+    ${isSelva(state)?`<div class="cands">${state.roster.map(n=>`<div class="cand static"><span class="nm">${esc(n)}</span><span class="ov">${MC[n].ov}<small>OVR</small></span>${barsHTML(MC[n])}</div>`).join("")}</div>`:""}</section>
+  ${endButtons()}`;
 }
 
 /* ==========================================================
@@ -1896,10 +2132,10 @@ function legalAttachHandlers(){
    ========================================================== */
 
 const SCREENS = {
-  intro:introHTML, etapa:etapaHTML, formato:formatoHTML, capitao:capitaoHTML, copaDraft:copaDraftHTML, lineup:lineupHTML, nome:nomeHTML, draft:draftHTML, chave:chaveHTML, batalha:batalhaHTML, fim:fimHTML,
+  intro:introHTML, etapa:etapaHTML, fmsTabela:fmsTabelaScreenHTML, fmsBatalha:fmsBatalhaHTML, formato:formatoHTML, capitao:capitaoHTML, copaDraft:copaDraftHTML, lineup:lineupHTML, nome:nomeHTML, draft:draftHTML, chave:chaveHTML, batalha:batalhaHTML, fim:fimHTML,
   regras:regrasHTML, elenco:elencoHTML, historico:historicoHTML, legal:legalHTML,
 };
-const PHASE_TAGS = {intro:"Início", etapa:"Circuito", formato:"Formato", capitao:"Capitão", copaDraft:"Draft", lineup:"Escalação", nome:"Escalação", draft:"Escalação", chave:"Chave", batalha:"Batalha", fim:"Resultado",
+const PHASE_TAGS = {intro:"Início", fmsTabela:"FMS", fmsBatalha:"FMS", etapa:"Circuito", formato:"Formato", capitao:"Capitão", copaDraft:"Draft", lineup:"Escalação", nome:"Escalação", draft:"Escalação", chave:"Chave", batalha:"Batalha", fim:"Resultado",
   regras:"Regras", elenco:"Elenco", historico:"Histórico", legal:"Informações"};
 
 function topbarHTML(){
@@ -1967,6 +2203,10 @@ function onAppClick(e){
   if(a==="again"){ const f = state.fmt||"bda"; selvaPref = isSelva(state); startMode(FORMATS[f].liga); startFormat(f); return; }
   if(a==="lineup-ok"){ confirmLineup(); return; }
   if(a==="proxEtapa"){ proxEtapa(); return; }
+  if(a==="fmsJogar"){ fmsJogar(); return; }
+  if(a==="fmsRound"){ fmsRodar(); focusSel('[data-act="fmsRound"],[data-act="fmsFechar"]'); return; }
+  if(a==="fmsSimall"){ fmsSimularResto(); focusSel('[data-act="fmsFechar"]'); return; }
+  if(a==="fmsFechar"){ fmsFecharJornada(); return; }
   if(a==="selva"){ selvaPref = !selvaPref; render(); focusSel('[data-act="selva"]'); announce(selvaPref?"Selva ligada: atributos escondidos.":"Selva desligada."); return; }
   if(a==="clearhist"){ try{ localStorage.removeItem(HIST_KEY); }catch(err){} render(); announce("Histórico apagado."); return; }
   if(a==="copy"){

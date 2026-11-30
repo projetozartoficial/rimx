@@ -8,7 +8,7 @@ const HIST_KEY = "rimx_hist_v1";
 function freshState(){
   return {screen:"intro", mode:null, fmt:"bda", trioName:"", roster:[], cands:[], skips:2, trios:[], stages:[],
     selva:false, stageIdx:0, series:null, stats:{}, hist:null, result:null, legalPage:null, legalReturn:null,
-    draft:null, groups:null, lineupSel:null, circ:null};
+    draft:null, groups:null, lineupSel:null, circ:null, fms:null};
 }
 let state = freshState();
 
@@ -80,6 +80,8 @@ Object.assign(FORMATS, {
           stages:["Primeira Fase","Oitavas de Final","Quartas de Final","Semifinal","Final"],
           un:"MC", Un:"MC", seu:"", do:"do MC", fechado:"MC escolhido", prefixo:""},
 });
+FORMATS.fms = {liga:"fms", pontos:true, nome:"FMS · Liga", curto:"FMS", size:1, teams:10, plan:["Solo"], x1Unico:false,
+  stages:["Liga"], un:"MC", Un:"MC", seu:"", do:"do MC", fechado:"MC escolhido", prefixo:""};
 /* Etapas do circuito do Duelo de MCs (o vencedor de cada uma avança). */
 const ETAPAS = {
   regional:  {nome:"Seletiva Regional", teams:16, stages:["Primeira Fase","Quartas de Final","Semifinal","Final"]},
@@ -113,6 +115,8 @@ const LIGAS = {
   duelo:{nome:"Duelo de MCs", formatos:[
     ["duelo","Circuito","Leve seu MC da seletiva regional ao estadual, à repescagem se precisar, e ao Nacional em BH"],
     ["nacional","Nacional","Direto no Nacional: 32 MCs em mata-mata, da primeira fase à final"]]},
+  fms:{nome:"FMS", formatos:[
+    ["fms","Liga","10 MCs em pontos corridos: 9 jornadas, 4 rounds com nota dos jurados e réplica no empate"]]},
 };
 const fmtOf = st => FORMATS[(st && st.fmt) || "bda"] || FORMATS.bda;
 const fmt = () => fmtOf(state);

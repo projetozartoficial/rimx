@@ -349,3 +349,8 @@ button:focus:not(:focus-visible){outline:none;}
   .tj-e{font-weight:700;}
   .tj-p{font-family:var(--font-mono);font-size:13px;}
   .tj-c{font-size:12.5px;color:var(--text-soft);flex-basis:100%;}
+  .fms-pts{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--font-display);font-weight:700;font-size:22px;}
+  .fms-x{font-family:var(--font-mono);font-size:11px;font-weight:400;color:var(--text-soft);text-transform:uppercase;letter-spacing:.08em;}
+  .fms-tab td,.fms-tab th{padding:6px 6px;}
+  tr.zona th{color:var(--coral);}
+  .fms-tab small{font-size:10px;color:var(--text-soft);margin-left:2px;}

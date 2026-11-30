@@ -64,6 +64,7 @@ function startTournament(){
   const you = {name:state.trioName, mcs:state.roster.slice(), you:true};
   const ia = f.circuito ? [] : f.ia==="semanal" ? semanalField(new Set(state.roster)) : buildAITeams(f.teams-1, f.size, new Set(state.roster));
   if(f.circuito){ startCircuito(); return; }
+  if(f.pontos){ startLiga(); return; }
   state.trios = shuffle([you, ...ia]);
   if(f.fase==="grupos"){ startCopa(); return; }          // Jardim das Rimas: grupos + mata-mata
   if(f.fase==="preliminar"){                             // Aniversário Coliseu: só parte dos trios joga a preliminar
