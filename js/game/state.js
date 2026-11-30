@@ -82,6 +82,16 @@ Object.assign(FORMATS, {
           stages:["Primeira Fase","Oitavas de Final","Quartas de Final","Semifinal","Final"],
           un:"MC", Un:"MC", seu:"", do:"do MC", fechado:"MC escolhido", prefixo:""},
 });
+// Mar de Monstros (ES): tradicional 1x1 com 16 MCs em mata-mata (ataque e defesa, bate-volta no desempate)
+// e a edição especial Armagedom: 16 duplas em 4 grupos de 4 (estilo Copa do Mundo), os 2 melhores de cada grupo vão às quartas.
+FORMATS.mdmSolo = {liga:"mdm", nome:"Mar de Monstros · Tradicional", curto:"Mar de Monstros", size:1, teams:16,
+  plan:["Ataque","Ataque","Bate-volta"], x1Unico:false,
+  stages:["Oitavas de Final","Quartas de Final","Semifinal","Final"],
+  un:"MC", Un:"MC", seu:"", do:"do MC", fechado:"MC escolhido", prefixo:""};
+FORMATS.mdmArmagedom = {liga:"mdm", fase:"grupos", nome:"Mar de Monstros · Armagedom", curto:"Armagedom", size:2, teams:16, grupos:4, porGrupo:4, passam:2,
+  plan:["Livre","Livre","X1"], x1Unico:true,
+  stages:["Grupos · Rodada 1","Grupos · Rodada 2","Grupos · Rodada 3","Quartas de Final","Semifinal","Final"],
+  un:"dupla", Un:"Dupla", seu:"Sua Dupla", do:"da dupla", fechado:"Dupla fechada", prefixo:"Dupla de "};
 // Interestadual da BDA: 32 MCs de vários estados, mata-mata 1x1 num dia só.
 FORMATS.interestadual = {liga:"aldeia", ia:"interestadual", nome:"Batalha da Aldeia · Interestadual", curto:"Interestadual", size:1, teams:32,
   plan:["Ataque","Ataque","Bate-volta"], x1Unico:false, voto:"jurados + plateia",
@@ -123,6 +133,9 @@ const LIGAS = {
   duelo:{nome:"Duelo de MCs", formatos:[
     ["duelo","Circuito","Leve seu MC da seletiva regional ao estadual, à repescagem se precisar, e ao Nacional em BH"],
     ["nacional","Nacional","Direto no Nacional: 32 MCs em mata-mata, da primeira fase à final"]]},
+  mdm:{nome:"Mar de Monstros", formatos:[
+    ["mdmSolo","Tradicional","16 MCs, 1 contra 1 em mata-mata: oitavas, quartas, semifinal e final, com ataque e defesa e bate-volta no desempate"],
+    ["mdmArmagedom","Armagedom","Edição especial em duplas: 32 MCs em 16 duplas, 4 grupos de 4 estilo Copa do Mundo, os 2 melhores de cada grupo vão às quartas"]]},
   fms:{nome:"FMS", formatos:[
     ["fms","Liga","10 MCs em 2 grupos de 5; os 2 melhores de cada grupo vão pra semifinal e depois a final"]]},
 };

@@ -226,8 +226,12 @@ function pickDraft(n){
 function startCopa(){
   const f = fmt();
   const ids = shuffle([...Array(f.teams).keys()]);
-  state.groups = Array.from({length:f.grupos}, (_,g)=>ids.slice(g*3, g*3+3));
-  const rodada = r => state.groups.map(([x,y,z])=>[[x,y],[x,z],[y,z]][r]).map(([a,b])=>newSeries(a,b));
+  const pg = f.porGrupo || 3;
+  state.groups = Array.from({length:f.grupos}, (_,g)=>ids.slice(g*pg, g*pg+pg));
+  // Grupos de 3: 1 jogo por rodada (um descansa). Grupos de 4: 2 jogos por rodada, todos contra todos em 3 rodadas.
+  const rodada = r => state.groups.flatMap(g=> pg===4
+    ? [[[0,1],[2,3]],[[0,2],[1,3]],[[0,3],[1,2]]][r].map(([a,b])=>[g[a],g[b]])
+    : [[[g[0],g[1]],[g[0],g[2]],[g[1],g[2]]][r]]).map(([a,b])=>newSeries(a,b));
   state.stages = [rodada(0), rodada(1), rodada(2)];
   state.stageIdx = 0;
   state.draft = null;
@@ -245,6 +249,8 @@ function groupTable(g){
   return rows.sort((x,y)=>y.v-x.v || (y.rf-y.ra)-(x.rf-x.ra) || y.rf-x.rf || trioOv(state.trios[y.i].mcs)-trioOv(state.trios[x.i].mcs));
 }
 const groupWinners = () => state.groups.map(g=>groupTable(g)[0].i);
+// Quem passa da fase de grupos (Armagedom: os 2 melhores de cada grupo).
+const groupQualified = () => state.groups.flatMap(g=>groupTable(g).slice(0, fmt().passam||1).map(r=>r.i));
 
 /* ---------- Aldeia Cup: suíço (3 rodadas; pareia quem tem a mesma campanha, sem repetir confronto) ---------- */
 const swissTable = () => groupTable([...Array(fmt().teams).keys()]);
@@ -313,6 +319,11 @@ function advanceFrom(i){
   const fase = fmt().fase;
   if(fase==="grupos"){
     if(i<GRUPOS_FIM) return state.stages[i+1];
+    if(i===GRUPOS_FIM && (fmt().passam||1)===2){
+      // Estilo Copa do Mundo: 1º A × 2º B, 1º C × 2º D, 1º B × 2º A, 1º D × 2º C (cada metade da chave se cruza na semi).
+      const t = state.groups.map(g=>groupTable(g).map(r=>r.i));
+      return [[0,1],[2,3],[1,0],[3,2]].map(([x,y])=>newSeries(t[x][0], t[y][1]));
+    }
     if(i===GRUPOS_FIM){ const w = groupWinners(); return [newSeries(w[0],w[2]), newSeries(w[1],w[3])]; }
   }
   if(fase==="preliminar" && i===0){
@@ -333,7 +344,7 @@ function aliveAfter(i){
   const fase = fmt().fase;
   if(fase==="preliminar" && i===0) return !state.stages[0].some(s=>(s.a===y||s.b===y) && s.winner!==y);
   if((fase==="grupos"||fase==="suico") && i<GRUPOS_FIM) return true;
-  if(fase==="grupos" && i===GRUPOS_FIM) return groupWinners().includes(y);
+  if(fase==="grupos" && i===GRUPOS_FIM) return groupQualified().includes(y);
   if(fase==="suico" && i===GRUPOS_FIM) return swissTop4().includes(y);
   return state.stages[i].some(s=>s.winner===y);
 }

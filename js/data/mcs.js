@@ -131,6 +131,11 @@ const OVR_FIXO = { "Noventa":89, "Bask":87, "Tavin":86, "WL BXD":89, "MT":85, "B
 /* Habilidade que é o ponto mais forte do MC (fica bem acima do OVR). */
 const PONTO_FORTE = { "Malagueta":"gast", "Torvi":"gast", "Derick":"flow", "Schuller":"gast" };
 /* Selos extras (prêmios e apelidos). */
+// Mar de Monstros (folhinha capixaba): só tags, não mexem no OVR.
+const MDM_TAGS = {};
+["Dudu","Jhony MC","Zuluzão","Neo","Big Mike","Kant"].forEach(n=>(MDM_TAGS[n] ||= []).push("Campeão Mar de Monstros"));
+["Jotapê","Barreto"].forEach(n=>(MDM_TAGS[n] ||= []).push("Campeão Mar de Monstros · Armagedom 2023"));
+["César","Noventa","Salvador","Ravena","Guerra","Alves"].forEach(n=>(MDM_TAGS[n] ||= []).push("Campeão de etapa do Mar de Monstros"));
 const SELOS = { "Brennuz":["Rei do Detroit"], "Torvi":["MC da Galera"] };
 
 /* FMS Brasil */

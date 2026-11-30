@@ -94,13 +94,18 @@ function carMontaPool(ev){
 }
 
 /* Calendário de uma temporada. fama = mínimo para receber o convite. */
-function carCalendario(){
+function carCalendario(ano){
+  // Mar de Monstros: anos ímpares é o Tradicional (1x1); anos pares, a edição especial Armagedom (duplas).
+  const mdm = (ano||CAR_ANO_INICIAL)%2===0
+    ? {id:"mdm", fmt:"mdmArmagedom", nome:"Mar de Monstros · Armagedom", fama:40, base:15}
+    : {id:"mdm", fmt:"mdmSolo",      nome:"Mar de Monstros",             fama:20, base:12};
   const rua = () => ({id:"rua", fmt:pick(CAR_RUA), nome:"Batalha de rua", fama:0, base:3});
   return [
     {id:"interestadual", fmt:"interestadual", nome:"Interestadual da BDA", fama:35, base:18},
     rua(),
     {id:"semanal",       fmt:"semanal",       nome:"Aldeia Semanal",       fama:0,  base:5},
     {id:"cup",           fmt:"cupSolo",       nome:"Aldeia Cup",           fama:15, base:9},
+    mdm,
     rua(),
     {id:"bda",           fmt:"bda",           nome:"BDA de Aniversário",   fama:55, base:20},
     rua(),
@@ -155,7 +160,7 @@ function carNovo(nome, uf, estilo){
   const at = {};
   ATTRS.forEach(a=>{ at[a.k] = est.forte.includes(a.k) ? 71 : 63; });   // média 65
   const car = {mc:{name:nome, uf, estilo, at}, temporada:1, ano:CAR_ANO_INICIAL, evtIdx:0,
-    cal:carCalendario(), fama:0, xp:0, pontos:0, treinoPendente:false,
+    cal:carCalendario(CAR_ANO_INICIAL), fama:0, xp:0, pontos:0, treinoPendente:false,
     titulos:[], historico:[], fim:false, rivais:carNovosRivais()};
   state = freshState();
   state.car = car;
@@ -377,7 +382,7 @@ function carProxTemporada(){
   if(car.temporada >= CAR_TEMPORADAS){ car.fim = true; saveCar(); state.screen = "carFim"; render(); return; }
   if(car.temporada <= CAR_ANOS_CRESCIMENTO) ATTRS.forEach(a=>{ car.mc.at[a.k] = Math.min(99, car.mc.at[a.k]+1); });
   carEvoluirRivais(car);
-  car.temporada++; car.ano++; car.evtIdx = 0; car.cal = carCalendario();
+  car.temporada++; car.ano++; car.evtIdx = 0; car.cal = carCalendario(car.ano);
   carAtualizaMC(car);
   carPularBloqueados();
   saveCar(); render();

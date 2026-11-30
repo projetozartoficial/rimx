@@ -577,6 +577,11 @@ const OVR_FIXO = { "Noventa":89, "Bask":87, "Tavin":86, "WL BXD":89, "MT":85, "B
 /* Habilidade que é o ponto mais forte do MC (fica bem acima do OVR). */
 const PONTO_FORTE = { "Malagueta":"gast", "Torvi":"gast", "Derick":"flow", "Schuller":"gast" };
 /* Selos extras (prêmios e apelidos). */
+// Mar de Monstros (folhinha capixaba): só tags, não mexem no OVR.
+const MDM_TAGS = {};
+["Dudu","Jhony MC","Zuluzão","Neo","Big Mike","Kant"].forEach(n=>(MDM_TAGS[n] ||= []).push("Campeão Mar de Monstros"));
+["Jotapê","Barreto"].forEach(n=>(MDM_TAGS[n] ||= []).push("Campeão Mar de Monstros · Armagedom 2023"));
+["César","Noventa","Salvador","Ravena","Guerra","Alves"].forEach(n=>(MDM_TAGS[n] ||= []).push("Campeão de etapa do Mar de Monstros"));
 const SELOS = { "Brennuz":["Rei do Detroit"], "Torvi":["MC da Galera"] };
 
 /* FMS Brasil */
@@ -755,6 +760,16 @@ Object.assign(FORMATS, {
           stages:["Primeira Fase","Oitavas de Final","Quartas de Final","Semifinal","Final"],
           un:"MC", Un:"MC", seu:"", do:"do MC", fechado:"MC escolhido", prefixo:""},
 });
+// Mar de Monstros (ES): tradicional 1x1 com 16 MCs em mata-mata (ataque e defesa, bate-volta no desempate)
+// e a edição especial Armagedom: 16 duplas em 4 grupos de 4 (estilo Copa do Mundo), os 2 melhores de cada grupo vão às quartas.
+FORMATS.mdmSolo = {liga:"mdm", nome:"Mar de Monstros · Tradicional", curto:"Mar de Monstros", size:1, teams:16,
+  plan:["Ataque","Ataque","Bate-volta"], x1Unico:false,
+  stages:["Oitavas de Final","Quartas de Final","Semifinal","Final"],
+  un:"MC", Un:"MC", seu:"", do:"do MC", fechado:"MC escolhido", prefixo:""};
+FORMATS.mdmArmagedom = {liga:"mdm", fase:"grupos", nome:"Mar de Monstros · Armagedom", curto:"Armagedom", size:2, teams:16, grupos:4, porGrupo:4, passam:2,
+  plan:["Livre","Livre","X1"], x1Unico:true,
+  stages:["Grupos · Rodada 1","Grupos · Rodada 2","Grupos · Rodada 3","Quartas de Final","Semifinal","Final"],
+  un:"dupla", Un:"Dupla", seu:"Sua Dupla", do:"da dupla", fechado:"Dupla fechada", prefixo:"Dupla de "};
 // Interestadual da BDA: 32 MCs de vários estados, mata-mata 1x1 num dia só.
 FORMATS.interestadual = {liga:"aldeia", ia:"interestadual", nome:"Batalha da Aldeia · Interestadual", curto:"Interestadual", size:1, teams:32,
   plan:["Ataque","Ataque","Bate-volta"], x1Unico:false, voto:"jurados + plateia",
@@ -796,6 +811,9 @@ const LIGAS = {
   duelo:{nome:"Duelo de MCs", formatos:[
     ["duelo","Circuito","Leve seu MC da seletiva regional ao estadual, à repescagem se precisar, e ao Nacional em BH"],
     ["nacional","Nacional","Direto no Nacional: 32 MCs em mata-mata, da primeira fase à final"]]},
+  mdm:{nome:"Mar de Monstros", formatos:[
+    ["mdmSolo","Tradicional","16 MCs, 1 contra 1 em mata-mata: oitavas, quartas, semifinal e final, com ataque e defesa e bate-volta no desempate"],
+    ["mdmArmagedom","Armagedom","Edição especial em duplas: 32 MCs em 16 duplas, 4 grupos de 4 estilo Copa do Mundo, os 2 melhores de cada grupo vão às quartas"]]},
   fms:{nome:"FMS", formatos:[
     ["fms","Liga","10 MCs em 2 grupos de 5; os 2 melhores de cada grupo vão pra semifinal e depois a final"]]},
 };
@@ -1150,8 +1168,12 @@ function pickDraft(n){
 function startCopa(){
   const f = fmt();
   const ids = shuffle([...Array(f.teams).keys()]);
-  state.groups = Array.from({length:f.grupos}, (_,g)=>ids.slice(g*3, g*3+3));
-  const rodada = r => state.groups.map(([x,y,z])=>[[x,y],[x,z],[y,z]][r]).map(([a,b])=>newSeries(a,b));
+  const pg = f.porGrupo || 3;
+  state.groups = Array.from({length:f.grupos}, (_,g)=>ids.slice(g*pg, g*pg+pg));
+  // Grupos de 3: 1 jogo por rodada (um descansa). Grupos de 4: 2 jogos por rodada, todos contra todos em 3 rodadas.
+  const rodada = r => state.groups.flatMap(g=> pg===4
+    ? [[[0,1],[2,3]],[[0,2],[1,3]],[[0,3],[1,2]]][r].map(([a,b])=>[g[a],g[b]])
+    : [[[g[0],g[1]],[g[0],g[2]],[g[1],g[2]]][r]]).map(([a,b])=>newSeries(a,b));
   state.stages = [rodada(0), rodada(1), rodada(2)];
   state.stageIdx = 0;
   state.draft = null;
@@ -1169,6 +1191,8 @@ function groupTable(g){
   return rows.sort((x,y)=>y.v-x.v || (y.rf-y.ra)-(x.rf-x.ra) || y.rf-x.rf || trioOv(state.trios[y.i].mcs)-trioOv(state.trios[x.i].mcs));
 }
 const groupWinners = () => state.groups.map(g=>groupTable(g)[0].i);
+// Quem passa da fase de grupos (Armagedom: os 2 melhores de cada grupo).
+const groupQualified = () => state.groups.flatMap(g=>groupTable(g).slice(0, fmt().passam||1).map(r=>r.i));
 
 /* ---------- Aldeia Cup: suíço (3 rodadas; pareia quem tem a mesma campanha, sem repetir confronto) ---------- */
 const swissTable = () => groupTable([...Array(fmt().teams).keys()]);
@@ -1237,6 +1261,11 @@ function advanceFrom(i){
   const fase = fmt().fase;
   if(fase==="grupos"){
     if(i<GRUPOS_FIM) return state.stages[i+1];
+    if(i===GRUPOS_FIM && (fmt().passam||1)===2){
+      // Estilo Copa do Mundo: 1º A × 2º B, 1º C × 2º D, 1º B × 2º A, 1º D × 2º C (cada metade da chave se cruza na semi).
+      const t = state.groups.map(g=>groupTable(g).map(r=>r.i));
+      return [[0,1],[2,3],[1,0],[3,2]].map(([x,y])=>newSeries(t[x][0], t[y][1]));
+    }
     if(i===GRUPOS_FIM){ const w = groupWinners(); return [newSeries(w[0],w[2]), newSeries(w[1],w[3])]; }
   }
   if(fase==="preliminar" && i===0){
@@ -1257,7 +1286,7 @@ function aliveAfter(i){
   const fase = fmt().fase;
   if(fase==="preliminar" && i===0) return !state.stages[0].some(s=>(s.a===y||s.b===y) && s.winner!==y);
   if((fase==="grupos"||fase==="suico") && i<GRUPOS_FIM) return true;
-  if(fase==="grupos" && i===GRUPOS_FIM) return groupWinners().includes(y);
+  if(fase==="grupos" && i===GRUPOS_FIM) return groupQualified().includes(y);
   if(fase==="suico" && i===GRUPOS_FIM) return swissTop4().includes(y);
   return state.stages[i].some(s=>s.winner===y);
 }
@@ -1587,13 +1616,18 @@ function carMontaPool(ev){
 }
 
 /* Calendário de uma temporada. fama = mínimo para receber o convite. */
-function carCalendario(){
+function carCalendario(ano){
+  // Mar de Monstros: anos ímpares é o Tradicional (1x1); anos pares, a edição especial Armagedom (duplas).
+  const mdm = (ano||CAR_ANO_INICIAL)%2===0
+    ? {id:"mdm", fmt:"mdmArmagedom", nome:"Mar de Monstros · Armagedom", fama:40, base:15}
+    : {id:"mdm", fmt:"mdmSolo",      nome:"Mar de Monstros",             fama:20, base:12};
   const rua = () => ({id:"rua", fmt:pick(CAR_RUA), nome:"Batalha de rua", fama:0, base:3});
   return [
     {id:"interestadual", fmt:"interestadual", nome:"Interestadual da BDA", fama:35, base:18},
     rua(),
     {id:"semanal",       fmt:"semanal",       nome:"Aldeia Semanal",       fama:0,  base:5},
     {id:"cup",           fmt:"cupSolo",       nome:"Aldeia Cup",           fama:15, base:9},
+    mdm,
     rua(),
     {id:"bda",           fmt:"bda",           nome:"BDA de Aniversário",   fama:55, base:20},
     rua(),
@@ -1648,7 +1682,7 @@ function carNovo(nome, uf, estilo){
   const at = {};
   ATTRS.forEach(a=>{ at[a.k] = est.forte.includes(a.k) ? 71 : 63; });   // média 65
   const car = {mc:{name:nome, uf, estilo, at}, temporada:1, ano:CAR_ANO_INICIAL, evtIdx:0,
-    cal:carCalendario(), fama:0, xp:0, pontos:0, treinoPendente:false,
+    cal:carCalendario(CAR_ANO_INICIAL), fama:0, xp:0, pontos:0, treinoPendente:false,
     titulos:[], historico:[], fim:false, rivais:carNovosRivais()};
   state = freshState();
   state.car = car;
@@ -1870,7 +1904,7 @@ function carProxTemporada(){
   if(car.temporada >= CAR_TEMPORADAS){ car.fim = true; saveCar(); state.screen = "carFim"; render(); return; }
   if(car.temporada <= CAR_ANOS_CRESCIMENTO) ATTRS.forEach(a=>{ car.mc.at[a.k] = Math.min(99, car.mc.at[a.k]+1); });
   carEvoluirRivais(car);
-  car.temporada++; car.ano++; car.evtIdx = 0; car.cal = carCalendario();
+  car.temporada++; car.ano++; car.evtIdx = 0; car.cal = carCalendario(car.ano);
   carAtualizaMC(car);
   carPularBloqueados();
   saveCar(); render();
@@ -1905,6 +1939,7 @@ function achChips(m){
   if(m.titles.length) c.push(`<span class="chip gold">${m.titles.length>1?m.titles.length+"× ":""}Campeão BDA ${m.titles.join(", ")}</span>`);
   if(m.mvps.length) c.push(`<span class="chip gold">${m.mvps.length>1?m.mvps.length+"× ":""}MVP BDA ${m.mvps.join(", ")}</span>`);
   if(estN(m.x.est)) c.push(`<span class="chip gold">Campeão estadual${m.x.uf?" "+m.x.uf:""} ${estTxt(m.x.est)}</span>`);
+  (MDM_TAGS[m.name]||[]).forEach(t=>c.push(`<span class="chip gold">${esc(t)}</span>`));
   if(m.x.rb) c.push(`<span class="chip gold">Campeão Red Bull FrancaMente ${m.x.rbAno}</span>`);
   return c.join("") + carConqChips(m.name);
 }
@@ -2116,9 +2151,9 @@ function gruposHTML(){
   return `<div class="grupos">${state.groups.map((g,gi)=>`
     <div class="grupo"><h3 class="eyebrow">Grupo ${"ABCD"[gi]}</h3>
     <table><caption class="sr-only">Classificação do grupo ${"ABCD"[gi]}</caption><thead><tr><th scope="col">Time</th><th scope="col" class="n">V</th><th scope="col" class="n">D</th><th scope="col" class="n">Saldo</th></tr></thead><tbody>
-    ${groupTable(g).map((r,pos)=>{ const t=state.trios[r.i]; return `<tr class="${t.you?"you-row":""}${pos===0&&r.v>0?" lider":""}"><th scope="row">${esc(t.name)}${t.you?" (você)":""}</th><td class="n">${r.v}</td><td class="n">${r.d}</td><td class="n">${r.rf-r.ra>0?"+":""}${r.rf-r.ra}</td></tr>`; }).join("")}
+    ${groupTable(g).map((r,pos)=>{ const t=state.trios[r.i]; return `<tr class="${t.you?"you-row":""}${pos<(fmt().passam||1)&&r.v>0?" lider":""}"><th scope="row">${esc(t.name)}${t.you?" (você)":""}</th><td class="n">${r.v}</td><td class="n">${r.d}</td><td class="n">${r.rf-r.ra>0?"+":""}${r.rf-r.ra}</td></tr>`; }).join("")}
     </tbody></table></div>`).join("")}</div>
-    <p class="field-hint">O 1º de cada grupo vai pra semifinal (A x C e B x D).</p>`;
+    <p class="field-hint">${(fmt().passam||1)===2?"Os 2 melhores de cada grupo vão às quartas (1º A x 2º B, 1º C x 2º D, 1º B x 2º A e 1º D x 2º C).":"O 1º de cada grupo vai pra semifinal (A x C e B x D)."}</p>`;
 }
 function suicoHTML(){
   return `<div class="tbl-wrap" tabindex="0" role="region" aria-label="Classificação do suíço"><table><caption class="sr-only">Classificação do suíço</caption><thead><tr><th scope="col">#</th><th scope="col">${fmt().Un}</th><th scope="col" class="n">V</th><th scope="col" class="n">D</th><th scope="col" class="n">Saldo</th></tr></thead><tbody>
@@ -2311,6 +2346,11 @@ function regrasHTML(){
       <li><b>Nacional:</b> direto no Nacional, 32 MCs em mata-mata.</li>
       <li><b>Rounds:</b> 45–90–45. Um MC ataca por 45 segundos; o outro tem 90 (45 pra responder e 45 pra atacar); o primeiro volta por mais 45 pra responder. Quem fechar 2 rounds vence. Se empatar 1 a 1, o desempate é no bate-volta (versos alternados), que pesa mais gastação, punchline e entrega.</li>
     </ul>
+    <h2>Mar de Monstros</h2>
+    <ul>
+      <li><b>Tradicional:</b> 16 MCs, 1 contra 1 em mata-mata direto: oitavas, quartas, semifinal e final. Os rounds são de ataque e defesa; se empatar 1 a 1, o desempate é no bate-volta.</li>
+      <li><b>Armagedom:</b> edição especial em duplas, inspirada na Copa do Mundo. São 32 MCs em 16 duplas, divididas em 4 grupos de 4. No grupo, todos contra todos em 3 rodadas, em MD3 (2 rounds de dupla e X1 de desempate). Os 2 melhores de cada grupo vão às quartas (1º A x 2º B, 1º C x 2º D, 1º B x 2º A, 1º D x 2º C), depois semifinal e final.</li>
+    </ul>
     <h2>FMS</h2>
     <ul>
       <li><b>Formato:</b> 10 MCs em 2 grupos de 5. Dentro do grupo, todos contra todos (5 jornadas; em cada jornada um MC de cada grupo folga). Os 2 melhores de cada grupo vão pra semifinal (1º A x 2º B e 1º B x 2º A) e os vencedores fazem a final.</li>
@@ -2320,7 +2360,7 @@ function regrasHTML(){
     <h2>Modo Carreira</h2>
     <ul>
       <li><b>Seu MC:</b> você cria nome, estado e estilo (Gastação, Ideológico, Técnico ou Showman). Começa com OVR 65, com as 2 habilidades do estilo mais altas.</li>
-      <li><b>Temporada:</b> 14 temporadas, de 2027 a 2040, com 18 eventos cada, nesta ordem: Interestadual, batalha de rua, Aldeia Semanal, Aldeia Cup, batalha de rua, BDA de Aniversário, batalha de rua, FMS, batalha de rua, Circuito Duelo de MCs, batalha de rua, Aniversário Coliseu, batalha de rua, Jardim das Rimas, batalha de rua, Copa Norte e mais duas batalhas de rua.</li>
+      <li><b>Temporada:</b> 14 temporadas, de 2027 a 2040, com 19 eventos cada, nesta ordem: Interestadual, batalha de rua, Aldeia Semanal, Aldeia Cup, Mar de Monstros (Tradicional nos anos ímpares e Armagedom, em duplas, nos anos pares), batalha de rua, BDA de Aniversário, batalha de rua, FMS, batalha de rua, Circuito Duelo de MCs, batalha de rua, Aniversário Coliseu, batalha de rua, Jardim das Rimas, batalha de rua, Copa Norte e mais duas batalhas de rua.</li>
       <li><b>Fama e convites:</b> resultados dão fama. Aldeia Cup pede fama 15, Interestadual 35, Jardim das Rimas 40, Aniversário Coliseu 45, Copa Norte 50, BDA de Aniversário 55 e FMS 75. Sem a fama, o evento passa sem você.</li>
       <li><b>Rivais em ascensão:</b> Derick, Tito, WL BXD, Vitu, Torvi e Valle evoluem durante a carreira, até +2 de OVR por temporada, cada um até um limite diferente entre 91 e 96, sorteado no começo da carreira. Mano Ayron também evolui, até 97.</li>
       <li><b>Tags da carreira:</b> quem for campeão de um evento durante a carreira (você ou qualquer outro MC) ganha a tag, como "Campeão BDA de Aniversário 2028". Nos eventos em equipe, o MVP ganha "MVP" do evento. O Nacional sai todo ano, mesmo se você cair antes.</li>

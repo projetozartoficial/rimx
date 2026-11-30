@@ -16,6 +16,7 @@ function achChips(m){
   if(m.titles.length) c.push(`<span class="chip gold">${m.titles.length>1?m.titles.length+"× ":""}Campeão BDA ${m.titles.join(", ")}</span>`);
   if(m.mvps.length) c.push(`<span class="chip gold">${m.mvps.length>1?m.mvps.length+"× ":""}MVP BDA ${m.mvps.join(", ")}</span>`);
   if(estN(m.x.est)) c.push(`<span class="chip gold">Campeão estadual${m.x.uf?" "+m.x.uf:""} ${estTxt(m.x.est)}</span>`);
+  (MDM_TAGS[m.name]||[]).forEach(t=>c.push(`<span class="chip gold">${esc(t)}</span>`));
   if(m.x.rb) c.push(`<span class="chip gold">Campeão Red Bull FrancaMente ${m.x.rbAno}</span>`);
   return c.join("") + carConqChips(m.name);
 }
@@ -227,9 +228,9 @@ function gruposHTML(){
   return `<div class="grupos">${state.groups.map((g,gi)=>`
     <div class="grupo"><h3 class="eyebrow">Grupo ${"ABCD"[gi]}</h3>
     <table><caption class="sr-only">Classificação do grupo ${"ABCD"[gi]}</caption><thead><tr><th scope="col">Time</th><th scope="col" class="n">V</th><th scope="col" class="n">D</th><th scope="col" class="n">Saldo</th></tr></thead><tbody>
-    ${groupTable(g).map((r,pos)=>{ const t=state.trios[r.i]; return `<tr class="${t.you?"you-row":""}${pos===0&&r.v>0?" lider":""}"><th scope="row">${esc(t.name)}${t.you?" (você)":""}</th><td class="n">${r.v}</td><td class="n">${r.d}</td><td class="n">${r.rf-r.ra>0?"+":""}${r.rf-r.ra}</td></tr>`; }).join("")}
+    ${groupTable(g).map((r,pos)=>{ const t=state.trios[r.i]; return `<tr class="${t.you?"you-row":""}${pos<(fmt().passam||1)&&r.v>0?" lider":""}"><th scope="row">${esc(t.name)}${t.you?" (você)":""}</th><td class="n">${r.v}</td><td class="n">${r.d}</td><td class="n">${r.rf-r.ra>0?"+":""}${r.rf-r.ra}</td></tr>`; }).join("")}
     </tbody></table></div>`).join("")}</div>
-    <p class="field-hint">O 1º de cada grupo vai pra semifinal (A x C e B x D).</p>`;
+    <p class="field-hint">${(fmt().passam||1)===2?"Os 2 melhores de cada grupo vão às quartas (1º A x 2º B, 1º C x 2º D, 1º B x 2º A e 1º D x 2º C).":"O 1º de cada grupo vai pra semifinal (A x C e B x D)."}</p>`;
 }
 function suicoHTML(){
   return `<div class="tbl-wrap" tabindex="0" role="region" aria-label="Classificação do suíço"><table><caption class="sr-only">Classificação do suíço</caption><thead><tr><th scope="col">#</th><th scope="col">${fmt().Un}</th><th scope="col" class="n">V</th><th scope="col" class="n">D</th><th scope="col" class="n">Saldo</th></tr></thead><tbody>
@@ -422,6 +423,11 @@ function regrasHTML(){
       <li><b>Nacional:</b> direto no Nacional, 32 MCs em mata-mata.</li>
       <li><b>Rounds:</b> 45–90–45. Um MC ataca por 45 segundos; o outro tem 90 (45 pra responder e 45 pra atacar); o primeiro volta por mais 45 pra responder. Quem fechar 2 rounds vence. Se empatar 1 a 1, o desempate é no bate-volta (versos alternados), que pesa mais gastação, punchline e entrega.</li>
     </ul>
+    <h2>Mar de Monstros</h2>
+    <ul>
+      <li><b>Tradicional:</b> 16 MCs, 1 contra 1 em mata-mata direto: oitavas, quartas, semifinal e final. Os rounds são de ataque e defesa; se empatar 1 a 1, o desempate é no bate-volta.</li>
+      <li><b>Armagedom:</b> edição especial em duplas, inspirada na Copa do Mundo. São 32 MCs em 16 duplas, divididas em 4 grupos de 4. No grupo, todos contra todos em 3 rodadas, em MD3 (2 rounds de dupla e X1 de desempate). Os 2 melhores de cada grupo vão às quartas (1º A x 2º B, 1º C x 2º D, 1º B x 2º A, 1º D x 2º C), depois semifinal e final.</li>
+    </ul>
     <h2>FMS</h2>
     <ul>
       <li><b>Formato:</b> 10 MCs em 2 grupos de 5. Dentro do grupo, todos contra todos (5 jornadas; em cada jornada um MC de cada grupo folga). Os 2 melhores de cada grupo vão pra semifinal (1º A x 2º B e 1º B x 2º A) e os vencedores fazem a final.</li>
@@ -431,7 +437,7 @@ function regrasHTML(){
     <h2>Modo Carreira</h2>
     <ul>
       <li><b>Seu MC:</b> você cria nome, estado e estilo (Gastação, Ideológico, Técnico ou Showman). Começa com OVR 65, com as 2 habilidades do estilo mais altas.</li>
-      <li><b>Temporada:</b> 14 temporadas, de 2027 a 2040, com 18 eventos cada, nesta ordem: Interestadual, batalha de rua, Aldeia Semanal, Aldeia Cup, batalha de rua, BDA de Aniversário, batalha de rua, FMS, batalha de rua, Circuito Duelo de MCs, batalha de rua, Aniversário Coliseu, batalha de rua, Jardim das Rimas, batalha de rua, Copa Norte e mais duas batalhas de rua.</li>
+      <li><b>Temporada:</b> 14 temporadas, de 2027 a 2040, com 19 eventos cada, nesta ordem: Interestadual, batalha de rua, Aldeia Semanal, Aldeia Cup, Mar de Monstros (Tradicional nos anos ímpares e Armagedom, em duplas, nos anos pares), batalha de rua, BDA de Aniversário, batalha de rua, FMS, batalha de rua, Circuito Duelo de MCs, batalha de rua, Aniversário Coliseu, batalha de rua, Jardim das Rimas, batalha de rua, Copa Norte e mais duas batalhas de rua.</li>
       <li><b>Fama e convites:</b> resultados dão fama. Aldeia Cup pede fama 15, Interestadual 35, Jardim das Rimas 40, Aniversário Coliseu 45, Copa Norte 50, BDA de Aniversário 55 e FMS 75. Sem a fama, o evento passa sem você.</li>
       <li><b>Rivais em ascensão:</b> Derick, Tito, WL BXD, Vitu, Torvi e Valle evoluem durante a carreira, até +2 de OVR por temporada, cada um até um limite diferente entre 91 e 96, sorteado no começo da carreira. Mano Ayron também evolui, até 97.</li>
       <li><b>Tags da carreira:</b> quem for campeão de um evento durante a carreira (você ou qualquer outro MC) ganha a tag, como "Campeão BDA de Aniversário 2028". Nos eventos em equipe, o MVP ganha "MVP" do evento. O Nacional sai todo ano, mesmo se você cair antes.</li>
