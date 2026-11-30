@@ -8,7 +8,7 @@ const HIST_KEY = "rimx_hist_v1";
 function freshState(){
   return {screen:"intro", mode:null, fmt:"bda", trioName:"", roster:[], cands:[], skips:2, trios:[], stages:[],
     selva:false, stageIdx:0, series:null, stats:{}, hist:null, result:null, legalPage:null, legalReturn:null,
-    draft:null, groups:null, lineupSel:null};
+    draft:null, groups:null, lineupSel:null, circ:null};
 }
 let state = freshState();
 
@@ -72,7 +72,21 @@ Object.assign(FORMATS, {
   coliseuAniv:{liga:"coliseu", fase:"preliminar", preliminar:2, nome:"Batalha do Coliseu · Aniversário Coliseu", curto:"Aniversário Coliseu", size:3, teams:10, plan:PLANO_BDA, x1Unico:true,
           stages:["Fase Preliminar","Quartas de Final","Semifinal","Grande Final"],
           un:"trio", Un:"Trio", seu:"Seu Trio", do:"do trio", fechado:"Trio fechado", prefixo:"Trio de "},
+  // Duelo de MCs: rounds 45–90–45 e, se empatar 1 a 1, desempate no bate-volta.
+  duelo:  {liga:"duelo", circuito:true, nome:"Duelo de MCs · Circuito", curto:"Duelo de MCs", size:1, teams:16, plan:["Duelo","Duelo","Bate-volta"], x1Unico:false,
+          stages:["Primeira Fase","Quartas de Final","Semifinal","Final"],
+          un:"MC", Un:"MC", seu:"", do:"do MC", fechado:"MC escolhido", prefixo:""},
+  nacional:{liga:"duelo", nome:"Duelo de MCs · Nacional", curto:"Nacional", size:1, teams:32, plan:["Duelo","Duelo","Bate-volta"], x1Unico:false,
+          stages:["Primeira Fase","Oitavas de Final","Quartas de Final","Semifinal","Final"],
+          un:"MC", Un:"MC", seu:"", do:"do MC", fechado:"MC escolhido", prefixo:""},
 });
+/* Etapas do circuito do Duelo de MCs (o vencedor de cada uma avança). */
+const ETAPAS = {
+  regional:  {nome:"Seletiva Regional", teams:16, stages:["Primeira Fase","Quartas de Final","Semifinal","Final"]},
+  estadual:  {nome:"Estadual",          teams:16, stages:["Primeira Fase","Quartas de Final","Semifinal","Final"]},
+  repescagem:{nome:"Repescagem",        teams:10, stages:["Repescagem"]},
+  nacional:  {nome:"Nacional (BH)",     teams:32, stages:["Primeira Fase","Oitavas de Final","Quartas de Final","Semifinal","Final"]},
+};
 /* Ligas (tela inicial) e os formatos de cada uma, na ordem do menu. */
 const LIGAS = {
   aldeia:{nome:"Batalha da Aldeia", formatos:[
@@ -96,11 +110,14 @@ const LIGAS = {
   coliseu:{nome:"Batalha do Coliseu", formatos:[
     ["coliseuSolo","Solo Tradicional","16 MCs, 1 contra 1 em MD3: primeira fase, segunda fase, semifinal e final"],
     ["coliseuAniv","Aniversário Coliseu","30 MCs em 10 trios, MD5: fase preliminar, quartas, semifinal e grande final"]]},
+  duelo:{nome:"Duelo de MCs", formatos:[
+    ["duelo","Circuito","Leve seu MC da seletiva regional ao estadual, à repescagem se precisar, e ao Nacional em BH"],
+    ["nacional","Nacional","Direto no Nacional: 32 MCs em mata-mata, da primeira fase à final"]]},
 };
 const fmtOf = st => FORMATS[(st && st.fmt) || "bda"] || FORMATS.bda;
 const fmt = () => fmtOf(state);
-const stageNames = () => fmt().stages;
-const lastStage = () => fmt().stages.length-1;
+const stageNames = () => state.circ ? ETAPAS[state.circ.etapa].stages : fmt().stages;
+const lastStage = () => stageNames().length-1;
 const GRUPOS_FIM = 2;   // Copa Norte (grupos) e Aldeia Cup (suíço): rodadas 0..2 vêm antes do mata-mata
 const temFaseInicial = () => fmt().fase==="grupos" || fmt().fase==="suico";
 // Nome do modo/formato com " · Selva" quando a Selva estiver ligada.

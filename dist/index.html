@@ -364,6 +364,11 @@ button:focus:not(:focus-visible){outline:none;}
   .mt.direto{grid-template-columns:1fr;}
   .mt.direto .t:last-child{text-align:left;}
   .mt-gap{margin-top:16px;}
+  .trajetoria{margin:0;padding-left:22px;display:grid;gap:8px;}
+  .trajetoria li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;}
+  .tj-e{font-weight:700;}
+  .tj-p{font-family:var(--font-mono);font-size:13px;}
+  .tj-c{font-size:12.5px;color:var(--text-soft);flex-basis:100%;}
 </style>
 </head>
 <body>
@@ -616,7 +621,7 @@ const HIST_KEY = "rimx_hist_v1";
 function freshState(){
   return {screen:"intro", mode:null, fmt:"bda", trioName:"", roster:[], cands:[], skips:2, trios:[], stages:[],
     selva:false, stageIdx:0, series:null, stats:{}, hist:null, result:null, legalPage:null, legalReturn:null,
-    draft:null, groups:null, lineupSel:null};
+    draft:null, groups:null, lineupSel:null, circ:null};
 }
 let state = freshState();
 
@@ -680,7 +685,21 @@ Object.assign(FORMATS, {
   coliseuAniv:{liga:"coliseu", fase:"preliminar", preliminar:2, nome:"Batalha do Coliseu · Aniversário Coliseu", curto:"Aniversário Coliseu", size:3, teams:10, plan:PLANO_BDA, x1Unico:true,
           stages:["Fase Preliminar","Quartas de Final","Semifinal","Grande Final"],
           un:"trio", Un:"Trio", seu:"Seu Trio", do:"do trio", fechado:"Trio fechado", prefixo:"Trio de "},
+  // Duelo de MCs: rounds 45–90–45 e, se empatar 1 a 1, desempate no bate-volta.
+  duelo:  {liga:"duelo", circuito:true, nome:"Duelo de MCs · Circuito", curto:"Duelo de MCs", size:1, teams:16, plan:["Duelo","Duelo","Bate-volta"], x1Unico:false,
+          stages:["Primeira Fase","Quartas de Final","Semifinal","Final"],
+          un:"MC", Un:"MC", seu:"", do:"do MC", fechado:"MC escolhido", prefixo:""},
+  nacional:{liga:"duelo", nome:"Duelo de MCs · Nacional", curto:"Nacional", size:1, teams:32, plan:["Duelo","Duelo","Bate-volta"], x1Unico:false,
+          stages:["Primeira Fase","Oitavas de Final","Quartas de Final","Semifinal","Final"],
+          un:"MC", Un:"MC", seu:"", do:"do MC", fechado:"MC escolhido", prefixo:""},
 });
+/* Etapas do circuito do Duelo de MCs (o vencedor de cada uma avança). */
+const ETAPAS = {
+  regional:  {nome:"Seletiva Regional", teams:16, stages:["Primeira Fase","Quartas de Final","Semifinal","Final"]},
+  estadual:  {nome:"Estadual",          teams:16, stages:["Primeira Fase","Quartas de Final","Semifinal","Final"]},
+  repescagem:{nome:"Repescagem",        teams:10, stages:["Repescagem"]},
+  nacional:  {nome:"Nacional (BH)",     teams:32, stages:["Primeira Fase","Oitavas de Final","Quartas de Final","Semifinal","Final"]},
+};
 /* Ligas (tela inicial) e os formatos de cada uma, na ordem do menu. */
 const LIGAS = {
   aldeia:{nome:"Batalha da Aldeia", formatos:[
@@ -704,11 +723,14 @@ const LIGAS = {
   coliseu:{nome:"Batalha do Coliseu", formatos:[
     ["coliseuSolo","Solo Tradicional","16 MCs, 1 contra 1 em MD3: primeira fase, segunda fase, semifinal e final"],
     ["coliseuAniv","Aniversário Coliseu","30 MCs em 10 trios, MD5: fase preliminar, quartas, semifinal e grande final"]]},
+  duelo:{nome:"Duelo de MCs", formatos:[
+    ["duelo","Circuito","Leve seu MC da seletiva regional ao estadual, à repescagem se precisar, e ao Nacional em BH"],
+    ["nacional","Nacional","Direto no Nacional: 32 MCs em mata-mata, da primeira fase à final"]]},
 };
 const fmtOf = st => FORMATS[(st && st.fmt) || "bda"] || FORMATS.bda;
 const fmt = () => fmtOf(state);
-const stageNames = () => fmt().stages;
-const lastStage = () => fmt().stages.length-1;
+const stageNames = () => state.circ ? ETAPAS[state.circ.etapa].stages : fmt().stages;
+const lastStage = () => stageNames().length-1;
 const GRUPOS_FIM = 2;   // Copa Norte (grupos) e Aldeia Cup (suíço): rodadas 0..2 vêm antes do mata-mata
 const temFaseInicial = () => fmt().fase==="grupos" || fmt().fase==="suico";
 // Nome do modo/formato com " · Selva" quando a Selva estiver ligada.
@@ -728,6 +750,8 @@ const pick = arr => arr[Math.floor(Math.random()*arr.length)];
 
 const ROUND_TYPES = {
   "Livre": {const:.16, flow:.13, metr:.11, ideo:.11, gast:.11, pres:.13, entr:.13, punch:.12, d:"Round livre: trio contra trio, os três rimam e a química conta. Pesa construção, flow, presença, entrega e punchline."},
+  "Duelo": {const:.15, flow:.10, metr:.10, ideo:.12, gast:.17, pres:.10, entr:.13, punch:.13, d:"Round 45–90–45."},
+  "Bate-volta": {const:.07, flow:.10, metr:.10, ideo:.08, gast:.22, pres:.10, entr:.15, punch:.18, d:"Bate-volta."},
   "Solo":  {const:.14, flow:.09, metr:.09, ideo:.12, gast:.19, pres:.10, entr:.14, punch:.13, d:"Round 1 contra 1."},
   "X1":    {const:.14, flow:.09, metr:.09, ideo:.12, gast:.19, pres:.10, entr:.14, punch:.13, d:"X1: um MC de cada trio, frente a frente. Pesa gastação, entrega, construção e punchline. Cada MC só faz um X1 na série."},
 };
@@ -889,7 +913,8 @@ function yourSeries(){ const st=state.stages[state.stageIdx]; return st && st.fi
 function startTournament(){
   const f = fmt();
   const you = {name:state.trioName, mcs:state.roster.slice(), you:true};
-  const ia = f.ia==="semanal" ? semanalField(new Set(state.roster)) : buildAITeams(f.teams-1, f.size, new Set(state.roster));
+  const ia = f.circuito ? [] : f.ia==="semanal" ? semanalField(new Set(state.roster)) : buildAITeams(f.teams-1, f.size, new Set(state.roster));
+  if(f.circuito){ startCircuito(); return; }
   state.trios = shuffle([you, ...ia]);
   if(f.fase==="grupos"){ startCopa(); return; }          // Jardim das Rimas: grupos + mata-mata
   if(f.fase==="preliminar"){                             // Aniversário Coliseu: só parte dos trios joga a preliminar
@@ -899,6 +924,76 @@ function startTournament(){
   state.stages = [pairUp([...Array(f.teams).keys()])];
   state.stageIdx = 0;
   state.screen = "chave"; render();
+}
+
+/* ---------- Duelo de MCs: circuito regional → estadual → (repescagem) → Nacional ---------- */
+function startCircuito(){
+  state.circ = {etapa:"regional", hist:[], usados:[], campEstadual:null, next:null};
+  startEtapa();
+}
+function circuitoField(etapa){
+  const c = state.circ, eu = state.roster[0];
+  const fora = new Set([eu, ...c.usados]);
+  const pool = MCS.filter(m=>!fora.has(m.name));
+  const forte = (k,sd) => pool.map(m=>({n:m.name, s:m.ov+gauss(sd)})).sort((a,b)=>b.s-a.s).slice(0,k).map(x=>x.n);
+  const n = ETAPAS[etapa].teams-1;
+  if(etapa==="regional")   return shuffle(pool.map(m=>m.name)).slice(0,n).map(x=>({x, tag:"Regional"}));
+  if(etapa==="estadual")   return forte(n,6).map(x=>({x, tag:"Campeão regional"}));
+  if(etapa==="repescagem") return forte(n,6).map((x,i)=>({x, tag:i%2?"Semifinalista estadual":"Vice estadual"}));
+  // Nacional: o campeão do seu estadual (se não foi você) + os mais fortes do resto.
+  const lista = c.campEstadual && c.campEstadual!==eu ? [c.campEstadual] : [];
+  forte(n+1,4).forEach(x=>{ if(lista.length<n && !lista.includes(x)) lista.push(x); });
+  return lista.map((x,i)=>({x, tag: i<27 ? "Campeão estadual" : "Repescagem"}));
+}
+function startEtapa(){
+  const c = state.circ, eu = state.roster[0];
+  const tagEu = {regional:"Você", estadual:"Campeão regional", repescagem:"Repescagem", nacional: c.hist.some(h=>h.etapa==="repescagem")?"Repescagem":"Campeão estadual"}[c.etapa];
+  state.trios = shuffle([{name:eu, mcs:[eu], you:true, tag:tagEu}, ...circuitoField(c.etapa).map(o=>({name:o.x, mcs:[o.x], tag:o.tag, you:false}))]);
+  state.stages = [pairUp([...Array(state.trios.length).keys()])];
+  state.stageIdx = 0; state.series = null;
+  state.screen = "chave"; render();
+}
+function endEtapa(){
+  const c = state.circ, y = youIdx(), last = lastStage();
+  let place, campeao;
+  if(c.etapa==="repescagem"){
+    place = state.stages[0].some(s=>s.winner===y) ? "Classificado" : "Eliminado";
+    campeao = null;
+  } else {
+    const final = state.stages[last][0];
+    campeao = state.trios[final.winner].name;
+    if(final.winner===y) place = "Campeão";
+    else if(final.a===y || final.b===y) place = "Vice";
+    else place = stageNames()[Math.max(...state.stages.map((st,i)=>st.some(s=>s.a===y||s.b===y)?i:0))];
+  }
+  c.hist.push({etapa:c.etapa, nome:ETAPAS[c.etapa].nome, place, campeao});
+  if(c.etapa==="estadual") c.campEstadual = campeao;
+  state.trios.forEach(t=>{ if(!t.you && !c.usados.includes(t.name)) c.usados.push(t.name); });
+  // Para onde vai?
+  let next = null;
+  if(c.etapa==="regional" && place==="Campeão") next = "estadual";
+  else if(c.etapa==="estadual") next = place==="Campeão" ? "nacional" : (place==="Vice" || place==="Semifinal") ? "repescagem" : null;
+  else if(c.etapa==="repescagem" && place==="Classificado") next = "nacional";
+  if(next){
+    if(next==="nacional" && c.campEstadual) c.usados = c.usados.filter(n=>n!==c.campEstadual);
+    c.next = next; state.screen = "etapa"; render(); return;
+  }
+  finishCircuito();
+}
+function proxEtapa(){
+  const c = state.circ;
+  if(!c || !c.next) return;
+  c.etapa = c.next; c.next = null;
+  startEtapa();
+}
+function finishCircuito(){
+  const c = state.circ, h = c.hist[c.hist.length-1];
+  let place;
+  if(h.etapa==="nacional") place = h.place==="Campeão" ? "Campeão Nacional" : h.place==="Vice" ? "Vice Nacional" : `Nacional · ${h.place}`;
+  else place = `${h.nome} · ${h.place==="Eliminado"?"eliminado":h.place}`;
+  state.result = {circuito:true, place, hist:c.hist.slice(), champ:h.campeao||"", champMcs:[], mvp:state.roster[0]};
+  pushHist({d:new Date().toISOString(), mode:state.mode, fmt:state.fmt, trio:state.roster[0], mcs:state.roster, place, champ:h.campeao||"", mvp:"", selva:state.selva});
+  state.screen = "fim"; render();
 }
 
 /* Aldeia Semanal: metade das vagas para convidados (os mais fortes), metade por sorteio. */
@@ -1092,6 +1187,7 @@ function mvpOf(names){
     .sort((a,b)=>b.v-a.v)[0];
 }
 function endTournament(){
+  if(state.circ){ endEtapa(); return; }
   const last = lastStage();
   const final = state.stages[last][0];
   const champ = trioByIdx(final.winner), vice = trioByIdx(final.winner===final.a ? final.b : final.a);
@@ -1113,6 +1209,7 @@ function endTournament(){
 
 function shareText(){
   const r = state.result, f = fmt();
+  if(r.circuito) return `Levei ${state.roster[0]} pelo circuito do Duelo de MCs no RIMX, da Zart Jogos: ${r.hist.map(h=>`${h.nome}: ${h.place}`).join(" → ")}.`;
   const quem = f.size===1 ? `Joguei com ${state.roster[0]}` : `Montei ${f.un==="dupla"?"a dupla":"o "+f.un} ${state.trioName} (${state.roster.join(", ")})`;
   return `${quem} e terminei como ${r.place} no RIMX (${f.nome}), da Zart Jogos. Campeão: ${r.champ}. MVP: ${r.mvp}.`;
 }
@@ -1355,8 +1452,9 @@ function chaveHTML(){
   const btn = voceJoga ? `Jogar ${curto}` : `Simular ${curto} (${f.un==="dupla"?"sua dupla folga":"seu "+f.un+" folga"})`;
   return `
   <section class="panel">
-    <p class="eyebrow">${esc(f.nome)} · ${nome} · melhor de ${f.plan.length}</p>
-    <h1 class="h1">${temFaseInicial()&&state.stageIdx<=GRUPOS_FIM?faseInicialNome():"Chave"}</h1>
+    <p class="eyebrow">${esc(f.nome)}${state.circ?" · "+ETAPAS[state.circ.etapa].nome:""} · ${nome} · melhor de ${f.plan.length}</p>
+    <h1 class="h1">${temFaseInicial()&&state.stageIdx<=GRUPOS_FIM?faseInicialNome():state.circ?ETAPAS[state.circ.etapa].nome:"Chave"}</h1>
+    ${state.circ&&state.circ.etapa==="repescagem"?`<p class="lead">Vices e semifinalistas estaduais disputam as últimas vagas do Nacional. Vença o seu confronto e você está em BH.</p>`:""}
     ${temFaseInicial()&&state.stageIdx<=GRUPOS_FIM?faseInicialHTML():""}
     <ul class="mt-list">${st.map(matchRow).join("")}</ul>
     ${f.fase==="preliminar"&&state.stageIdx===0?`<h2 class="mt-gap">Já classificados para as quartas</h2><ul class="mt-list">${[...Array(f.teams).keys()].slice(f.preliminar*2).map(i=>{ const t=state.trios[i]; return `<li class="mt direto ${t.you?"you":""}"><div class="t"><div class="tn">${esc(t.name)}${t.you?' <span class="you-tag">você</span>':""}${hiddenStats()?"":` <span class="eyebrow">${trioOv(t.mcs)}</span>`}</div><div class="tm">${t.mcs.map(esc).join(" · ")}</div></div></li>`; }).join("")}</ul>`:""}
@@ -1370,6 +1468,8 @@ function chaveHTML(){
 function roundDesc(type){
   const f = fmt();
   if(type==="Solo") return "Round 1 contra 1. Quem fechar 2 rounds primeiro vence.";
+  if(type==="Duelo") return "Round 45–90–45: um MC ataca por 45 segundos, o outro tem 90 (45 pra responder e 45 pra atacar) e o primeiro volta por mais 45 pra responder. Quem fechar 2 rounds vence.";
+  if(type==="Bate-volta") return "Empatou 1 a 1: desempate no bate-volta, com versos alternados. Pesa mais gastação, punchline e entrega.";
   if(type==="Livre") return f.un==="dupla" ? "Dupla contra dupla: os dois rimam e a química conta." : "Trio contra trio: os três rimam e a química conta.";
   return f.un==="dupla" ? "X1 de desempate: um MC de cada dupla, frente a frente." : "X1: um MC de cada lado, frente a frente. Cada MC só faz um X1 na série.";
 }
@@ -1382,7 +1482,7 @@ function batalhaHTML(){
     const wt = r.w==="a" ? A : B;
     const pa = r.w==="a" ? r.pct : 100-r.pct;
     const winnerName = r.x1 ? r.x1[r.w] : wt.name;
-    const titulo = r.type==="Solo" ? "1 contra 1" : r.x1 ? `X1 · ${esc(r.x1.a)} vs ${esc(r.x1.b)}` : "Livre";
+    const titulo = r.type==="Solo" ? "1 contra 1" : r.type==="Duelo" ? "45–90–45" : r.type==="Bate-volta" ? "Bate-volta (desempate)" : r.x1 ? `X1 · ${esc(r.x1.a)} vs ${esc(r.x1.b)}` : "Livre";
     return `<li class="rd ${r.w}${i===sr.rounds.length-1?" new":""}">
       <div class="h"><span class="rd-t">Round ${i+1} · ${titulo}</span><span class="rd-w side-${r.w}">${esc(winnerName)}</span></div>
       <div class="vote" role="img" aria-label="Votação da plateia: ${pa}% para ${esc(A.name)}, ${100-pa}% para ${esc(B.name)}"><u style="width:${pa}%"></u></div>
@@ -1399,7 +1499,7 @@ function batalhaHTML(){
       <p class="eyebrow">Do outro lado ainda podem ir: ${x1Left(sr,yk==="a"?"b":"a").map(esc).join(" · ")}</p>
       <div class="btn-row"><button type="button" class="btn secondary" data-act="simall">Simular o resto</button></div></section>`;
   } else {
-    const rotulo = next==="Solo" ? "1 contra 1" : next;
+    const rotulo = next==="Solo" ? "1 contra 1" : next==="Duelo" ? "45–90–45" : next;
     actions = `<section class="panel"><p class="eyebrow">Próximo: round ${sr.rounds.length+1} · ${rotulo}</p><p class="lead">${roundDesc(next)}</p><div class="btn-row"><button type="button" class="btn" data-act="round">Rodar round</button><button type="button" class="btn secondary" data-act="simall">Simular o resto</button></div></section>`;
   }
   return `
@@ -1423,7 +1523,41 @@ function statsTable(names, mvp, caption){
 function endButtons(){
   return `<div class="btn-row c"><button type="button" class="btn" data-act="again">Jogar de novo</button><button type="button" class="btn secondary" data-act="copy">Copiar resultado</button><button type="button" class="btn secondary" data-act="home">Início</button></div>`;
 }
+function trajetoriaHTML(hist){
+  return `<ol class="trajetoria">${hist.map(h=>`<li><span class="tj-e">${esc(h.nome)}</span><span class="tj-p ${h.place==="Campeão"||h.place==="Classificado"?"gold-txt":""}">${esc(h.place)}</span>${h.campeao&&h.place!=="Campeão"?`<span class="tj-c">Campeão: ${esc(h.campeao)}</span>`:""}</li>`).join("")}</ol>`;
+}
+function etapaHTML(){
+  const c = state.circ, h = c.hist[c.hist.length-1];
+  const msg = h.etapa==="regional" ? "Campeão da seletiva regional! A vaga no estadual é sua." :
+              h.etapa==="estadual" && h.place==="Campeão" ? "Campeão estadual! Vaga direta para o Nacional em Belo Horizonte." :
+              h.etapa==="estadual" ? `${h.place==="Vice"?"Vice":"Semifinalista"} estadual: ainda dá pra chegar ao Nacional pela repescagem.` :
+              "Classificado na repescagem! Você vai para o Nacional em Belo Horizonte.";
+  return `
+  <section class="panel center">
+    <p class="eyebrow">Duelo de MCs · ${esc(state.roster[0])}</p>
+    <h1 class="big win">${esc(h.place==="Classificado"?"Classificado":h.place)}</h1>
+    <p class="lead">${msg}</p>
+    <div class="btn-row c"><button type="button" class="btn" data-act="proxEtapa">Ir para ${c.next==="estadual"?"o Estadual":c.next==="repescagem"?"a Repescagem":"o Nacional"}</button></div>
+  </section>
+  <section class="panel"><h2>Sua campanha</h2>${trajetoriaHTML(c.hist)}</section>
+  <section class="panel"><h2>${esc(h.nome)}: chave</h2>${state.stages.map(stageList).join("")}</section>`;
+}
+function fimCircuitoHTML(){
+  const r = state.result, won = r.place==="Campeão Nacional";
+  return `
+  <section class="panel center">
+    <p class="eyebrow">Duelo de MCs · ${esc(state.roster[0])}</p>
+    <h1 class="big ${won?"win":""}">${won?"Campeão Nacional":"Fim da campanha"}</h1>
+    <p class="lead">${won?"Do bairro até Belo Horizonte: título nacional.":esc(r.place)+"."}</p>
+  </section>
+  <section class="panel"><h2>Sua campanha</h2>${trajetoriaHTML(r.hist)}</section>
+  <section class="panel"><h2>Seu MC</h2>${statsTable(state.roster, null, "Seu desempenho no circuito")}
+    ${isSelva(state)?`<div class="cands">${state.roster.map(n=>`<div class="cand static"><span class="nm">${esc(n)}</span><span class="ov">${MC[n].ov}<small>OVR</small></span>${barsHTML(MC[n])}</div>`).join("")}</div>`:""}</section>
+  <section class="panel"><h2>${esc(r.hist[r.hist.length-1].nome)}: chave</h2>${state.stages.map(stageList).join("")}</section>
+  ${endButtons()}`;
+}
 function fimHTML(){
+  if(state.result && state.result.circuito) return fimCircuitoHTML();
   const r = state.result, f = fmt(), solo = f.size===1;
   const won = r.place==="Campeão";
   const titulo = won ? (solo?"Campeão":"Campeões") : r.place==="Vice" ? (solo?"Vice-campeão":"Vice-campeões") : (solo?"Eliminado":"Eliminados");
@@ -1480,6 +1614,12 @@ function regrasHTML(){
     <ul>
       <li><b>Solo Tradicional:</b> 16 MCs, 1 contra 1 em MD3, com primeira fase, segunda fase, semifinal e final.</li>
       <li><b>Aniversário Coliseu:</b> 30 MCs em 10 trios, batalhas em MD5 (2 rounds livres e 3 X1). Na fase preliminar, 4 trios se enfrentam; os 2 vencedores se juntam aos 6 que entraram direto nas quartas de final. Depois vêm semifinal e grande final.</li>
+    </ul>
+    <h2>Duelo de MCs</h2>
+    <ul>
+      <li><b>Circuito:</b> você leva um MC por todas as etapas. Seletiva regional (16 MCs, mata-mata): só o campeão vai pro estadual. Estadual (16 campeões regionais): o campeão tem vaga direta no Nacional; vice e semifinalistas vão pra repescagem. Repescagem (10 MCs, 5 vagas): vença o seu confronto e vá pro Nacional. Nacional em Belo Horizonte: 32 MCs, mata-mata da primeira fase à final.</li>
+      <li><b>Nacional:</b> direto no Nacional, 32 MCs em mata-mata.</li>
+      <li><b>Rounds:</b> 45–90–45. Um MC ataca por 45 segundos; o outro tem 90 (45 pra responder e 45 pra atacar); o primeiro volta por mais 45 pra responder. Quem fechar 2 rounds vence. Se empatar 1 a 1, o desempate é no bate-volta (versos alternados), que pesa mais gastação, punchline e entrega.</li>
     </ul>
     <h2>Química</h2>
     <p>MCs que já foram trio campeão juntos rendem mais juntos. Quanto mais títulos juntos, maior o bônus.</p>
@@ -1756,10 +1896,10 @@ function legalAttachHandlers(){
    ========================================================== */
 
 const SCREENS = {
-  intro:introHTML, formato:formatoHTML, capitao:capitaoHTML, copaDraft:copaDraftHTML, lineup:lineupHTML, nome:nomeHTML, draft:draftHTML, chave:chaveHTML, batalha:batalhaHTML, fim:fimHTML,
+  intro:introHTML, etapa:etapaHTML, formato:formatoHTML, capitao:capitaoHTML, copaDraft:copaDraftHTML, lineup:lineupHTML, nome:nomeHTML, draft:draftHTML, chave:chaveHTML, batalha:batalhaHTML, fim:fimHTML,
   regras:regrasHTML, elenco:elencoHTML, historico:historicoHTML, legal:legalHTML,
 };
-const PHASE_TAGS = {intro:"Início", formato:"Formato", capitao:"Capitão", copaDraft:"Draft", lineup:"Escalação", nome:"Escalação", draft:"Escalação", chave:"Chave", batalha:"Batalha", fim:"Resultado",
+const PHASE_TAGS = {intro:"Início", etapa:"Circuito", formato:"Formato", capitao:"Capitão", copaDraft:"Draft", lineup:"Escalação", nome:"Escalação", draft:"Escalação", chave:"Chave", batalha:"Batalha", fim:"Resultado",
   regras:"Regras", elenco:"Elenco", historico:"Histórico", legal:"Informações"};
 
 function topbarHTML(){
@@ -1826,6 +1966,7 @@ function onAppClick(e){
   if(a==="pos"){ finishStage(); return; }
   if(a==="again"){ const f = state.fmt||"bda"; selvaPref = isSelva(state); startMode(FORMATS[f].liga); startFormat(f); return; }
   if(a==="lineup-ok"){ confirmLineup(); return; }
+  if(a==="proxEtapa"){ proxEtapa(); return; }
   if(a==="selva"){ selvaPref = !selvaPref; render(); focusSel('[data-act="selva"]'); announce(selvaPref?"Selva ligada: atributos escondidos.":"Selva desligada."); return; }
   if(a==="clearhist"){ try{ localStorage.removeItem(HIST_KEY); }catch(err){} render(); announce("Histórico apagado."); return; }
   if(a==="copy"){

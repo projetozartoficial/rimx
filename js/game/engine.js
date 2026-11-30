@@ -10,6 +10,8 @@ const pick = arr => arr[Math.floor(Math.random()*arr.length)];
 
 const ROUND_TYPES = {
   "Livre": {const:.16, flow:.13, metr:.11, ideo:.11, gast:.11, pres:.13, entr:.13, punch:.12, d:"Round livre: trio contra trio, os três rimam e a química conta. Pesa construção, flow, presença, entrega e punchline."},
+  "Duelo": {const:.15, flow:.10, metr:.10, ideo:.12, gast:.17, pres:.10, entr:.13, punch:.13, d:"Round 45–90–45."},
+  "Bate-volta": {const:.07, flow:.10, metr:.10, ideo:.08, gast:.22, pres:.10, entr:.15, punch:.18, d:"Bate-volta."},
   "Solo":  {const:.14, flow:.09, metr:.09, ideo:.12, gast:.19, pres:.10, entr:.14, punch:.13, d:"Round 1 contra 1."},
   "X1":    {const:.14, flow:.09, metr:.09, ideo:.12, gast:.19, pres:.10, entr:.14, punch:.13, d:"X1: um MC de cada trio, frente a frente. Pesa gastação, entrega, construção e punchline. Cada MC só faz um X1 na série."},
 };

@@ -62,7 +62,8 @@ function yourSeries(){ const st=state.stages[state.stageIdx]; return st && st.fi
 function startTournament(){
   const f = fmt();
   const you = {name:state.trioName, mcs:state.roster.slice(), you:true};
-  const ia = f.ia==="semanal" ? semanalField(new Set(state.roster)) : buildAITeams(f.teams-1, f.size, new Set(state.roster));
+  const ia = f.circuito ? [] : f.ia==="semanal" ? semanalField(new Set(state.roster)) : buildAITeams(f.teams-1, f.size, new Set(state.roster));
+  if(f.circuito){ startCircuito(); return; }
   state.trios = shuffle([you, ...ia]);
   if(f.fase==="grupos"){ startCopa(); return; }          // Jardim das Rimas: grupos + mata-mata
   if(f.fase==="preliminar"){                             // Aniversário Coliseu: só parte dos trios joga a preliminar
@@ -72,6 +73,76 @@ function startTournament(){
   state.stages = [pairUp([...Array(f.teams).keys()])];
   state.stageIdx = 0;
   state.screen = "chave"; render();
+}
+
+/* ---------- Duelo de MCs: circuito regional → estadual → (repescagem) → Nacional ---------- */
+function startCircuito(){
+  state.circ = {etapa:"regional", hist:[], usados:[], campEstadual:null, next:null};
+  startEtapa();
+}
+function circuitoField(etapa){
+  const c = state.circ, eu = state.roster[0];
+  const fora = new Set([eu, ...c.usados]);
+  const pool = MCS.filter(m=>!fora.has(m.name));
+  const forte = (k,sd) => pool.map(m=>({n:m.name, s:m.ov+gauss(sd)})).sort((a,b)=>b.s-a.s).slice(0,k).map(x=>x.n);
+  const n = ETAPAS[etapa].teams-1;
+  if(etapa==="regional")   return shuffle(pool.map(m=>m.name)).slice(0,n).map(x=>({x, tag:"Regional"}));
+  if(etapa==="estadual")   return forte(n,6).map(x=>({x, tag:"Campeão regional"}));
+  if(etapa==="repescagem") return forte(n,6).map((x,i)=>({x, tag:i%2?"Semifinalista estadual":"Vice estadual"}));
+  // Nacional: o campeão do seu estadual (se não foi você) + os mais fortes do resto.
+  const lista = c.campEstadual && c.campEstadual!==eu ? [c.campEstadual] : [];
+  forte(n+1,4).forEach(x=>{ if(lista.length<n && !lista.includes(x)) lista.push(x); });
+  return lista.map((x,i)=>({x, tag: i<27 ? "Campeão estadual" : "Repescagem"}));
+}
+function startEtapa(){
+  const c = state.circ, eu = state.roster[0];
+  const tagEu = {regional:"Você", estadual:"Campeão regional", repescagem:"Repescagem", nacional: c.hist.some(h=>h.etapa==="repescagem")?"Repescagem":"Campeão estadual"}[c.etapa];
+  state.trios = shuffle([{name:eu, mcs:[eu], you:true, tag:tagEu}, ...circuitoField(c.etapa).map(o=>({name:o.x, mcs:[o.x], tag:o.tag, you:false}))]);
+  state.stages = [pairUp([...Array(state.trios.length).keys()])];
+  state.stageIdx = 0; state.series = null;
+  state.screen = "chave"; render();
+}
+function endEtapa(){
+  const c = state.circ, y = youIdx(), last = lastStage();
+  let place, campeao;
+  if(c.etapa==="repescagem"){
+    place = state.stages[0].some(s=>s.winner===y) ? "Classificado" : "Eliminado";
+    campeao = null;
+  } else {
+    const final = state.stages[last][0];
+    campeao = state.trios[final.winner].name;
+    if(final.winner===y) place = "Campeão";
+    else if(final.a===y || final.b===y) place = "Vice";
+    else place = stageNames()[Math.max(...state.stages.map((st,i)=>st.some(s=>s.a===y||s.b===y)?i:0))];
+  }
+  c.hist.push({etapa:c.etapa, nome:ETAPAS[c.etapa].nome, place, campeao});
+  if(c.etapa==="estadual") c.campEstadual = campeao;
+  state.trios.forEach(t=>{ if(!t.you && !c.usados.includes(t.name)) c.usados.push(t.name); });
+  // Para onde vai?
+  let next = null;
+  if(c.etapa==="regional" && place==="Campeão") next = "estadual";
+  else if(c.etapa==="estadual") next = place==="Campeão" ? "nacional" : (place==="Vice" || place==="Semifinal") ? "repescagem" : null;
+  else if(c.etapa==="repescagem" && place==="Classificado") next = "nacional";
+  if(next){
+    if(next==="nacional" && c.campEstadual) c.usados = c.usados.filter(n=>n!==c.campEstadual);
+    c.next = next; state.screen = "etapa"; render(); return;
+  }
+  finishCircuito();
+}
+function proxEtapa(){
+  const c = state.circ;
+  if(!c || !c.next) return;
+  c.etapa = c.next; c.next = null;
+  startEtapa();
+}
+function finishCircuito(){
+  const c = state.circ, h = c.hist[c.hist.length-1];
+  let place;
+  if(h.etapa==="nacional") place = h.place==="Campeão" ? "Campeão Nacional" : h.place==="Vice" ? "Vice Nacional" : `Nacional · ${h.place}`;
+  else place = `${h.nome} · ${h.place==="Eliminado"?"eliminado":h.place}`;
+  state.result = {circuito:true, place, hist:c.hist.slice(), champ:h.campeao||"", champMcs:[], mvp:state.roster[0]};
+  pushHist({d:new Date().toISOString(), mode:state.mode, fmt:state.fmt, trio:state.roster[0], mcs:state.roster, place, champ:h.campeao||"", mvp:"", selva:state.selva});
+  state.screen = "fim"; render();
 }
 
 /* Aldeia Semanal: metade das vagas para convidados (os mais fortes), metade por sorteio. */
@@ -265,6 +336,7 @@ function mvpOf(names){
     .sort((a,b)=>b.v-a.v)[0];
 }
 function endTournament(){
+  if(state.circ){ endEtapa(); return; }
   const last = lastStage();
   const final = state.stages[last][0];
   const champ = trioByIdx(final.winner), vice = trioByIdx(final.winner===final.a ? final.b : final.a);
@@ -286,6 +358,7 @@ function endTournament(){
 
 function shareText(){
   const r = state.result, f = fmt();
+  if(r.circuito) return `Levei ${state.roster[0]} pelo circuito do Duelo de MCs no RIMX, da Zart Jogos: ${r.hist.map(h=>`${h.nome}: ${h.place}`).join(" → ")}.`;
   const quem = f.size===1 ? `Joguei com ${state.roster[0]}` : `Montei ${f.un==="dupla"?"a dupla":"o "+f.un} ${state.trioName} (${state.roster.join(", ")})`;
   return `${quem} e terminei como ${r.place} no RIMX (${f.nome}), da Zart Jogos. Campeão: ${r.champ}. MVP: ${r.mvp}.`;
 }

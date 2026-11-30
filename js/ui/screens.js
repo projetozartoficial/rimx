@@ -236,8 +236,9 @@ function chaveHTML(){
   const btn = voceJoga ? `Jogar ${curto}` : `Simular ${curto} (${f.un==="dupla"?"sua dupla folga":"seu "+f.un+" folga"})`;
   return `
   <section class="panel">
-    <p class="eyebrow">${esc(f.nome)} · ${nome} · melhor de ${f.plan.length}</p>
-    <h1 class="h1">${temFaseInicial()&&state.stageIdx<=GRUPOS_FIM?faseInicialNome():"Chave"}</h1>
+    <p class="eyebrow">${esc(f.nome)}${state.circ?" · "+ETAPAS[state.circ.etapa].nome:""} · ${nome} · melhor de ${f.plan.length}</p>
+    <h1 class="h1">${temFaseInicial()&&state.stageIdx<=GRUPOS_FIM?faseInicialNome():state.circ?ETAPAS[state.circ.etapa].nome:"Chave"}</h1>
+    ${state.circ&&state.circ.etapa==="repescagem"?`<p class="lead">Vices e semifinalistas estaduais disputam as últimas vagas do Nacional. Vença o seu confronto e você está em BH.</p>`:""}
     ${temFaseInicial()&&state.stageIdx<=GRUPOS_FIM?faseInicialHTML():""}
     <ul class="mt-list">${st.map(matchRow).join("")}</ul>
     ${f.fase==="preliminar"&&state.stageIdx===0?`<h2 class="mt-gap">Já classificados para as quartas</h2><ul class="mt-list">${[...Array(f.teams).keys()].slice(f.preliminar*2).map(i=>{ const t=state.trios[i]; return `<li class="mt direto ${t.you?"you":""}"><div class="t"><div class="tn">${esc(t.name)}${t.you?' <span class="you-tag">você</span>':""}${hiddenStats()?"":` <span class="eyebrow">${trioOv(t.mcs)}</span>`}</div><div class="tm">${t.mcs.map(esc).join(" · ")}</div></div></li>`; }).join("")}</ul>`:""}
@@ -251,6 +252,8 @@ function chaveHTML(){
 function roundDesc(type){
   const f = fmt();
   if(type==="Solo") return "Round 1 contra 1. Quem fechar 2 rounds primeiro vence.";
+  if(type==="Duelo") return "Round 45–90–45: um MC ataca por 45 segundos, o outro tem 90 (45 pra responder e 45 pra atacar) e o primeiro volta por mais 45 pra responder. Quem fechar 2 rounds vence.";
+  if(type==="Bate-volta") return "Empatou 1 a 1: desempate no bate-volta, com versos alternados. Pesa mais gastação, punchline e entrega.";
   if(type==="Livre") return f.un==="dupla" ? "Dupla contra dupla: os dois rimam e a química conta." : "Trio contra trio: os três rimam e a química conta.";
   return f.un==="dupla" ? "X1 de desempate: um MC de cada dupla, frente a frente." : "X1: um MC de cada lado, frente a frente. Cada MC só faz um X1 na série.";
 }
@@ -263,7 +266,7 @@ function batalhaHTML(){
     const wt = r.w==="a" ? A : B;
     const pa = r.w==="a" ? r.pct : 100-r.pct;
     const winnerName = r.x1 ? r.x1[r.w] : wt.name;
-    const titulo = r.type==="Solo" ? "1 contra 1" : r.x1 ? `X1 · ${esc(r.x1.a)} vs ${esc(r.x1.b)}` : "Livre";
+    const titulo = r.type==="Solo" ? "1 contra 1" : r.type==="Duelo" ? "45–90–45" : r.type==="Bate-volta" ? "Bate-volta (desempate)" : r.x1 ? `X1 · ${esc(r.x1.a)} vs ${esc(r.x1.b)}` : "Livre";
     return `<li class="rd ${r.w}${i===sr.rounds.length-1?" new":""}">
       <div class="h"><span class="rd-t">Round ${i+1} · ${titulo}</span><span class="rd-w side-${r.w}">${esc(winnerName)}</span></div>
       <div class="vote" role="img" aria-label="Votação da plateia: ${pa}% para ${esc(A.name)}, ${100-pa}% para ${esc(B.name)}"><u style="width:${pa}%"></u></div>
@@ -280,7 +283,7 @@ function batalhaHTML(){
       <p class="eyebrow">Do outro lado ainda podem ir: ${x1Left(sr,yk==="a"?"b":"a").map(esc).join(" · ")}</p>
       <div class="btn-row"><button type="button" class="btn secondary" data-act="simall">Simular o resto</button></div></section>`;
   } else {
-    const rotulo = next==="Solo" ? "1 contra 1" : next;
+    const rotulo = next==="Solo" ? "1 contra 1" : next==="Duelo" ? "45–90–45" : next;
     actions = `<section class="panel"><p class="eyebrow">Próximo: round ${sr.rounds.length+1} · ${rotulo}</p><p class="lead">${roundDesc(next)}</p><div class="btn-row"><button type="button" class="btn" data-act="round">Rodar round</button><button type="button" class="btn secondary" data-act="simall">Simular o resto</button></div></section>`;
   }
   return `
@@ -304,7 +307,41 @@ function statsTable(names, mvp, caption){
 function endButtons(){
   return `<div class="btn-row c"><button type="button" class="btn" data-act="again">Jogar de novo</button><button type="button" class="btn secondary" data-act="copy">Copiar resultado</button><button type="button" class="btn secondary" data-act="home">Início</button></div>`;
 }
+function trajetoriaHTML(hist){
+  return `<ol class="trajetoria">${hist.map(h=>`<li><span class="tj-e">${esc(h.nome)}</span><span class="tj-p ${h.place==="Campeão"||h.place==="Classificado"?"gold-txt":""}">${esc(h.place)}</span>${h.campeao&&h.place!=="Campeão"?`<span class="tj-c">Campeão: ${esc(h.campeao)}</span>`:""}</li>`).join("")}</ol>`;
+}
+function etapaHTML(){
+  const c = state.circ, h = c.hist[c.hist.length-1];
+  const msg = h.etapa==="regional" ? "Campeão da seletiva regional! A vaga no estadual é sua." :
+              h.etapa==="estadual" && h.place==="Campeão" ? "Campeão estadual! Vaga direta para o Nacional em Belo Horizonte." :
+              h.etapa==="estadual" ? `${h.place==="Vice"?"Vice":"Semifinalista"} estadual: ainda dá pra chegar ao Nacional pela repescagem.` :
+              "Classificado na repescagem! Você vai para o Nacional em Belo Horizonte.";
+  return `
+  <section class="panel center">
+    <p class="eyebrow">Duelo de MCs · ${esc(state.roster[0])}</p>
+    <h1 class="big win">${esc(h.place==="Classificado"?"Classificado":h.place)}</h1>
+    <p class="lead">${msg}</p>
+    <div class="btn-row c"><button type="button" class="btn" data-act="proxEtapa">Ir para ${c.next==="estadual"?"o Estadual":c.next==="repescagem"?"a Repescagem":"o Nacional"}</button></div>
+  </section>
+  <section class="panel"><h2>Sua campanha</h2>${trajetoriaHTML(c.hist)}</section>
+  <section class="panel"><h2>${esc(h.nome)}: chave</h2>${state.stages.map(stageList).join("")}</section>`;
+}
+function fimCircuitoHTML(){
+  const r = state.result, won = r.place==="Campeão Nacional";
+  return `
+  <section class="panel center">
+    <p class="eyebrow">Duelo de MCs · ${esc(state.roster[0])}</p>
+    <h1 class="big ${won?"win":""}">${won?"Campeão Nacional":"Fim da campanha"}</h1>
+    <p class="lead">${won?"Do bairro até Belo Horizonte: título nacional.":esc(r.place)+"."}</p>
+  </section>
+  <section class="panel"><h2>Sua campanha</h2>${trajetoriaHTML(r.hist)}</section>
+  <section class="panel"><h2>Seu MC</h2>${statsTable(state.roster, null, "Seu desempenho no circuito")}
+    ${isSelva(state)?`<div class="cands">${state.roster.map(n=>`<div class="cand static"><span class="nm">${esc(n)}</span><span class="ov">${MC[n].ov}<small>OVR</small></span>${barsHTML(MC[n])}</div>`).join("")}</div>`:""}</section>
+  <section class="panel"><h2>${esc(r.hist[r.hist.length-1].nome)}: chave</h2>${state.stages.map(stageList).join("")}</section>
+  ${endButtons()}`;
+}
 function fimHTML(){
+  if(state.result && state.result.circuito) return fimCircuitoHTML();
   const r = state.result, f = fmt(), solo = f.size===1;
   const won = r.place==="Campeão";
   const titulo = won ? (solo?"Campeão":"Campeões") : r.place==="Vice" ? (solo?"Vice-campeão":"Vice-campeões") : (solo?"Eliminado":"Eliminados");
@@ -361,6 +398,12 @@ function regrasHTML(){
     <ul>
       <li><b>Solo Tradicional:</b> 16 MCs, 1 contra 1 em MD3, com primeira fase, segunda fase, semifinal e final.</li>
       <li><b>Aniversário Coliseu:</b> 30 MCs em 10 trios, batalhas em MD5 (2 rounds livres e 3 X1). Na fase preliminar, 4 trios se enfrentam; os 2 vencedores se juntam aos 6 que entraram direto nas quartas de final. Depois vêm semifinal e grande final.</li>
+    </ul>
+    <h2>Duelo de MCs</h2>
+    <ul>
+      <li><b>Circuito:</b> você leva um MC por todas as etapas. Seletiva regional (16 MCs, mata-mata): só o campeão vai pro estadual. Estadual (16 campeões regionais): o campeão tem vaga direta no Nacional; vice e semifinalistas vão pra repescagem. Repescagem (10 MCs, 5 vagas): vença o seu confronto e vá pro Nacional. Nacional em Belo Horizonte: 32 MCs, mata-mata da primeira fase à final.</li>
+      <li><b>Nacional:</b> direto no Nacional, 32 MCs em mata-mata.</li>
+      <li><b>Rounds:</b> 45–90–45. Um MC ataca por 45 segundos; o outro tem 90 (45 pra responder e 45 pra atacar); o primeiro volta por mais 45 pra responder. Quem fechar 2 rounds vence. Se empatar 1 a 1, o desempate é no bate-volta (versos alternados), que pesa mais gastação, punchline e entrega.</li>
     </ul>
     <h2>Química</h2>
     <p>MCs que já foram trio campeão juntos rendem mais juntos. Quanto mais títulos juntos, maior o bônus.</p>
