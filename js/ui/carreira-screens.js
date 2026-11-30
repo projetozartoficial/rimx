@@ -46,7 +46,7 @@ function carHubHTML(){
   const car = state.car, ev = carEvento(car);
   const fimTemporada = !ev;
   const cal = car.cal.map((e,i)=>{
-    const h = car.historico.find(x=>x.ano===car.ano && x.evento===carEvNome(e));
+    const h = car.historico.find(x=>x.ano===car.ano && (x.idx===undefined ? x.evento===carEvNome(e) : x.idx===i));
     const status = i<car.evtIdx ? (h?h.place:"—") : i===car.evtIdx ? "Próximo" : carLiberado(car,e) ? "Liberado" : `Fama ${e.fama}`;
     const cls = i===car.evtIdx ? "agora" : i<car.evtIdx ? "feito" : carLiberado(car,e) ? "" : "travado";
     return `<li class="car-ev ${cls}"><span class="ce-n">${esc(carEvNome(e))}</span><span class="ce-s">${esc(status)}</span></li>`;
@@ -86,10 +86,10 @@ function carTreinoHTML(){
   </section>
   <section class="panel">
     <h2>${car.treinoPendente?"Treino: escolha uma habilidade":"Treino feito"}</h2>
-    <p class="lead">${car.treinoPendente?"O treino dá +3 numa habilidade (+2 se ela já estiver em 85 ou mais, +1 a partir de 92).":`Você tem ${car.pontos} ${car.pontos===1?"ponto":"pontos"} de experiência pra distribuir (+1 cada). A cada ${CAR_XP_POR_PONTO} de experiência você ganha mais 1.`}</p>
+    <p class="lead">${car.treinoPendente?"O treino dá +2 numa habilidade até 79 e +1 de 80 a 89. A partir de 90, só treino depois de evento grande rende (+1).":`Você tem ${car.pontos} ${car.pontos===1?"ponto":"pontos"} de experiência pra distribuir (+1 cada). A cada ${CAR_XP_POR_PONTO} de experiência você ganha mais 1.`}</p>
     <ul class="car-treino">${ATTRS.map(a=>{ const v = car.mc.at[a.k];
       const btn = car.treinoPendente
-        ? `<button type="button" class="btn sm" data-treino="${a.k}" ${v>=99?"disabled":""} aria-label="Treinar ${a.full}, hoje ${v}">Treinar +${carGanhoTreino(v)}</button>`
+        ? `<button type="button" class="btn sm" data-treino="${a.k}" ${v>=99||carGanhoTreino(v,u.grande)===0?"disabled":""} aria-label="Treinar ${a.full}, hoje ${v}">Treinar +${carGanhoTreino(v, u.grande)}</button>`
         : `<button type="button" class="btn secondary sm" data-ponto="${a.k}" ${car.pontos<=0||v>=99?"disabled":""} aria-label="Gastar 1 ponto em ${a.full}, hoje ${v}">+1</button>`;
       return `<li><span class="ct-n">${a.full}</span><span class="ct-v">${v}</span>${btn}</li>`; }).join("")}</ul>
     <p class="eyebrow">OVR atual: ${m.ov}</p>

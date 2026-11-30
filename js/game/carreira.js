@@ -8,8 +8,8 @@
 const CAR_KEY = "rimx_carreira_v1";
 const CAR_ANO_INICIAL = 2027;
 const CAR_TEMPORADAS = 10;
-const CAR_XP_POR_PONTO = 30;
-const CAR_ANOS_CRESCIMENTO = 6;   // nas 6 primeiras temporadas o MC ganha +1 em tudo ao virar o ano
+const CAR_XP_POR_PONTO = 60;
+const CAR_ANOS_CRESCIMENTO = 4;   // nas 4 primeiras temporadas o MC ganha +1 em tudo ao virar o ano
 
 /* Estilos de MC na criação: dão o perfil inicial das habilidades (média 65). */
 const CAR_ESTILOS = {
@@ -55,14 +55,26 @@ function carMontaPool(ev){
 
 /* Calendário de uma temporada. fama = mínimo para receber o convite. */
 function carCalendario(){
+  const rua = () => ({id:"rua", fmt:pick(CAR_RUA), nome:"Batalha de rua", fama:0, base:3});
   return [
-    {id:"semanal",       fmt:"semanal",       nome:"Aldeia Semanal",      fama:0,  base:8},
-    {id:"rua",           fmt:pick(CAR_RUA),   nome:"Batalha de rua",      fama:0,  base:8},
-    {id:"cup",           fmt:"cupSolo",       nome:"Aldeia Cup",          fama:15, base:9},
-    {id:"duelo",         fmt:"duelo",         nome:"Duelo de MCs",        fama:0,  base:0},
-    {id:"interestadual", fmt:"interestadual", nome:"Interestadual da BDA",fama:35, base:18},
-    {id:"bda",           fmt:"bda",           nome:"BDA de Aniversário",  fama:55, base:20},
-    {id:"fms",           fmt:"fms",           nome:"FMS",                 fama:75, base:25},
+    {id:"interestadual", fmt:"interestadual", nome:"Interestadual da BDA", fama:35, base:18},
+    rua(),
+    {id:"semanal",       fmt:"semanal",       nome:"Aldeia Semanal",       fama:0,  base:5},
+    {id:"cup",           fmt:"cupSolo",       nome:"Aldeia Cup",           fama:15, base:9},
+    rua(),
+    {id:"bda",           fmt:"bda",           nome:"BDA de Aniversário",   fama:55, base:20},
+    rua(),
+    {id:"fms",           fmt:"fms",           nome:"FMS",                  fama:75, base:25},
+    rua(),
+    {id:"duelo",         fmt:"duelo",         nome:"Circuito Duelo de MCs",fama:0,  base:0},
+    rua(),
+    {id:"coliseu",       fmt:"coliseuAniv",   nome:"Aniversário Coliseu",  fama:45, base:16},
+    rua(),
+    {id:"jardim",        fmt:"jardim",        nome:"Jardim das Rimas",     fama:40, base:14},
+    rua(),
+    {id:"copa",          fmt:"copa",          nome:"Copa Norte",           fama:50, base:16},
+    rua(),
+    rua(),
   ];
 }
 const carEvNome = ev => ev.id==="rua" ? FORMATS[ev.fmt].nome.replace(" · Solo Tradicional","").replace(" · Solo","") : ev.nome;
@@ -120,7 +132,7 @@ function carPularBloqueados(){
   const car = state.car;
   while(car.evtIdx < car.cal.length && !carLiberado(car, car.cal[car.evtIdx])){
     const ev = car.cal[car.evtIdx];
-    car.historico.push({ano:car.ano, evento:carEvNome(ev), place:"Sem convite", fama:0});
+    car.historico.push({ano:car.ano, idx:car.evtIdx, evento:carEvNome(ev), place:"Sem convite", fama:0});
     car.evtIdx++;
   }
 }
@@ -136,7 +148,8 @@ function carJogar(){
   state.fmt = ev.fmt; state.mode = f.liga;
   state.roster = [me];
   state.trioName = f.size===1 ? me : `Trio de ${me}`;
-  if(f.size>1){ state.screen = "draft"; drawCands(); render(); return; }   // BDA: você escolhe os parceiros
+  if(ev.fmt==="copa"){ state.trioName = `Time de ${me}`; pickCaptain(me); return; }   // Copa Norte: você é o capitão
+  if(f.size>1){ state.screen = "draft"; drawCands(); render(); return; }   // trios: você escolhe os parceiros
   startTournament();
 }
 
@@ -161,7 +174,7 @@ function carRecompensa(ev, r){
     return {fama:Math.round(ev.base*f), titulos: pos===1 ? ["FMS"] : []};
   }
   const f = fator[r.place] ?? 0.1;
-  return {fama:Math.max(1, Math.round(ev.base*f)), titulos: r.place==="Campeão" ? [carEvNome(ev)] : []};
+  return {fama:Math.round(ev.base*f), titulos: r.place==="Campeão" ? [carEvNome(ev)] : []};
 }
 function carVoltar(){
   const car = state.car, ev = carEvento(car), r = state.result;
@@ -170,16 +183,18 @@ function carVoltar(){
   const st = state.stats[me] || {rw:0};
   const rec = carRecompensa(ev, r);
   const campeao = rec.titulos.length>0;
-  const xp = 6*st.rw + 8 + (campeao ? 20 : 0);
+  const xp = 4*st.rw + 4 + (campeao ? 20 : 0);
   car.fama = Math.min(100, car.fama + rec.fama);
   car.xp += xp;
   while(car.xp >= CAR_XP_POR_PONTO){ car.xp -= CAR_XP_POR_PONTO; car.pontos++; }
   rec.titulos.forEach(t=>car.titulos.push(`${t} ${car.ano}`));
-  car.historico.push({ano:car.ano, evento:carEvNome(ev), place:r.place, fama:rec.fama, xp});
-  car.ultimo = {evento:carEvNome(ev), place:r.place, fama:rec.fama, xp, titulos:rec.titulos};
+  car.historico.push({ano:car.ano, idx:car.evtIdx, evento:carEvNome(ev), place:r.place, fama:rec.fama, xp});
+  car.ultimo = {evento:carEvNome(ev), place:r.place, fama:rec.fama, xp, titulos:rec.titulos, grande:ev.id!=="rua" && ev.id!=="semanal"};
   car.evtIdx++;
   car.treinoPendente = true;
   car.pool = null; car.novatos = null; car.novData = null;
+  // Se nenhuma habilidade pode subir nesse treino (todas em 90+ depois de evento pequeno), pula.
+  if(ATTRS.every(a=>carGanhoTreino(car.mc.at[a.k], car.ultimo.grande)===0 || car.mc.at[a.k]>=99)) car.treinoPendente = false;
   state = freshState(); state.car = car;
   carAtualizaMC(car);
   saveCar();
@@ -187,11 +202,13 @@ function carVoltar(){
 }
 
 /* ---------- Treino ---------- */
-const carGanhoTreino = v => v>=92 ? 1 : v>=85 ? 2 : 3;
+// Com 18 eventos por ano, o treino rende menos: +2 até 79, +1 de 80 a 89 e, a partir de 90, +1 só em treino de evento grande.
+const carGanhoTreino = (v, grande) => v>=90 ? (grande?1:0) : v>=80 ? 1 : 2;
 function carTreinar(k){
   const car = state.car;
   if(!car.treinoPendente || !(k in car.mc.at)) return;
-  car.mc.at[k] = Math.min(99, car.mc.at[k] + carGanhoTreino(car.mc.at[k]));
+  if(carGanhoTreino(car.mc.at[k], car.ultimo && car.ultimo.grande)===0) return;
+  car.mc.at[k] = Math.min(99, car.mc.at[k] + carGanhoTreino(car.mc.at[k], car.ultimo && car.ultimo.grande));
   car.treinoPendente = false;
   carAtualizaMC(car); saveCar(); render();
 }
