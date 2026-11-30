@@ -1506,8 +1506,9 @@ const CAR_NOVATO_MAX = 88;        // novatos (MCs fictícios) nunca passam de 88
 const CAR_DONO_DA_RODA = 95;
 
 /* Rivais em ascensão: MCs que evoluem durante a carreira, cada um até um teto diferente (máx. 96). */
-const CAR_RIVAIS = ["Derick","Tito","WL BXD","Vitu","Torvi","Valle"];
+const CAR_RIVAIS = ["Derick","Tito","WL BXD","Vitu","Torvi","Valle","Mano Ayron"];
 const CAR_RIVAL_TETO_MIN = 91, CAR_RIVAL_TETO_MAX = 96;
+const CAR_RIVAL_TETO_FIXO = {"Mano Ayron":97};   // teto próprio, fora do sorteio
 // Habilidades originais dos rivais (pra voltar ao normal fora da carreira).
 const RIVAIS_BASE = {};
 CAR_RIVAIS.forEach(n=>{ if(MC[n]) RIVAIS_BASE[n] = {at:{...MC[n].at}, ov:MC[n].ov}; });
@@ -1515,7 +1516,8 @@ function carNovosRivais(){
   // Tetos todos diferentes, sorteados entre 91 e 96.
   const tetos = shuffle([...Array(CAR_RIVAL_TETO_MAX-CAR_RIVAL_TETO_MIN+1).keys()].map(i=>CAR_RIVAL_TETO_MIN+i));
   const r = {};
-  CAR_RIVAIS.forEach((n,i)=>{ if(RIVAIS_BASE[n]) r[n] = {ov:RIVAIS_BASE[n].ov, teto:Math.max(RIVAIS_BASE[n].ov, tetos[i % tetos.length])}; });
+  CAR_RIVAIS.filter(n=>!CAR_RIVAL_TETO_FIXO[n]).forEach((n,i)=>{ if(RIVAIS_BASE[n]) r[n] = {ov:RIVAIS_BASE[n].ov, teto:Math.max(RIVAIS_BASE[n].ov, tetos[i % tetos.length])}; });
+  Object.entries(CAR_RIVAL_TETO_FIXO).forEach(([n,t])=>{ if(RIVAIS_BASE[n]) r[n] = {ov:RIVAIS_BASE[n].ov, teto:Math.max(RIVAIS_BASE[n].ov, t)}; });
   return r;
 }
 // Aplica o OVR atual de cada rival somando a diferença em todas as habilidades (mantém o estilo dele).
@@ -1618,6 +1620,8 @@ function apagarCar(){ try{ localStorage.removeItem(CAR_KEY); }catch(e){} }
 /* O MC criado entra no mapa MC (para o motor das batalhas), mas não no elenco dos rivais. */
 function carAtualizaMC(car){
   if(!car.rivais) car.rivais = carNovosRivais();   // carreiras salvas antes dessa versão
+  // Rivais novos entram em carreiras já em andamento.
+  const novos = carNovosRivais(); Object.keys(novos).forEach(n=>{ if(!car.rivais[n] && CAR_RIVAL_TETO_FIXO[n]) car.rivais[n] = novos[n]; });
   aplicarRivais(car.rivais);
   CAR_CONQ = car.conq ||= {}; CAR_PAIRS = car.quim ||= {};
   // Novatos do evento em andamento (salvos junto com a carreira).
@@ -2318,7 +2322,7 @@ function regrasHTML(){
       <li><b>Seu MC:</b> você cria nome, estado e estilo (Gastação, Ideológico, Técnico ou Showman). Começa com OVR 65, com as 2 habilidades do estilo mais altas.</li>
       <li><b>Temporada:</b> 14 temporadas, de 2027 a 2040, com 18 eventos cada, nesta ordem: Interestadual, batalha de rua, Aldeia Semanal, Aldeia Cup, batalha de rua, BDA de Aniversário, batalha de rua, FMS, batalha de rua, Circuito Duelo de MCs, batalha de rua, Aniversário Coliseu, batalha de rua, Jardim das Rimas, batalha de rua, Copa Norte e mais duas batalhas de rua.</li>
       <li><b>Fama e convites:</b> resultados dão fama. Aldeia Cup pede fama 15, Interestadual 35, Jardim das Rimas 40, Aniversário Coliseu 45, Copa Norte 50, BDA de Aniversário 55 e FMS 75. Sem a fama, o evento passa sem você.</li>
-      <li><b>Rivais em ascensão:</b> Derick, Tito, WL BXD, Vitu, Torvi e Valle evoluem durante a carreira, até +2 de OVR por temporada, cada um até um limite diferente entre 91 e 96, sorteado no começo da carreira.</li>
+      <li><b>Rivais em ascensão:</b> Derick, Tito, WL BXD, Vitu, Torvi e Valle evoluem durante a carreira, até +2 de OVR por temporada, cada um até um limite diferente entre 91 e 96, sorteado no começo da carreira. Mano Ayron também evolui, até 97.</li>
       <li><b>Tags da carreira:</b> quem for campeão de um evento durante a carreira (você ou qualquer outro MC) ganha a tag, como "Campeão BDA de Aniversário 2028". Nos eventos em equipe, o MVP ganha "MVP" do evento. O Nacional sai todo ano, mesmo se você cair antes.</li>
       <li><b>Campeões juntos:</b> MCs que ganham um título em equipe juntos na carreira ganham química (+1,5 por título, até +4 no time), igual aos trios campeões da história.</li>
       <li><b>Dono da Roda:</b> quando o seu MC chega a 95 de OVR, desbloqueia essa habilidade especial: +4 em todos os rounds, em qualquer formato. Ela fica pra sempre.</li>

@@ -13,8 +13,9 @@ const CAR_NOVATO_MAX = 88;        // novatos (MCs fictícios) nunca passam de 88
 const CAR_DONO_DA_RODA = 95;
 
 /* Rivais em ascensão: MCs que evoluem durante a carreira, cada um até um teto diferente (máx. 96). */
-const CAR_RIVAIS = ["Derick","Tito","WL BXD","Vitu","Torvi","Valle"];
+const CAR_RIVAIS = ["Derick","Tito","WL BXD","Vitu","Torvi","Valle","Mano Ayron"];
 const CAR_RIVAL_TETO_MIN = 91, CAR_RIVAL_TETO_MAX = 96;
+const CAR_RIVAL_TETO_FIXO = {"Mano Ayron":97};   // teto próprio, fora do sorteio
 // Habilidades originais dos rivais (pra voltar ao normal fora da carreira).
 const RIVAIS_BASE = {};
 CAR_RIVAIS.forEach(n=>{ if(MC[n]) RIVAIS_BASE[n] = {at:{...MC[n].at}, ov:MC[n].ov}; });
@@ -22,7 +23,8 @@ function carNovosRivais(){
   // Tetos todos diferentes, sorteados entre 91 e 96.
   const tetos = shuffle([...Array(CAR_RIVAL_TETO_MAX-CAR_RIVAL_TETO_MIN+1).keys()].map(i=>CAR_RIVAL_TETO_MIN+i));
   const r = {};
-  CAR_RIVAIS.forEach((n,i)=>{ if(RIVAIS_BASE[n]) r[n] = {ov:RIVAIS_BASE[n].ov, teto:Math.max(RIVAIS_BASE[n].ov, tetos[i % tetos.length])}; });
+  CAR_RIVAIS.filter(n=>!CAR_RIVAL_TETO_FIXO[n]).forEach((n,i)=>{ if(RIVAIS_BASE[n]) r[n] = {ov:RIVAIS_BASE[n].ov, teto:Math.max(RIVAIS_BASE[n].ov, tetos[i % tetos.length])}; });
+  Object.entries(CAR_RIVAL_TETO_FIXO).forEach(([n,t])=>{ if(RIVAIS_BASE[n]) r[n] = {ov:RIVAIS_BASE[n].ov, teto:Math.max(RIVAIS_BASE[n].ov, t)}; });
   return r;
 }
 // Aplica o OVR atual de cada rival somando a diferença em todas as habilidades (mantém o estilo dele).
@@ -125,6 +127,8 @@ function apagarCar(){ try{ localStorage.removeItem(CAR_KEY); }catch(e){} }
 /* O MC criado entra no mapa MC (para o motor das batalhas), mas não no elenco dos rivais. */
 function carAtualizaMC(car){
   if(!car.rivais) car.rivais = carNovosRivais();   // carreiras salvas antes dessa versão
+  // Rivais novos entram em carreiras já em andamento.
+  const novos = carNovosRivais(); Object.keys(novos).forEach(n=>{ if(!car.rivais[n] && CAR_RIVAL_TETO_FIXO[n]) car.rivais[n] = novos[n]; });
   aplicarRivais(car.rivais);
   CAR_CONQ = car.conq ||= {}; CAR_PAIRS = car.quim ||= {};
   // Novatos do evento em andamento (salvos junto com a carreira).
