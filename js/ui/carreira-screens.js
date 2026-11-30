@@ -6,6 +6,7 @@ function carBarra(v, max, rotulo){
   const pct = Math.round(100*Math.min(v,max)/max);
   return `<div class="car-bar" role="img" aria-label="${esc(rotulo)}: ${v} de ${max}"><u style="width:${pct}%"></u></div>`;
 }
+const carMvpsBda = car => (((car.conq||{})[car.mc.name]||{})["MVP BDA de Aniversário"]||[]).length;
 function carMcCard(car){
   const m = MC[car.mc.name];
   return `<div class="cand static car-mc">
@@ -60,7 +61,9 @@ function carHubHTML(){
     <div class="car-stats">
       <div><span class="eyebrow">Fama</span><b>${car.fama}</b>${carBarra(car.fama,100,"Fama")}</div>
       <div><span class="eyebrow">Experiência</span><b>${car.xp}/${CAR_XP_POR_PONTO}</b>${carBarra(car.xp,CAR_XP_POR_PONTO,"Experiência até o próximo ponto")}</div>
-      <div><span class="eyebrow">Títulos · MVPs</span><b>${car.titulos.length} · ${car.mvps||0}</b></div>
+      <div><span class="eyebrow">Títulos</span><b>${car.titulos.length}</b></div>
+      <div><span class="eyebrow">MVPs</span><b>${Math.max(0,(car.mvps||0)-carMvpsBda(car))}</b></div>
+      <div><span class="eyebrow">MVPs da BDA</span><b>${carMvpsBda(car)}</b></div>
     </div>
   </section>
   <section class="panel">

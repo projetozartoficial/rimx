@@ -1902,8 +1902,8 @@ function achChips(m){
   if(m.fms==="camp") c.push(`<span class="chip gold">Campeão FMS</span>`);
   if(m.iTitles.length) c.push(`<span class="chip gold">Campeão Interestadual ${m.iTitles.join(", ")}</span>`);
   if(m.lTitles.length) c.push(`<span class="chip gold">Campeão Liga dos MC's ${m.lTitles.join(", ")}</span>`);
-  if(m.titles.length) c.push(`<span class="chip gold">${m.titles.length}× campeão de trio</span>`);
-  if(m.mvps.length) c.push(`<span class="chip gold">${m.mvps.length}× MVP</span>`);
+  if(m.titles.length) c.push(`<span class="chip gold">${m.titles.length>1?m.titles.length+"× ":""}Campeão BDA ${m.titles.join(", ")}</span>`);
+  if(m.mvps.length) c.push(`<span class="chip gold">${m.mvps.length>1?m.mvps.length+"× ":""}MVP BDA ${m.mvps.join(", ")}</span>`);
   if(estN(m.x.est)) c.push(`<span class="chip gold">Campeão estadual${m.x.uf?" "+m.x.uf:""} ${estTxt(m.x.est)}</span>`);
   if(m.x.rb) c.push(`<span class="chip gold">Campeão Red Bull FrancaMente ${m.x.rbAno}</span>`);
   return c.join("") + carConqChips(m.name);
@@ -2480,6 +2480,7 @@ function carBarra(v, max, rotulo){
   const pct = Math.round(100*Math.min(v,max)/max);
   return `<div class="car-bar" role="img" aria-label="${esc(rotulo)}: ${v} de ${max}"><u style="width:${pct}%"></u></div>`;
 }
+const carMvpsBda = car => (((car.conq||{})[car.mc.name]||{})["MVP BDA de Aniversário"]||[]).length;
 function carMcCard(car){
   const m = MC[car.mc.name];
   return `<div class="cand static car-mc">
@@ -2534,7 +2535,9 @@ function carHubHTML(){
     <div class="car-stats">
       <div><span class="eyebrow">Fama</span><b>${car.fama}</b>${carBarra(car.fama,100,"Fama")}</div>
       <div><span class="eyebrow">Experiência</span><b>${car.xp}/${CAR_XP_POR_PONTO}</b>${carBarra(car.xp,CAR_XP_POR_PONTO,"Experiência até o próximo ponto")}</div>
-      <div><span class="eyebrow">Títulos · MVPs</span><b>${car.titulos.length} · ${car.mvps||0}</b></div>
+      <div><span class="eyebrow">Títulos</span><b>${car.titulos.length}</b></div>
+      <div><span class="eyebrow">MVPs</span><b>${Math.max(0,(car.mvps||0)-carMvpsBda(car))}</b></div>
+      <div><span class="eyebrow">MVPs da BDA</span><b>${carMvpsBda(car)}</b></div>
     </div>
   </section>
   <section class="panel">

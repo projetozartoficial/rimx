@@ -13,8 +13,8 @@ function achChips(m){
   if(m.fms==="camp") c.push(`<span class="chip gold">Campeão FMS</span>`);
   if(m.iTitles.length) c.push(`<span class="chip gold">Campeão Interestadual ${m.iTitles.join(", ")}</span>`);
   if(m.lTitles.length) c.push(`<span class="chip gold">Campeão Liga dos MC's ${m.lTitles.join(", ")}</span>`);
-  if(m.titles.length) c.push(`<span class="chip gold">${m.titles.length}× campeão de trio</span>`);
-  if(m.mvps.length) c.push(`<span class="chip gold">${m.mvps.length}× MVP</span>`);
+  if(m.titles.length) c.push(`<span class="chip gold">${m.titles.length>1?m.titles.length+"× ":""}Campeão BDA ${m.titles.join(", ")}</span>`);
+  if(m.mvps.length) c.push(`<span class="chip gold">${m.mvps.length>1?m.mvps.length+"× ":""}MVP BDA ${m.mvps.join(", ")}</span>`);
   if(estN(m.x.est)) c.push(`<span class="chip gold">Campeão estadual${m.x.uf?" "+m.x.uf:""} ${estTxt(m.x.est)}</span>`);
   if(m.x.rb) c.push(`<span class="chip gold">Campeão Red Bull FrancaMente ${m.x.rbAno}</span>`);
   return c.join("") + carConqChips(m.name);
