@@ -100,7 +100,7 @@ const ELENCO = [
   "Winnit","Vinicius ZN","Tubarão","Devilzinha","Naia","Sofia","Valle","Acuca","Ravena","Magrão",
   "Gomes","Tito","Levinsk","Jhony MC","Malagueta","Torvi","Baueb","Luh do Click",
   "Yoga","Youngui","Lecroy","Derick","Blackout","Lili","Maria ZN","Zuluzão",
-  "Black Panter","Schuller","BMO","Mikezin","Nicolas Walter","Leozin","Killua","Nle Doprê","Ike","Btc",
+  "Black Panter","Schuller","BMO","Mikezin","Nicolas Walter","Leozin","Killua","Nle Doprê","Ike","Btc","Glaubin",
   /* Campeões do Interestadual */
   "Chris MC",
 ];
@@ -128,7 +128,7 @@ const OVR_FIXO = { "Noventa":89, "Bask":87, "Tavin":86, "WL BXD":89, "MT":85, "B
   "Naia":87, "Sofia":86, "Valle":89, "Acuca":87, "Ravena":86, "Magrão":88, "Gomes":87, "Tito":90,
   "Levinsk":89, "Jhony MC":89, "Malagueta":86, "Torvi":89, "Baueb":82, "Luh do Click":82,
   "Yoga":86, "Youngui":87, "Lecroy":86, "Derick":87, "Blackout":88, "Lili":86, "Maria ZN":87, "Zuluzão":85,
-  "Black Panter":87, "Schuller":85, "BMO":85, "Mikezin":85, "Nicolas Walter":85, "Leozin":88, "Killua":87, "Nle Doprê":88, "Ike":89, "Btc":91 };
+  "Black Panter":87, "Schuller":85, "BMO":85, "Mikezin":85, "Nicolas Walter":85, "Leozin":88, "Killua":87, "Nle Doprê":88, "Ike":89, "Btc":91, "Glaubin":87 };
 /* Habilidade que é o ponto mais forte do MC (fica bem acima do OVR). */
 const PONTO_FORTE = { "Malagueta":"gast", "Torvi":"gast", "Derick":"flow", "Schuller":"gast" };
 /* Selos extras (prêmios e apelidos). */
