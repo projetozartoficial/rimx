@@ -341,3 +341,6 @@ button:focus:not(:focus-visible){outline:none;}
   tr.lider th{color:var(--gold);}
   tr.you-row{background:var(--bg-elevated);}
   .mt .tm s{color:var(--muted);}
+  .mt.direto{grid-template-columns:1fr;}
+  .mt.direto .t:last-child{text-align:left;}
+  .mt-gap{margin-top:16px;}

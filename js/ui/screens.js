@@ -240,6 +240,7 @@ function chaveHTML(){
     <h1 class="h1">${temFaseInicial()&&state.stageIdx<=GRUPOS_FIM?faseInicialNome():"Chave"}</h1>
     ${temFaseInicial()&&state.stageIdx<=GRUPOS_FIM?faseInicialHTML():""}
     <ul class="mt-list">${st.map(matchRow).join("")}</ul>
+    ${f.fase==="preliminar"&&state.stageIdx===0?`<h2 class="mt-gap">Já classificados para as quartas</h2><ul class="mt-list">${[...Array(f.teams).keys()].slice(f.preliminar*2).map(i=>{ const t=state.trios[i]; return `<li class="mt direto ${t.you?"you":""}"><div class="t"><div class="tn">${esc(t.name)}${t.you?' <span class="you-tag">você</span>':""}${hiddenStats()?"":` <span class="eyebrow">${trioOv(t.mcs)}</span>`}</div><div class="tm">${t.mcs.map(esc).join(" · ")}</div></div></li>`; }).join("")}</ul>`:""}
     <div class="btn-row"><button type="button" class="btn" data-act="jogar">${btn}</button></div>
   </section>
   ${temFaseInicial()&&state.stageIdx>GRUPOS_FIM?`<section class="panel"><h2>${faseInicialNome()}</h2>${faseInicialHTML()}</section>`:""}
@@ -355,6 +356,11 @@ function regrasHTML(){
       <li><b>Solo Tradicional:</b> 16 MCs, 1 contra 1 em MD3, com primeira fase, segunda fase, semifinal e final.</li>
       <li><b>Dupla Tradicional:</b> 16 duplas em MD3; rounds 1 e 2 de dupla contra dupla e, se empatar, um X1.</li>
       <li><b>Jardim das Rimas (Ana Rosa):</b> edição especial em trios (3x3) com 12 trios, 36 MCs. Fase de grupos (4 grupos de 3, todos contra todos); o 1º de cada grupo vai pra semifinal. Batalhas no formato BDA: MD5 com 2 rounds livres e 3 X1.</li>
+    </ul>
+    <h2>Batalha do Tanque e Batalha do Coliseu</h2>
+    <ul>
+      <li><b>Solo Tradicional:</b> 16 MCs, 1 contra 1 em MD3, com primeira fase, segunda fase, semifinal e final.</li>
+      <li><b>Aniversário Coliseu:</b> 30 MCs em 10 trios, batalhas em MD5 (2 rounds livres e 3 X1). Na fase preliminar, 4 trios se enfrentam; os 2 vencedores se juntam aos 6 que entraram direto nas quartas de final. Depois vêm semifinal e grande final.</li>
     </ul>
     <h2>Química</h2>
     <p>MCs que já foram trio campeão juntos rendem mais juntos. Quanto mais títulos juntos, maior o bônus.</p>

@@ -65,6 +65,10 @@ function startTournament(){
   const ia = f.ia==="semanal" ? semanalField(new Set(state.roster)) : buildAITeams(f.teams-1, f.size, new Set(state.roster));
   state.trios = shuffle([you, ...ia]);
   if(f.fase==="grupos"){ startCopa(); return; }          // Jardim das Rimas: grupos + mata-mata
+  if(f.fase==="preliminar"){                             // Aniversário Coliseu: só parte dos trios joga a preliminar
+    state.stages = [pairUp([...Array(f.preliminar*2).keys()])];
+    state.stageIdx = 0; state.screen = "chave"; render(); return;
+  }
   state.stages = [pairUp([...Array(f.teams).keys()])];
   state.stageIdx = 0;
   state.screen = "chave"; render();
@@ -214,6 +218,13 @@ function advanceFrom(i){
     if(i<GRUPOS_FIM) return state.stages[i+1];
     if(i===GRUPOS_FIM){ const w = groupWinners(); return [newSeries(w[0],w[2]), newSeries(w[1],w[3])]; }
   }
+  if(fase==="preliminar" && i===0){
+    // Vencedores da preliminar + quem entrou direto; cada vencedor pega um dos que entraram direto.
+    const w = state.stages[0].map(s=>s.winner);
+    const diretos = [...Array(fmt().teams).keys()].slice(fmt().preliminar*2);
+    const ordem = []; w.forEach((x,k)=>ordem.push(x, diretos[k])); ordem.push(...diretos.slice(w.length));
+    return pairUp(ordem);
+  }
   if(fase==="suico"){
     if(i<GRUPOS_FIM) return swissPairing();
     if(i===GRUPOS_FIM){ const t = swissTop4(); return [newSeries(t[0],t[3]), newSeries(t[1],t[2])]; }
@@ -223,7 +234,8 @@ function advanceFrom(i){
 function aliveAfter(i){
   const y = youIdx();
   const fase = fmt().fase;
-  if(fase && i<GRUPOS_FIM) return true;
+  if(fase==="preliminar" && i===0) return !state.stages[0].some(s=>(s.a===y||s.b===y) && s.winner!==y);
+  if((fase==="grupos"||fase==="suico") && i<GRUPOS_FIM) return true;
   if(fase==="grupos" && i===GRUPOS_FIM) return groupWinners().includes(y);
   if(fase==="suico" && i===GRUPOS_FIM) return swissTop4().includes(y);
   return state.stages[i].some(s=>s.winner===y);
@@ -263,7 +275,7 @@ function endTournament(){
   else {
     const maxI = Math.max(...state.stages.map((st,i)=>st.some(s=>s.a===y||s.b===y)?i:0));
     const fase = fmt().fase;
-    place = fase && maxI<=GRUPOS_FIM ? (fase==="grupos" ? "Fase de grupos" : "Fase suíça") : stageNames()[maxI];
+    place = (fase==="grupos"||fase==="suico") && maxI<=GRUPOS_FIM ? (fase==="grupos" ? "Fase de grupos" : "Fase suíça") : stageNames()[maxI];
   }
   const mvp = mvpOf(champ.mcs);
   state.result = {place, champ:champ.name, champMcs:champ.mcs, vice:vice.name,

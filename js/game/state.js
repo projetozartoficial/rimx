@@ -66,6 +66,12 @@ Object.assign(FORMATS, {
   jardim:{liga:"anarosa", fase:"grupos", nome:"Batalha do Ana Rosa · Jardim das Rimas", curto:"Jardim das Rimas", size:3, teams:12, plan:PLANO_BDA, x1Unico:true,
           stages:["Grupos · Rodada 1","Grupos · Rodada 2","Grupos · Rodada 3","Semifinal","Final"],
           un:"trio", Un:"Trio", seu:"Seu Trio", do:"do trio", fechado:"Trio fechado", prefixo:"Trio de ", grupos:4},
+  tanqueSolo:  tradicional("solo", "tanque",  "Batalha do Tanque · Solo Tradicional",  "Tanque Solo"),
+  coliseuSolo: tradicional("solo", "coliseu", "Batalha do Coliseu · Solo Tradicional", "Coliseu Solo"),
+  // 10 trios: fase preliminar com 4 trios (2 confrontos); os 2 vencedores se juntam aos 6 que entram direto nas quartas.
+  coliseuAniv:{liga:"coliseu", fase:"preliminar", preliminar:2, nome:"Batalha do Coliseu · Aniversário Coliseu", curto:"Aniversário Coliseu", size:3, teams:10, plan:PLANO_BDA, x1Unico:true,
+          stages:["Fase Preliminar","Quartas de Final","Semifinal","Grande Final"],
+          un:"trio", Un:"Trio", seu:"Seu Trio", do:"do trio", fechado:"Trio fechado", prefixo:"Trio de "},
 });
 /* Ligas (tela inicial) e os formatos de cada uma, na ordem do menu. */
 const LIGAS = {
@@ -85,13 +91,18 @@ const LIGAS = {
     ["arSolo","Solo Tradicional","16 MCs, 1 contra 1 em MD3: primeira fase, segunda fase, semifinal e final"],
     ["arDuplas","Dupla Tradicional","16 duplas em MD3: 2 rounds de dupla e X1 de desempate"],
     ["jardim","Jardim das Rimas","Edição especial em trios (3x3): 12 trios, fase de grupos e mata-mata, MD5"]]},
+  tanque:{nome:"Batalha do Tanque", formatos:[
+    ["tanqueSolo","Solo Tradicional","16 MCs, 1 contra 1 em MD3: primeira fase, segunda fase, semifinal e final"]]},
+  coliseu:{nome:"Batalha do Coliseu", formatos:[
+    ["coliseuSolo","Solo Tradicional","16 MCs, 1 contra 1 em MD3: primeira fase, segunda fase, semifinal e final"],
+    ["coliseuAniv","Aniversário Coliseu","30 MCs em 10 trios, MD5: fase preliminar, quartas, semifinal e grande final"]]},
 };
 const fmtOf = st => FORMATS[(st && st.fmt) || "bda"] || FORMATS.bda;
 const fmt = () => fmtOf(state);
 const stageNames = () => fmt().stages;
 const lastStage = () => fmt().stages.length-1;
 const GRUPOS_FIM = 2;   // Copa Norte (grupos) e Aldeia Cup (suíço): rodadas 0..2 vêm antes do mata-mata
-const temFaseInicial = () => !!fmt().fase;
+const temFaseInicial = () => fmt().fase==="grupos" || fmt().fase==="suico";
 // Nome do modo/formato com " · Selva" quando a Selva estiver ligada.
 const modeLabel = st => fmtOf(st).nome;
 const modeTag = st => modeLabel(st) + (isSelva(st) ? " · Selva" : "");

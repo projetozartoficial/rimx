@@ -361,6 +361,9 @@ button:focus:not(:focus-visible){outline:none;}
   tr.lider th{color:var(--gold);}
   tr.you-row{background:var(--bg-elevated);}
   .mt .tm s{color:var(--muted);}
+  .mt.direto{grid-template-columns:1fr;}
+  .mt.direto .t:last-child{text-align:left;}
+  .mt-gap{margin-top:16px;}
 </style>
 </head>
 <body>
@@ -671,6 +674,12 @@ Object.assign(FORMATS, {
   jardim:{liga:"anarosa", fase:"grupos", nome:"Batalha do Ana Rosa · Jardim das Rimas", curto:"Jardim das Rimas", size:3, teams:12, plan:PLANO_BDA, x1Unico:true,
           stages:["Grupos · Rodada 1","Grupos · Rodada 2","Grupos · Rodada 3","Semifinal","Final"],
           un:"trio", Un:"Trio", seu:"Seu Trio", do:"do trio", fechado:"Trio fechado", prefixo:"Trio de ", grupos:4},
+  tanqueSolo:  tradicional("solo", "tanque",  "Batalha do Tanque · Solo Tradicional",  "Tanque Solo"),
+  coliseuSolo: tradicional("solo", "coliseu", "Batalha do Coliseu · Solo Tradicional", "Coliseu Solo"),
+  // 10 trios: fase preliminar com 4 trios (2 confrontos); os 2 vencedores se juntam aos 6 que entram direto nas quartas.
+  coliseuAniv:{liga:"coliseu", fase:"preliminar", preliminar:2, nome:"Batalha do Coliseu · Aniversário Coliseu", curto:"Aniversário Coliseu", size:3, teams:10, plan:PLANO_BDA, x1Unico:true,
+          stages:["Fase Preliminar","Quartas de Final","Semifinal","Grande Final"],
+          un:"trio", Un:"Trio", seu:"Seu Trio", do:"do trio", fechado:"Trio fechado", prefixo:"Trio de "},
 });
 /* Ligas (tela inicial) e os formatos de cada uma, na ordem do menu. */
 const LIGAS = {
@@ -690,13 +699,18 @@ const LIGAS = {
     ["arSolo","Solo Tradicional","16 MCs, 1 contra 1 em MD3: primeira fase, segunda fase, semifinal e final"],
     ["arDuplas","Dupla Tradicional","16 duplas em MD3: 2 rounds de dupla e X1 de desempate"],
     ["jardim","Jardim das Rimas","Edição especial em trios (3x3): 12 trios, fase de grupos e mata-mata, MD5"]]},
+  tanque:{nome:"Batalha do Tanque", formatos:[
+    ["tanqueSolo","Solo Tradicional","16 MCs, 1 contra 1 em MD3: primeira fase, segunda fase, semifinal e final"]]},
+  coliseu:{nome:"Batalha do Coliseu", formatos:[
+    ["coliseuSolo","Solo Tradicional","16 MCs, 1 contra 1 em MD3: primeira fase, segunda fase, semifinal e final"],
+    ["coliseuAniv","Aniversário Coliseu","30 MCs em 10 trios, MD5: fase preliminar, quartas, semifinal e grande final"]]},
 };
 const fmtOf = st => FORMATS[(st && st.fmt) || "bda"] || FORMATS.bda;
 const fmt = () => fmtOf(state);
 const stageNames = () => fmt().stages;
 const lastStage = () => fmt().stages.length-1;
 const GRUPOS_FIM = 2;   // Copa Norte (grupos) e Aldeia Cup (suíço): rodadas 0..2 vêm antes do mata-mata
-const temFaseInicial = () => !!fmt().fase;
+const temFaseInicial = () => fmt().fase==="grupos" || fmt().fase==="suico";
 // Nome do modo/formato com " · Selva" quando a Selva estiver ligada.
 const modeLabel = st => fmtOf(st).nome;
 const modeTag = st => modeLabel(st) + (isSelva(st) ? " · Selva" : "");
@@ -878,6 +892,10 @@ function startTournament(){
   const ia = f.ia==="semanal" ? semanalField(new Set(state.roster)) : buildAITeams(f.teams-1, f.size, new Set(state.roster));
   state.trios = shuffle([you, ...ia]);
   if(f.fase==="grupos"){ startCopa(); return; }          // Jardim das Rimas: grupos + mata-mata
+  if(f.fase==="preliminar"){                             // Aniversário Coliseu: só parte dos trios joga a preliminar
+    state.stages = [pairUp([...Array(f.preliminar*2).keys()])];
+    state.stageIdx = 0; state.screen = "chave"; render(); return;
+  }
   state.stages = [pairUp([...Array(f.teams).keys()])];
   state.stageIdx = 0;
   state.screen = "chave"; render();
@@ -1027,6 +1045,13 @@ function advanceFrom(i){
     if(i<GRUPOS_FIM) return state.stages[i+1];
     if(i===GRUPOS_FIM){ const w = groupWinners(); return [newSeries(w[0],w[2]), newSeries(w[1],w[3])]; }
   }
+  if(fase==="preliminar" && i===0){
+    // Vencedores da preliminar + quem entrou direto; cada vencedor pega um dos que entraram direto.
+    const w = state.stages[0].map(s=>s.winner);
+    const diretos = [...Array(fmt().teams).keys()].slice(fmt().preliminar*2);
+    const ordem = []; w.forEach((x,k)=>ordem.push(x, diretos[k])); ordem.push(...diretos.slice(w.length));
+    return pairUp(ordem);
+  }
   if(fase==="suico"){
     if(i<GRUPOS_FIM) return swissPairing();
     if(i===GRUPOS_FIM){ const t = swissTop4(); return [newSeries(t[0],t[3]), newSeries(t[1],t[2])]; }
@@ -1036,7 +1061,8 @@ function advanceFrom(i){
 function aliveAfter(i){
   const y = youIdx();
   const fase = fmt().fase;
-  if(fase && i<GRUPOS_FIM) return true;
+  if(fase==="preliminar" && i===0) return !state.stages[0].some(s=>(s.a===y||s.b===y) && s.winner!==y);
+  if((fase==="grupos"||fase==="suico") && i<GRUPOS_FIM) return true;
   if(fase==="grupos" && i===GRUPOS_FIM) return groupWinners().includes(y);
   if(fase==="suico" && i===GRUPOS_FIM) return swissTop4().includes(y);
   return state.stages[i].some(s=>s.winner===y);
@@ -1076,7 +1102,7 @@ function endTournament(){
   else {
     const maxI = Math.max(...state.stages.map((st,i)=>st.some(s=>s.a===y||s.b===y)?i:0));
     const fase = fmt().fase;
-    place = fase && maxI<=GRUPOS_FIM ? (fase==="grupos" ? "Fase de grupos" : "Fase suíça") : stageNames()[maxI];
+    place = (fase==="grupos"||fase==="suico") && maxI<=GRUPOS_FIM ? (fase==="grupos" ? "Fase de grupos" : "Fase suíça") : stageNames()[maxI];
   }
   const mvp = mvpOf(champ.mcs);
   state.result = {place, champ:champ.name, champMcs:champ.mcs, vice:vice.name,
@@ -1333,6 +1359,7 @@ function chaveHTML(){
     <h1 class="h1">${temFaseInicial()&&state.stageIdx<=GRUPOS_FIM?faseInicialNome():"Chave"}</h1>
     ${temFaseInicial()&&state.stageIdx<=GRUPOS_FIM?faseInicialHTML():""}
     <ul class="mt-list">${st.map(matchRow).join("")}</ul>
+    ${f.fase==="preliminar"&&state.stageIdx===0?`<h2 class="mt-gap">Já classificados para as quartas</h2><ul class="mt-list">${[...Array(f.teams).keys()].slice(f.preliminar*2).map(i=>{ const t=state.trios[i]; return `<li class="mt direto ${t.you?"you":""}"><div class="t"><div class="tn">${esc(t.name)}${t.you?' <span class="you-tag">você</span>':""}${hiddenStats()?"":` <span class="eyebrow">${trioOv(t.mcs)}</span>`}</div><div class="tm">${t.mcs.map(esc).join(" · ")}</div></div></li>`; }).join("")}</ul>`:""}
     <div class="btn-row"><button type="button" class="btn" data-act="jogar">${btn}</button></div>
   </section>
   ${temFaseInicial()&&state.stageIdx>GRUPOS_FIM?`<section class="panel"><h2>${faseInicialNome()}</h2>${faseInicialHTML()}</section>`:""}
@@ -1448,6 +1475,11 @@ function regrasHTML(){
       <li><b>Solo Tradicional:</b> 16 MCs, 1 contra 1 em MD3, com primeira fase, segunda fase, semifinal e final.</li>
       <li><b>Dupla Tradicional:</b> 16 duplas em MD3; rounds 1 e 2 de dupla contra dupla e, se empatar, um X1.</li>
       <li><b>Jardim das Rimas (Ana Rosa):</b> edição especial em trios (3x3) com 12 trios, 36 MCs. Fase de grupos (4 grupos de 3, todos contra todos); o 1º de cada grupo vai pra semifinal. Batalhas no formato BDA: MD5 com 2 rounds livres e 3 X1.</li>
+    </ul>
+    <h2>Batalha do Tanque e Batalha do Coliseu</h2>
+    <ul>
+      <li><b>Solo Tradicional:</b> 16 MCs, 1 contra 1 em MD3, com primeira fase, segunda fase, semifinal e final.</li>
+      <li><b>Aniversário Coliseu:</b> 30 MCs em 10 trios, batalhas em MD5 (2 rounds livres e 3 X1). Na fase preliminar, 4 trios se enfrentam; os 2 vencedores se juntam aos 6 que entraram direto nas quartas de final. Depois vêm semifinal e grande final.</li>
     </ul>
     <h2>Química</h2>
     <p>MCs que já foram trio campeão juntos rendem mais juntos. Quanto mais títulos juntos, maior o bônus.</p>
