@@ -144,7 +144,7 @@ function finishCircuito(){
   let place;
   if(h.etapa==="nacional") place = h.place==="Campeão" ? "Campeão Nacional" : h.place==="Vice" ? "Vice Nacional" : `Nacional · ${h.place}`;
   else place = `${h.nome} · ${h.place==="Eliminado"?"eliminado":h.place}`;
-  state.result = {circuito:true, place, hist:c.hist.slice(), champ:h.campeao||"", champMcs:[], mvp:state.roster[0]};
+  state.result = {circuito:true, place, hist:c.hist.slice(), champ:h.campeao||"", champMcs:[], mvp: (h.etapa==="nacional" && h.place==="Campeão") ? state.roster[0] : ""};
   pushHist({d:new Date().toISOString(), mode:state.mode, fmt:state.fmt, trio:state.roster[0], mcs:state.roster, place, champ:h.campeao||"", mvp:"", selva:state.selva});
   state.screen = "fim"; render();
 }

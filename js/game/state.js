@@ -124,7 +124,7 @@ const LIGAS = {
     ["duelo","Circuito","Leve seu MC da seletiva regional ao estadual, à repescagem se precisar, e ao Nacional em BH"],
     ["nacional","Nacional","Direto no Nacional: 32 MCs em mata-mata, da primeira fase à final"]]},
   fms:{nome:"FMS", formatos:[
-    ["fms","Liga","10 MCs em pontos corridos: 9 jornadas, 4 rounds com nota dos jurados e réplica no empate"]]},
+    ["fms","Liga","10 MCs em 2 grupos de 5; os 2 melhores de cada grupo vão pra semifinal e depois a final"]]},
 };
 const fmtOf = st => FORMATS[(st && st.fmt) || "bda"] || FORMATS.bda;
 const fmt = () => fmtOf(state);

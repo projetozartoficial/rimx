@@ -1,5 +1,5 @@
 /* ==========================================================
-   carreira.js — Modo Carreira: crie seu MC e leve ele por 10 temporadas (2027–2036).
+   carreira.js — Modo Carreira: crie seu MC e leve ele por 14 temporadas (2027–2040).
    Cada temporada tem um calendário de eventos; fama libera convites para eventos maiores.
    Evolução: depois de cada evento, 1 treino (+2 numa habilidade) e pontos extras de experiência.
    A carreira fica salva no aparelho (localStorage), separada do torneio em andamento.
@@ -7,9 +7,9 @@
 
 const CAR_KEY = "rimx_carreira_v1";
 const CAR_ANO_INICIAL = 2027;
-const CAR_TEMPORADAS = 10;
-const CAR_XP_POR_PONTO = 60;
-const CAR_ANOS_CRESCIMENTO = 4;   // nas 4 primeiras temporadas o MC ganha +1 em tudo ao virar o ano
+const CAR_TEMPORADAS = 14;
+const CAR_XP_POR_PONTO = 40;
+const CAR_ANOS_CRESCIMENTO = 6;   // nas 6 primeiras temporadas o MC ganha +1 em tudo ao virar o ano
 
 /* Estilos de MC na criação: dão o perfil inicial das habilidades (média 65). */
 const CAR_ESTILOS = {
@@ -233,12 +233,21 @@ function carVoltar(){
   const campeao = rec.titulos.length>0;
   const nacional = rec.titulos.some(t=>t.startsWith("Campeão Nacional"));
   const xp = 4*st.rw + 4 + (campeao ? 20 : 0) + (nacional ? 40 : 0);
+  // Bônus de título: pequeno (rua, semanal, seletiva, Aldeia Cup) = +1 ponto; grande = +1 em todas as habilidades; Nacional = +2 em todas.
+  // MVP: +2 pontos e +3 de fama.
+  const pequeno = x => ["Seletiva Regional","Aldeia Semanal","Aldeia Cup"].some(p=>x.startsWith(p)) || (ev.id==="rua" && !x.startsWith("Campeão Nacional"));
+  let bonusTit = 0, bonusPts = 0;
+  rec.titulos.forEach(x=>{ if(x.startsWith("Campeão Nacional")) bonusTit += 2; else if(pequeno(x)) bonusPts += 1; else bonusTit += 1; });
+  if(bonusTit) ATTRS.forEach(a=>{ car.mc.at[a.k] = Math.min(99, car.mc.at[a.k] + bonusTit); });
+  car.pontos += bonusPts;
+  const mvp = r.mvp===me;
+  if(mvp){ car.pontos += 2; rec.fama += 3; car.mvps = (car.mvps||0) + 1; }
   car.fama = Math.min(100, car.fama + rec.fama);
   car.xp += xp;
   while(car.xp >= CAR_XP_POR_PONTO){ car.xp -= CAR_XP_POR_PONTO; car.pontos++; }
   rec.titulos.forEach(t=>car.titulos.push(`${t} ${car.ano}`));
   car.historico.push({ano:car.ano, idx:car.evtIdx, evento:carEvNome(ev), place:r.place, fama:rec.fama, xp});
-  car.ultimo = {evento:carEvNome(ev), place:r.place, fama:rec.fama, xp, titulos:rec.titulos, grande:ev.id!=="rua" && ev.id!=="semanal"};
+  car.ultimo = {evento:carEvNome(ev), place:r.place, fama:rec.fama, xp, titulos:rec.titulos, bonusTit, bonusPts, mvp, grande:ev.id!=="rua" && ev.id!=="semanal"};
   car.evtIdx++;
   car.treinoPendente = true;
   car.pool = null; car.novatos = null; car.novData = null;
@@ -251,8 +260,8 @@ function carVoltar(){
 }
 
 /* ---------- Treino ---------- */
-// Com 18 eventos por ano, o treino rende menos: +2 até 79, +1 de 80 a 89 e, a partir de 90, +1 só em treino de evento grande.
-const carGanhoTreino = (v, grande) => v>=90 ? (grande?1:0) : v>=80 ? 1 : 2;
+// Treino: +3 até 79, +2 de 80 a 89 e +1 a partir de 90 (em qualquer evento).
+const carGanhoTreino = (v, grande) => v>=99 ? 0 : v>=90 ? 1 : v>=80 ? 2 : 3;
 function carTreinar(k){
   const car = state.car;
   if(!car.treinoPendente || !(k in car.mc.at)) return;

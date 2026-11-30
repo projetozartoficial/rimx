@@ -60,7 +60,7 @@ function carHubHTML(){
     <div class="car-stats">
       <div><span class="eyebrow">Fama</span><b>${car.fama}</b>${carBarra(car.fama,100,"Fama")}</div>
       <div><span class="eyebrow">Experiência</span><b>${car.xp}/${CAR_XP_POR_PONTO}</b>${carBarra(car.xp,CAR_XP_POR_PONTO,"Experiência até o próximo ponto")}</div>
-      <div><span class="eyebrow">Títulos</span><b>${car.titulos.length}</b></div>
+      <div><span class="eyebrow">Títulos · MVPs</span><b>${car.titulos.length} · ${car.mvps||0}</b></div>
     </div>
   </section>
   <section class="panel">
@@ -84,10 +84,11 @@ function carTreinoHTML(){
     <p class="eyebrow">${esc(u.evento||"")} · ${car.ano}</p>
     <h1 class="h1">${esc(/^(Primeira|Segunda|Quartas|Oitavas|16-avos|Semifinal|Fase)/.test(u.place||"") ? "Caiu na "+u.place.toLowerCase() : (u.place||""))}</h1>
     <p class="lead">+${u.fama||0} de fama · +${u.xp||0} de experiência${(u.titulos||[]).length?` · Título: ${u.titulos.map(esc).join(", ")}`:""}</p>
+    ${u.bonusTit||u.bonusPts||u.mvp?`<ul class="car-bonus">${u.bonusTit?`<li>Bônus de título: +${u.bonusTit} em todas as habilidades</li>`:""}${u.bonusPts?`<li>Bônus de título: +${u.bonusPts} ${u.bonusPts===1?"ponto":"pontos"} pra distribuir</li>`:""}${u.mvp?`<li>Bônus de MVP: +2 pontos pra distribuir e +3 de fama</li>`:""}</ul>`:""}
   </section>
   <section class="panel">
     <h2>${car.treinoPendente?"Treino: escolha uma habilidade":"Treino feito"}</h2>
-    <p class="lead">${car.treinoPendente?"O treino dá +2 numa habilidade até 79 e +1 de 80 a 89. A partir de 90, só treino depois de evento grande rende (+1).":`Você tem ${car.pontos} ${car.pontos===1?"ponto":"pontos"} de experiência pra distribuir (+1 cada). A cada ${CAR_XP_POR_PONTO} de experiência você ganha mais 1.`}</p>
+    <p class="lead">${car.treinoPendente?"O treino dá +3 numa habilidade até 79, +2 de 80 a 89 e +1 a partir de 90.":`Você tem ${car.pontos} ${car.pontos===1?"ponto":"pontos"} de experiência pra distribuir (+1 cada). A cada ${CAR_XP_POR_PONTO} de experiência você ganha mais 1.`}</p>
     <ul class="car-treino">${ATTRS.map(a=>{ const v = car.mc.at[a.k];
       const btn = car.treinoPendente
         ? `<button type="button" class="btn sm" data-treino="${a.k}" ${v>=99||carGanhoTreino(v,u.grande)===0?"disabled":""} aria-label="Treinar ${a.full}, hoje ${v}">Treinar +${carGanhoTreino(v, u.grande)}</button>`

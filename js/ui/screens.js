@@ -43,7 +43,7 @@ function introHTML(){
     <h1 class="hero">RIMX<span class="hero-sub">Monte o seu time e leve a roda</span></h1>
     <p class="lead">Escale MCs entre ${MCS.length} nomes da cena: campeões nacionais (2003 a 2026), das edições de aniversário e estaduais, e MCs de trios da BDA. Química conta: quem já foi campeão junto rende mais.</p>
     <div class="modes">
-      <button type="button" class="mode car-mode" data-act="carreira"><span class="k" aria-hidden="true">★</span><span class="mode-txt"><span class="mode-t">Modo Carreira</span><span class="mode-d">Crie o seu MC e leve ele por 10 temporadas, do bairro à FMS</span></span><span class="arr" aria-hidden="true">›</span></button>
+      <button type="button" class="mode car-mode" data-act="carreira"><span class="k" aria-hidden="true">★</span><span class="mode-txt"><span class="mode-t">Modo Carreira</span><span class="mode-d">Crie o seu MC e leve ele por 14 temporadas, do bairro à FMS</span></span><span class="arr" aria-hidden="true">›</span></button>
       ${sv?`<button type="button" class="mode resume" data-act="resume"><span class="k" aria-hidden="true">▶</span><span class="mode-txt"><span class="mode-t">Continuar</span><span class="mode-d">${esc(sv.trioName||"Torneio em andamento")} · ${modeTag(sv)}</span></span><span class="arr" aria-hidden="true">›</span></button>`:""}
       ${Object.entries(LIGAS).map(([k,l],i)=>`<button type="button" class="mode" data-mode="${k}"><span class="k" aria-hidden="true">${String(i+1).padStart(2,"0")}</span><span class="mode-txt"><span class="mode-t">${l.nome}</span><span class="mode-d">${l.formatos.map(f=>f[1]).join(", ")}${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>`).join("")}
     </div>
@@ -414,17 +414,18 @@ function regrasHTML(){
     </ul>
     <h2>FMS</h2>
     <ul>
-      <li><b>Liga:</b> 10 MCs em pontos corridos, como um campeonato de futebol: 9 jornadas, cada MC enfrenta todos os outros uma vez. Quem somar mais pontos é campeão.</li>
-      <li><b>Pontos:</b> 3 pela vitória direta, 2 pela vitória na réplica, 1 pela derrota na réplica e 0 pela derrota direta.</li>
+      <li><b>Formato:</b> 10 MCs em 2 grupos de 5. Dentro do grupo, todos contra todos (5 jornadas; em cada jornada um MC de cada grupo folga). Os 2 melhores de cada grupo vão pra semifinal (1º A x 2º B e 1º B x 2º A) e os vencedores fazem a final.</li>
+      <li><b>Pontos na fase de grupos:</b> 3 pela vitória direta, 2 pela vitória na réplica, 1 pela derrota na réplica e 0 pela derrota direta.</li>
       <li><b>Batalha:</b> 4 rounds com nota dos jurados: Easy e Hard Mode (palavras no telão), Temática, um round que varia por jornada (Kickback, Personagens ou Round Deluxe) e Minutos Livres. Se a diferença no total for de até 4 pontos, tem réplica.</li>
     </ul>
     <h2>Modo Carreira</h2>
     <ul>
       <li><b>Seu MC:</b> você cria nome, estado e estilo (Gastação, Ideológico, Técnico ou Showman). Começa com OVR 65, com as 2 habilidades do estilo mais altas.</li>
-      <li><b>Temporada:</b> 10 temporadas, de 2027 a 2036, com 18 eventos cada, nesta ordem: Interestadual, batalha de rua, Aldeia Semanal, Aldeia Cup, batalha de rua, BDA de Aniversário, batalha de rua, FMS, batalha de rua, Circuito Duelo de MCs, batalha de rua, Aniversário Coliseu, batalha de rua, Jardim das Rimas, batalha de rua, Copa Norte e mais duas batalhas de rua.</li>
+      <li><b>Temporada:</b> 14 temporadas, de 2027 a 2040, com 18 eventos cada, nesta ordem: Interestadual, batalha de rua, Aldeia Semanal, Aldeia Cup, batalha de rua, BDA de Aniversário, batalha de rua, FMS, batalha de rua, Circuito Duelo de MCs, batalha de rua, Aniversário Coliseu, batalha de rua, Jardim das Rimas, batalha de rua, Copa Norte e mais duas batalhas de rua.</li>
       <li><b>Fama e convites:</b> resultados dão fama. Aldeia Cup pede fama 15, Interestadual 35, Jardim das Rimas 40, Aniversário Coliseu 45, Copa Norte 50, BDA de Aniversário 55 e FMS 75. Sem a fama, o evento passa sem você.</li>
+      <li><b>Bônus:</b> título de batalha de rua, Aldeia Semanal, Seletiva Regional ou Aldeia Cup dá +1 ponto pra distribuir; títulos grandes (Estadual, Interestadual, BDA de Aniversário, Aniversário Coliseu, Jardim das Rimas, Copa Norte e FMS) dão +1 em todas as habilidades; o Nacional dá +2 em todas. Ser MVP do evento dá +2 pontos pra distribuir e +3 de fama. Nas batalhas solo, o campeão também é o MVP.</li>
       <li><b>Eventos em equipe:</b> no BDA de Aniversário, no Aniversário Coliseu, no Jardim das Rimas e na Copa Norte, com pouca fama você recebe 3 convites de equipes (um forte, um médio e um mais fraco) e escolhe uma, ou recusa. Com 20 de fama acima do mínimo do evento, você vira líder e monta a sua equipe; na Copa Norte, vira capitão.</li>
-      <li><b>Evolução:</b> depois de cada evento, 1 treino: +2 numa habilidade até 79, +1 de 80 a 89 e, a partir de 90, +1 só depois de evento grande. Rounds vencidos e títulos dão experiência; a cada 60 você ganha 1 ponto pra colocar onde quiser. Nas 4 primeiras viradas de ano o MC ainda cresce +1 em tudo.</li>
+      <li><b>Evolução:</b> depois de cada evento, 1 treino: +3 numa habilidade até 79, +2 de 80 a 89 e +1 a partir de 90. Rounds vencidos e títulos dão experiência; a cada 40 você ganha 1 ponto pra colocar onde quiser. Nas 6 primeiras viradas de ano o MC ainda cresce +1 em tudo.</li>
       <li><b>Rivais:</b> nas semanais, batalhas de rua e seletivas regionais você enfrenta novatos fictícios do seu nível. Nos eventos grandes, os MCs do elenco.</li>
     </ul>
     <h2>Química</h2>

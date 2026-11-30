@@ -388,3 +388,5 @@ button:focus:not(:focus-visible){outline:none;}
   .cand.convite .hidden-note{color:var(--gold);}
   .chip.nacional{border-color:var(--gold);background:var(--gold);color:#1A1300;font-weight:700;}
   .car-tit li.tit-nac{font-weight:700;}
+  .fms-gt{margin:12px 0 6px;}
+  .car-bonus{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px;color:var(--gold);font-weight:600;}

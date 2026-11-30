@@ -408,6 +408,8 @@ button:focus:not(:focus-visible){outline:none;}
   .cand.convite .hidden-note{color:var(--gold);}
   .chip.nacional{border-color:var(--gold);background:var(--gold);color:#1A1300;font-weight:700;}
   .car-tit li.tit-nac{font-weight:700;}
+  .fms-gt{margin:12px 0 6px;}
+  .car-bonus{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px;color:var(--gold);font-weight:600;}
 </style>
 </head>
 <body>
@@ -786,7 +788,7 @@ const LIGAS = {
     ["duelo","Circuito","Leve seu MC da seletiva regional ao estadual, à repescagem se precisar, e ao Nacional em BH"],
     ["nacional","Nacional","Direto no Nacional: 32 MCs em mata-mata, da primeira fase à final"]]},
   fms:{nome:"FMS", formatos:[
-    ["fms","Liga","10 MCs em pontos corridos: 9 jornadas, 4 rounds com nota dos jurados e réplica no empate"]]},
+    ["fms","Liga","10 MCs em 2 grupos de 5; os 2 melhores de cada grupo vão pra semifinal e depois a final"]]},
 };
 const fmtOf = st => FORMATS[(st && st.fmt) || "bda"] || FORMATS.bda;
 const fmt = () => fmtOf(state);
@@ -1057,7 +1059,7 @@ function finishCircuito(){
   let place;
   if(h.etapa==="nacional") place = h.place==="Campeão" ? "Campeão Nacional" : h.place==="Vice" ? "Vice Nacional" : `Nacional · ${h.place}`;
   else place = `${h.nome} · ${h.place==="Eliminado"?"eliminado":h.place}`;
-  state.result = {circuito:true, place, hist:c.hist.slice(), champ:h.campeao||"", champMcs:[], mvp:state.roster[0]};
+  state.result = {circuito:true, place, hist:c.hist.slice(), champ:h.campeao||"", champMcs:[], mvp: (h.etapa==="nacional" && h.place==="Campeão") ? state.roster[0] : ""};
   pushHist({d:new Date().toISOString(), mode:state.mode, fmt:state.fmt, trio:state.roster[0], mcs:state.roster, place, champ:h.campeao||"", mvp:"", selva:state.selva});
   state.screen = "fim"; render();
 }
@@ -1302,7 +1304,8 @@ function shareText(){
 }
 
 /* ==========================================================
-   fms.js — FMS: liga de pontos corridos com 10 MCs (9 jornadas, todos contra todos)
+   fms.js — FMS: 10 MCs em 2 grupos de 5 (todos contra todos no grupo, 5 jornadas);
+   os 2 melhores de cada grupo vão pra semifinal (1º A x 2º B, 1º B x 2º A) e depois a final.
    Pontos: 3 vitória direta · 2 vitória na réplica · 1 derrota na réplica · 0 derrota direta.
    Cada batalha tem 4 rounds pontuados pelos jurados; se o total ficar muito perto, vai pra réplica.
    ========================================================== */
@@ -1338,13 +1341,19 @@ function fmsCalendario(n){
   return jornadas;
 }
 
+const fmsPlano = () => ["Easy/Hard Mode","Temática",pick(FMS_TERCEIRO),"Minutos Livres"];
 function startLiga(){
   const eu = state.roster[0];
   const rivais = poolAtual().filter(m=>m.name!==eu).map(m=>({n:m.name, s:m.ov+gauss(3)})).sort((a,b)=>b.s-a.s).slice(0,9).map(x=>x.n);
   state.trios = shuffle([{name:eu, mcs:[eu], you:true}, ...rivais.map(n=>({name:n, mcs:[n], you:false}))]);
-  const cal = fmsCalendario(state.trios.length);
+  // 2 grupos de 5; cada grupo joga todos contra todos (5 jornadas, 1 MC folga por jornada em cada grupo).
+  const grupos = [[0,1,2,3,4],[5,6,7,8,9]];
+  const calGrupo = g => fmsCalendario(6).map(j=>j.filter(([a,b])=>a<5 && b<5).map(([a,b])=>[g[a],g[b]]));
+  const c0 = calGrupo(grupos[0]), c1 = calGrupo(grupos[1]);
   state.fms = {
-    jornadas: cal.map(j=>({plano:["Easy/Hard Mode","Temática",pick(FMS_TERCEIRO),"Minutos Livres"], jogos:j.map(([a,b])=>fmsNovaBatalha(a,b))})),
+    grupos,
+    jornadas: c0.map((j,k)=>({fase:"grupos", nome:`Fase de grupos · Jornada ${k+1} de ${c0.length}`, plano:fmsPlano(),
+      jogos:[...j, ...c1[k]].map(([a,b])=>fmsNovaBatalha(a,b))})),
     j: 0, atual: null,
   };
   state.screen = "fmsTabela"; render();
@@ -1397,44 +1406,83 @@ function fmsPontos(bt, i){
   const venceu = bt.winner===i;
   return bt.tipo==="direta" ? (venceu?3:0) : (venceu?2:1);
 }
-function fmsTabelaDados(){
-  const rows = state.trios.map((t,i)=>({i, p:0, j:0, vd:0, vr:0, dr:0, dd:0, pj:0, pc:0}));
-  state.fms.jornadas.forEach(jr=>jr.jogos.forEach(bt=>{
-    if(!bt.done) return;
+function fmsTabelaDados(g){
+  const ids = g || state.trios.map((_,i)=>i);
+  const rows = ids.map(i=>({i, p:0, j:0, vd:0, vr:0, dr:0, dd:0, pj:0, pc:0}));
+  const get = i => rows.find(r=>r.i===i);
+  state.fms.jornadas.filter(jr=>jr.fase==="grupos").forEach(jr=>jr.jogos.forEach(bt=>{
+    if(!bt.done || !get(bt.a) || !get(bt.b)) return;
     [[bt.a,bt.ta,bt.tb],[bt.b,bt.tb,bt.ta]].forEach(([i,pro,contra])=>{
-      const r = rows[i], venceu = bt.winner===i;
+      const r = get(i), venceu = bt.winner===i;
       r.j++; r.p += fmsPontos(bt,i); r.pj += pro; r.pc += contra;
       if(bt.tipo==="direta"){ if(venceu) r.vd++; else r.dd++; } else { if(venceu) r.vr++; else r.dr++; }
     });
   }));
   return rows.sort((x,y)=>y.p-x.p || y.vd-x.vd || (y.pj-y.pc)-(x.pj-x.pc) || y.pj-x.pj);
 }
+const fmsClassificados = () => state.fms.grupos.map(g=>fmsTabelaDados(g).slice(0,2).map(r=>r.i));
 
 /* ---------- Fluxo da jornada ---------- */
 const fmsJornada = () => state.fms.jornadas[state.fms.j];
 const fmsMinha = () => fmsJornada().jogos.find(bt=>state.trios[bt.a].you || state.trios[bt.b].you);
-function fmsJogar(){ state.fms.atual = fmsJornada().jogos.indexOf(fmsMinha()); state.screen = "fmsBatalha"; render(); }
+function fmsJogar(){
+  if(!fmsMinha()){ fmsFecharJornada(); return; }         // você folga nessa jornada
+  state.fms.atual = fmsJornada().jogos.indexOf(fmsMinha()); state.screen = "fmsBatalha"; render();
+}
 function fmsRodar(){ const bt = fmsMinha(); fmsPasso(bt, fmsJornada().plano); render(); }
 function fmsSimularResto(){ fmsSimular(fmsMinha(), fmsJornada().plano); render(); }
+const fmsVoceEm = jr => jr.jogos.some(bt=>state.trios[bt.a].you || state.trios[bt.b].you);
+function fmsProximaFase(){
+  const f = state.fms, ult = f.jornadas[f.jornadas.length-1];
+  if(ult.fase==="grupos"){
+    const [[a1,a2],[b1,b2]] = fmsClassificados();
+    f.jornadas.push({fase:"semi", nome:"Semifinal", plano:fmsPlano(), jogos:[fmsNovaBatalha(a1,b2), fmsNovaBatalha(b1,a2)]});
+    return true;
+  }
+  if(ult.fase==="semi"){
+    f.jornadas.push({fase:"final", nome:"Final", plano:fmsPlano(), jogos:[fmsNovaBatalha(ult.jogos[0].winner, ult.jogos[1].winner)]});
+    return true;
+  }
+  return false;
+}
 function fmsFecharJornada(){
+  const f = state.fms;
   const jr = fmsJornada();
   jr.jogos.forEach(bt=>fmsSimular(bt, jr.plano));
-  state.fms.atual = null;
-  if(state.fms.j < state.fms.jornadas.length-1){ state.fms.j++; state.screen = "fmsTabela"; render(); return; }
+  f.atual = null;
+  if(f.j < f.jornadas.length-1){ f.j++; state.screen = "fmsTabela"; render(); return; }
+  // Acabou a fase: monta a próxima. Se você ficou de fora, simula o resto.
+  if(fmsProximaFase()){
+    f.j++;
+    if(!fmsVoceEm(fmsJornada())){
+      while(true){ const atual = fmsJornada(); atual.jogos.forEach(bt=>fmsSimular(bt, atual.plano)); if(!fmsProximaFase()) break; f.j++; }
+      fmsFim(); return;
+    }
+    state.screen = "fmsTabela"; render(); return;
+  }
   fmsFim();
 }
 function fmsFim(){
-  const tab = fmsTabelaDados(), y = youIdx();
-  const pos = tab.findIndex(r=>r.i===y)+1;
-  const campeao = state.trios[tab[0].i].name;
-  const place = pos===1 ? "Campeão" : `${pos}º lugar`;
+  const f = state.fms, y = youIdx();
+  const final = f.jornadas.find(j=>j.fase==="final").jogos[0];
+  const semi = f.jornadas.find(j=>j.fase==="semi");
+  const campeao = state.trios[final.winner].name;
+  let place, pos;
+  if(final.winner===y){ place = "Campeão"; pos = 1; }
+  else if(final.a===y || final.b===y){ place = "Vice"; pos = 2; }
+  else if(semi.jogos.some(bt=>bt.a===y||bt.b===y)){ place = "Semifinal"; pos = 3; }
+  else {
+    const g = f.grupos.find(gr=>gr.includes(y));
+    const pg = fmsTabelaDados(g).findIndex(r=>r.i===y)+1;
+    place = `Fase de grupos (${pg}º no grupo)`; pos = 4 + pg;
+  }
   state.result = {liga:true, place, pos, champ:campeao, champMcs:[campeao], mvp:campeao};
   pushHist({d:new Date().toISOString(), mode:state.mode, fmt:state.fmt, trio:state.roster[0], mcs:state.roster, place, champ:campeao, mvp:campeao, selva:state.selva});
   state.screen = "fim"; render();
 }
 
 /* ==========================================================
-   carreira.js — Modo Carreira: crie seu MC e leve ele por 10 temporadas (2027–2036).
+   carreira.js — Modo Carreira: crie seu MC e leve ele por 14 temporadas (2027–2040).
    Cada temporada tem um calendário de eventos; fama libera convites para eventos maiores.
    Evolução: depois de cada evento, 1 treino (+2 numa habilidade) e pontos extras de experiência.
    A carreira fica salva no aparelho (localStorage), separada do torneio em andamento.
@@ -1442,9 +1490,9 @@ function fmsFim(){
 
 const CAR_KEY = "rimx_carreira_v1";
 const CAR_ANO_INICIAL = 2027;
-const CAR_TEMPORADAS = 10;
-const CAR_XP_POR_PONTO = 60;
-const CAR_ANOS_CRESCIMENTO = 4;   // nas 4 primeiras temporadas o MC ganha +1 em tudo ao virar o ano
+const CAR_TEMPORADAS = 14;
+const CAR_XP_POR_PONTO = 40;
+const CAR_ANOS_CRESCIMENTO = 6;   // nas 6 primeiras temporadas o MC ganha +1 em tudo ao virar o ano
 
 /* Estilos de MC na criação: dão o perfil inicial das habilidades (média 65). */
 const CAR_ESTILOS = {
@@ -1668,12 +1716,21 @@ function carVoltar(){
   const campeao = rec.titulos.length>0;
   const nacional = rec.titulos.some(t=>t.startsWith("Campeão Nacional"));
   const xp = 4*st.rw + 4 + (campeao ? 20 : 0) + (nacional ? 40 : 0);
+  // Bônus de título: pequeno (rua, semanal, seletiva, Aldeia Cup) = +1 ponto; grande = +1 em todas as habilidades; Nacional = +2 em todas.
+  // MVP: +2 pontos e +3 de fama.
+  const pequeno = x => ["Seletiva Regional","Aldeia Semanal","Aldeia Cup"].some(p=>x.startsWith(p)) || (ev.id==="rua" && !x.startsWith("Campeão Nacional"));
+  let bonusTit = 0, bonusPts = 0;
+  rec.titulos.forEach(x=>{ if(x.startsWith("Campeão Nacional")) bonusTit += 2; else if(pequeno(x)) bonusPts += 1; else bonusTit += 1; });
+  if(bonusTit) ATTRS.forEach(a=>{ car.mc.at[a.k] = Math.min(99, car.mc.at[a.k] + bonusTit); });
+  car.pontos += bonusPts;
+  const mvp = r.mvp===me;
+  if(mvp){ car.pontos += 2; rec.fama += 3; car.mvps = (car.mvps||0) + 1; }
   car.fama = Math.min(100, car.fama + rec.fama);
   car.xp += xp;
   while(car.xp >= CAR_XP_POR_PONTO){ car.xp -= CAR_XP_POR_PONTO; car.pontos++; }
   rec.titulos.forEach(t=>car.titulos.push(`${t} ${car.ano}`));
   car.historico.push({ano:car.ano, idx:car.evtIdx, evento:carEvNome(ev), place:r.place, fama:rec.fama, xp});
-  car.ultimo = {evento:carEvNome(ev), place:r.place, fama:rec.fama, xp, titulos:rec.titulos, grande:ev.id!=="rua" && ev.id!=="semanal"};
+  car.ultimo = {evento:carEvNome(ev), place:r.place, fama:rec.fama, xp, titulos:rec.titulos, bonusTit, bonusPts, mvp, grande:ev.id!=="rua" && ev.id!=="semanal"};
   car.evtIdx++;
   car.treinoPendente = true;
   car.pool = null; car.novatos = null; car.novData = null;
@@ -1686,8 +1743,8 @@ function carVoltar(){
 }
 
 /* ---------- Treino ---------- */
-// Com 18 eventos por ano, o treino rende menos: +2 até 79, +1 de 80 a 89 e, a partir de 90, +1 só em treino de evento grande.
-const carGanhoTreino = (v, grande) => v>=90 ? (grande?1:0) : v>=80 ? 1 : 2;
+// Treino: +3 até 79, +2 de 80 a 89 e +1 a partir de 90 (em qualquer evento).
+const carGanhoTreino = (v, grande) => v>=99 ? 0 : v>=90 ? 1 : v>=80 ? 2 : 3;
 function carTreinar(k){
   const car = state.car;
   if(!car.treinoPendente || !(k in car.mc.at)) return;
@@ -1778,7 +1835,7 @@ function introHTML(){
     <h1 class="hero">RIMX<span class="hero-sub">Monte o seu time e leve a roda</span></h1>
     <p class="lead">Escale MCs entre ${MCS.length} nomes da cena: campeões nacionais (2003 a 2026), das edições de aniversário e estaduais, e MCs de trios da BDA. Química conta: quem já foi campeão junto rende mais.</p>
     <div class="modes">
-      <button type="button" class="mode car-mode" data-act="carreira"><span class="k" aria-hidden="true">★</span><span class="mode-txt"><span class="mode-t">Modo Carreira</span><span class="mode-d">Crie o seu MC e leve ele por 10 temporadas, do bairro à FMS</span></span><span class="arr" aria-hidden="true">›</span></button>
+      <button type="button" class="mode car-mode" data-act="carreira"><span class="k" aria-hidden="true">★</span><span class="mode-txt"><span class="mode-t">Modo Carreira</span><span class="mode-d">Crie o seu MC e leve ele por 14 temporadas, do bairro à FMS</span></span><span class="arr" aria-hidden="true">›</span></button>
       ${sv?`<button type="button" class="mode resume" data-act="resume"><span class="k" aria-hidden="true">▶</span><span class="mode-txt"><span class="mode-t">Continuar</span><span class="mode-d">${esc(sv.trioName||"Torneio em andamento")} · ${modeTag(sv)}</span></span><span class="arr" aria-hidden="true">›</span></button>`:""}
       ${Object.entries(LIGAS).map(([k,l],i)=>`<button type="button" class="mode" data-mode="${k}"><span class="k" aria-hidden="true">${String(i+1).padStart(2,"0")}</span><span class="mode-txt"><span class="mode-t">${l.nome}</span><span class="mode-d">${l.formatos.map(f=>f[1]).join(", ")}${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>`).join("")}
     </div>
@@ -2149,17 +2206,18 @@ function regrasHTML(){
     </ul>
     <h2>FMS</h2>
     <ul>
-      <li><b>Liga:</b> 10 MCs em pontos corridos, como um campeonato de futebol: 9 jornadas, cada MC enfrenta todos os outros uma vez. Quem somar mais pontos é campeão.</li>
-      <li><b>Pontos:</b> 3 pela vitória direta, 2 pela vitória na réplica, 1 pela derrota na réplica e 0 pela derrota direta.</li>
+      <li><b>Formato:</b> 10 MCs em 2 grupos de 5. Dentro do grupo, todos contra todos (5 jornadas; em cada jornada um MC de cada grupo folga). Os 2 melhores de cada grupo vão pra semifinal (1º A x 2º B e 1º B x 2º A) e os vencedores fazem a final.</li>
+      <li><b>Pontos na fase de grupos:</b> 3 pela vitória direta, 2 pela vitória na réplica, 1 pela derrota na réplica e 0 pela derrota direta.</li>
       <li><b>Batalha:</b> 4 rounds com nota dos jurados: Easy e Hard Mode (palavras no telão), Temática, um round que varia por jornada (Kickback, Personagens ou Round Deluxe) e Minutos Livres. Se a diferença no total for de até 4 pontos, tem réplica.</li>
     </ul>
     <h2>Modo Carreira</h2>
     <ul>
       <li><b>Seu MC:</b> você cria nome, estado e estilo (Gastação, Ideológico, Técnico ou Showman). Começa com OVR 65, com as 2 habilidades do estilo mais altas.</li>
-      <li><b>Temporada:</b> 10 temporadas, de 2027 a 2036, com 18 eventos cada, nesta ordem: Interestadual, batalha de rua, Aldeia Semanal, Aldeia Cup, batalha de rua, BDA de Aniversário, batalha de rua, FMS, batalha de rua, Circuito Duelo de MCs, batalha de rua, Aniversário Coliseu, batalha de rua, Jardim das Rimas, batalha de rua, Copa Norte e mais duas batalhas de rua.</li>
+      <li><b>Temporada:</b> 14 temporadas, de 2027 a 2040, com 18 eventos cada, nesta ordem: Interestadual, batalha de rua, Aldeia Semanal, Aldeia Cup, batalha de rua, BDA de Aniversário, batalha de rua, FMS, batalha de rua, Circuito Duelo de MCs, batalha de rua, Aniversário Coliseu, batalha de rua, Jardim das Rimas, batalha de rua, Copa Norte e mais duas batalhas de rua.</li>
       <li><b>Fama e convites:</b> resultados dão fama. Aldeia Cup pede fama 15, Interestadual 35, Jardim das Rimas 40, Aniversário Coliseu 45, Copa Norte 50, BDA de Aniversário 55 e FMS 75. Sem a fama, o evento passa sem você.</li>
+      <li><b>Bônus:</b> título de batalha de rua, Aldeia Semanal, Seletiva Regional ou Aldeia Cup dá +1 ponto pra distribuir; títulos grandes (Estadual, Interestadual, BDA de Aniversário, Aniversário Coliseu, Jardim das Rimas, Copa Norte e FMS) dão +1 em todas as habilidades; o Nacional dá +2 em todas. Ser MVP do evento dá +2 pontos pra distribuir e +3 de fama. Nas batalhas solo, o campeão também é o MVP.</li>
       <li><b>Eventos em equipe:</b> no BDA de Aniversário, no Aniversário Coliseu, no Jardim das Rimas e na Copa Norte, com pouca fama você recebe 3 convites de equipes (um forte, um médio e um mais fraco) e escolhe uma, ou recusa. Com 20 de fama acima do mínimo do evento, você vira líder e monta a sua equipe; na Copa Norte, vira capitão.</li>
-      <li><b>Evolução:</b> depois de cada evento, 1 treino: +2 numa habilidade até 79, +1 de 80 a 89 e, a partir de 90, +1 só depois de evento grande. Rounds vencidos e títulos dão experiência; a cada 60 você ganha 1 ponto pra colocar onde quiser. Nas 4 primeiras viradas de ano o MC ainda cresce +1 em tudo.</li>
+      <li><b>Evolução:</b> depois de cada evento, 1 treino: +3 numa habilidade até 79, +2 de 80 a 89 e +1 a partir de 90. Rounds vencidos e títulos dão experiência; a cada 40 você ganha 1 ponto pra colocar onde quiser. Nas 6 primeiras viradas de ano o MC ainda cresce +1 em tudo.</li>
       <li><b>Rivais:</b> nas semanais, batalhas de rua e seletivas regionais você enfrenta novatos fictícios do seu nível. Nos eventos grandes, os MCs do elenco.</li>
     </ul>
     <h2>Química</h2>
@@ -2209,15 +2267,21 @@ function historicoHTML(){
    fms-screens.js — Telas da FMS: classificação, batalha e fim
    ========================================================== */
 
-function fmsTabelaHTML(){
-  const tab = fmsTabelaDados();
-  const n = state.trios.length;
-  return `<div class="tbl-wrap" tabindex="0" role="region" aria-label="Classificação da FMS"><table class="fms-tab"><caption class="sr-only">Classificação da FMS</caption>
+function fmsTabelaHTML(g, nome){
+  const tab = fmsTabelaDados(g);
+  return `<h3 class="eyebrow fms-gt">${esc(nome)}</h3><div class="tbl-wrap" tabindex="0" role="region" aria-label="Classificação ${esc(nome)}"><table class="fms-tab"><caption class="sr-only">Classificação ${esc(nome)}</caption>
     <thead><tr><th scope="col">#</th><th scope="col">MC</th><th scope="col" class="n"><abbr title="Pontos">Pts</abbr></th><th scope="col" class="n"><abbr title="Batalhas">J</abbr></th><th scope="col" class="n"><abbr title="Vitórias (na réplica entre parênteses)">V</abbr></th><th scope="col" class="n"><abbr title="Derrotas (na réplica entre parênteses)">D</abbr></th><th scope="col" class="n"><abbr title="Saldo de pontos dos jurados">Saldo</abbr></th></tr></thead>
     <tbody>${tab.map((r,pos)=>{ const t = state.trios[r.i]; const s = r.pj-r.pc;
-      return `<tr class="${t.you?"you-row":""}${pos===0&&r.j>0?" lider":""}"><td>${pos+1}</td><th scope="row">${esc(t.name)}${t.you?" (você)":""}</th><td class="n"><b>${r.p}</b></td><td class="n">${r.j}</td><td class="n">${r.vd+r.vr}${r.vr?`<small>(${r.vr})</small>`:""}</td><td class="n">${r.dd+r.dr}${r.dr?`<small>(${r.dr})</small>`:""}</td><td class="n">${s>0?"+":""}${s}</td></tr>`; }).join("")}
-    </tbody></table></div>
-    <p class="field-hint">3 pontos: vitória direta · 2: vitória na réplica · 1: derrota na réplica · 0: derrota direta. Entre parênteses: quantas foram na réplica. Desempate: vitórias diretas, saldo e pontos dos jurados.</p>`;
+      return `<tr class="${t.you?"you-row":""}${pos<2&&r.j>0?" lider":""}"><td>${pos+1}</td><th scope="row">${esc(t.name)}${t.you?" (você)":""}</th><td class="n"><b>${r.p}</b></td><td class="n">${r.j}</td><td class="n">${r.vd+r.vr}${r.vr?`<small>(${r.vr})</small>`:""}</td><td class="n">${r.dd+r.dr}${r.dr?`<small>(${r.dr})</small>`:""}</td><td class="n">${s>0?"+":""}${s}</td></tr>`; }).join("")}
+    </tbody></table></div>`;
+}
+function fmsGruposHTML(){
+  return state.fms.grupos.map((g,i)=>fmsTabelaHTML(g, `Grupo ${"AB"[i]}`)).join("") +
+    `<p class="field-hint">Os 2 primeiros de cada grupo vão pra semifinal (1º A x 2º B e 1º B x 2º A). Pontos: 3 vitória direta · 2 vitória na réplica · 1 derrota na réplica · 0 derrota direta. Entre parênteses: quantas foram na réplica. Desempate: vitórias diretas, saldo e pontos dos jurados.</p>`;
+}
+function fmsMataMataHTML(){
+  const fases = state.fms.jornadas.filter(j=>j.fase!=="grupos");
+  return fases.map(j=>`<h3 class="eyebrow fms-gt">${esc(j.nome)}</h3><ul class="mt-list">${j.jogos.map(fmsJogoRow).join("")}</ul>`).join("");
 }
 function fmsJogoRow(bt){
   const A = state.trios[bt.a], B = state.trios[bt.b];
@@ -2232,19 +2296,22 @@ function fmsJogoRow(bt){
 function fmsTabelaScreenHTML(){
   const f = state.fms, jr = fmsJornada();
   const ant = f.j>0 ? f.jornadas[f.j-1] : null;
+  const grupos = jr.fase==="grupos";
+  const joga = !!fmsMinha();
   return `
   <section class="panel">
-    <p class="eyebrow">FMS · Jornada ${f.j+1} de ${f.jornadas.length}</p>
-    <h1 class="h1">Classificação</h1>
-    ${fmsTabelaHTML()}
+    <p class="eyebrow">FMS · ${esc(jr.nome)}</p>
+    <h1 class="h1">${grupos ? "Fase de grupos" : "Mata-mata"}</h1>
+    ${grupos ? fmsGruposHTML() : fmsMataMataHTML()}
   </section>
   <section class="panel">
-    <h2>Jornada ${f.j+1}</h2>
+    <h2>${esc(jr.nome)}</h2>
     <p class="lead">Rounds: ${jr.plano.map(t=>FMS_ROUNDS[t].nome).join(" · ")}. Se empatar, réplica.</p>
     <ul class="mt-list">${jr.jogos.map(fmsJogoRow).join("")}</ul>
-    <div class="btn-row"><button type="button" class="btn" data-act="fmsJogar">Jogar jornada ${f.j+1}</button></div>
+    <div class="btn-row"><button type="button" class="btn" data-act="fmsJogar">${joga ? `Jogar: ${esc(grupos ? "jornada "+(f.j+1) : jr.nome.toLowerCase())}` : `Simular jornada ${f.j+1} (você folga)`}</button></div>
   </section>
-  ${ant?`<section class="panel"><h2>Jornada ${f.j} · resultados</h2><ul class="mt-list">${ant.jogos.map(fmsJogoRow).join("")}</ul></section>`:""}`;
+  ${ant?`<section class="panel"><h2>${esc(ant.nome)} · resultados</h2><ul class="mt-list">${ant.jogos.map(fmsJogoRow).join("")}</ul></section>`:""}
+  ${!grupos?`<section class="panel"><h2>Fase de grupos</h2>${fmsGruposHTML()}</section>`:""}`;
 }
 function fmsBatalhaHTML(){
   const jr = fmsJornada(), bt = fmsMinha(), A = state.trios[bt.a], B = state.trios[bt.b];
@@ -2259,8 +2326,8 @@ function fmsBatalhaHTML(){
     const venc = state.trios[bt.winner];
     const pts = fmsPontos(bt, youIdx());
     acao = `<section class="panel center"><h2>${esc(venc.name)} vence ${bt.tipo==="replica"?"na réplica":"direto"}</h2>
-      <p class="lead">Você soma ${pts} ${pts===1?"ponto":"pontos"} nesta jornada.</p>
-      <div class="btn-row c"><button type="button" class="btn" data-act="fmsFechar">Ver a classificação</button></div></section>`;
+      ${fmsJornada().fase==="grupos" ? `<p class="lead">Você soma ${pts} ${pts===1?"ponto":"pontos"} nesta jornada.</p>` : `<p class="lead">${bt.winner===youIdx() ? (fmsJornada().fase==="final" ? "Campeão da FMS!" : "Você está na final!") : "Fim da linha no mata-mata."}</p>`}
+      <div class="btn-row c"><button type="button" class="btn" data-act="fmsFechar">Continuar</button></div></section>`;
   } else {
     const prox = fmsPrecisaReplica(bt, jr.plano) ? "Réplica" : jr.plano[bt.rounds.length];
     acao = `<section class="panel"><p class="eyebrow">Próximo: ${esc(FMS_ROUNDS[prox].nome)}</p>
@@ -2268,12 +2335,12 @@ function fmsBatalhaHTML(){
       <div class="btn-row"><button type="button" class="btn" data-act="fmsRound">Rodar round</button><button type="button" class="btn secondary" data-act="fmsSimall">Simular o resto</button></div></section>`;
   }
   return `
-  <h1 class="sr-only">FMS, jornada ${state.fms.j+1}: ${esc(A.name)} contra ${esc(B.name)}</h1>
+  <h1 class="sr-only">FMS, ${esc(fmsJornada().nome)}: ${esc(A.name)} contra ${esc(B.name)}</h1>
   <div class="board" role="group" aria-label="Pontos dos jurados: ${esc(A.name)} ${bt.ta}, ${esc(B.name)} ${bt.tb}">
     <div class="side"><div class="tn side-a">${esc(A.name)}</div></div>
     <div class="score" aria-hidden="true">${bt.ta}<span>–</span>${bt.tb}</div>
     <div class="side"><div class="tn side-b">${esc(B.name)}</div></div>
-    <div class="meta">FMS · Jornada ${state.fms.j+1} · pontos dos jurados</div>
+    <div class="meta">FMS · ${esc(fmsJornada().nome)} · pontos dos jurados</div>
   </div>
   ${acao}
   ${cards?`<section aria-label="Rounds"><ol class="rounds" reversed>${cards}</ol></section>`:""}`;
@@ -2284,9 +2351,10 @@ function fimLigaHTML(){
   <section class="panel center">
     <p class="eyebrow">FMS · ${esc(state.roster[0])}</p>
     <h1 class="big ${won?"win":""}">${won?"Campeão da FMS":esc(r.place)}</h1>
-    <p class="lead">${won?"Primeiro lugar depois de 9 jornadas.":`Campeão: ${esc(r.champ)}.`}</p>
+    <p class="lead">${won?"Campeão da FMS: passou pelo grupo, pela semifinal e pela final.":`Campeão: ${esc(r.champ)}.`}</p>
   </section>
-  <section class="panel"><h2>Classificação final</h2>${fmsTabelaHTML()}</section>
+  <section class="panel"><h2>Mata-mata</h2>${fmsMataMataHTML()}</section>
+  <section class="panel"><h2>Fase de grupos</h2>${fmsGruposHTML()}</section>
   <section class="panel"><h2>Seu MC</h2>${statsTable(state.roster, null, "Seu desempenho na FMS")}
     ${isSelva(state)?`<div class="cands">${state.roster.map(n=>`<div class="cand static"><span class="nm">${esc(n)}</span><span class="ov">${MC[n].ov}<small>OVR</small></span>${barsHTML(MC[n])}</div>`).join("")}</div>`:""}</section>
   ${endButtons()}`;
@@ -2354,7 +2422,7 @@ function carHubHTML(){
     <div class="car-stats">
       <div><span class="eyebrow">Fama</span><b>${car.fama}</b>${carBarra(car.fama,100,"Fama")}</div>
       <div><span class="eyebrow">Experiência</span><b>${car.xp}/${CAR_XP_POR_PONTO}</b>${carBarra(car.xp,CAR_XP_POR_PONTO,"Experiência até o próximo ponto")}</div>
-      <div><span class="eyebrow">Títulos</span><b>${car.titulos.length}</b></div>
+      <div><span class="eyebrow">Títulos · MVPs</span><b>${car.titulos.length} · ${car.mvps||0}</b></div>
     </div>
   </section>
   <section class="panel">
@@ -2378,10 +2446,11 @@ function carTreinoHTML(){
     <p class="eyebrow">${esc(u.evento||"")} · ${car.ano}</p>
     <h1 class="h1">${esc(/^(Primeira|Segunda|Quartas|Oitavas|16-avos|Semifinal|Fase)/.test(u.place||"") ? "Caiu na "+u.place.toLowerCase() : (u.place||""))}</h1>
     <p class="lead">+${u.fama||0} de fama · +${u.xp||0} de experiência${(u.titulos||[]).length?` · Título: ${u.titulos.map(esc).join(", ")}`:""}</p>
+    ${u.bonusTit||u.bonusPts||u.mvp?`<ul class="car-bonus">${u.bonusTit?`<li>Bônus de título: +${u.bonusTit} em todas as habilidades</li>`:""}${u.bonusPts?`<li>Bônus de título: +${u.bonusPts} ${u.bonusPts===1?"ponto":"pontos"} pra distribuir</li>`:""}${u.mvp?`<li>Bônus de MVP: +2 pontos pra distribuir e +3 de fama</li>`:""}</ul>`:""}
   </section>
   <section class="panel">
     <h2>${car.treinoPendente?"Treino: escolha uma habilidade":"Treino feito"}</h2>
-    <p class="lead">${car.treinoPendente?"O treino dá +2 numa habilidade até 79 e +1 de 80 a 89. A partir de 90, só treino depois de evento grande rende (+1).":`Você tem ${car.pontos} ${car.pontos===1?"ponto":"pontos"} de experiência pra distribuir (+1 cada). A cada ${CAR_XP_POR_PONTO} de experiência você ganha mais 1.`}</p>
+    <p class="lead">${car.treinoPendente?"O treino dá +3 numa habilidade até 79, +2 de 80 a 89 e +1 a partir de 90.":`Você tem ${car.pontos} ${car.pontos===1?"ponto":"pontos"} de experiência pra distribuir (+1 cada). A cada ${CAR_XP_POR_PONTO} de experiência você ganha mais 1.`}</p>
     <ul class="car-treino">${ATTRS.map(a=>{ const v = car.mc.at[a.k];
       const btn = car.treinoPendente
         ? `<button type="button" class="btn sm" data-treino="${a.k}" ${v>=99||carGanhoTreino(v,u.grande)===0?"disabled":""} aria-label="Treinar ${a.full}, hoje ${v}">Treinar +${carGanhoTreino(v, u.grande)}</button>`

@@ -1,5 +1,6 @@
 /* ==========================================================
-   fms.js — FMS: liga de pontos corridos com 10 MCs (9 jornadas, todos contra todos)
+   fms.js — FMS: 10 MCs em 2 grupos de 5 (todos contra todos no grupo, 5 jornadas);
+   os 2 melhores de cada grupo vão pra semifinal (1º A x 2º B, 1º B x 2º A) e depois a final.
    Pontos: 3 vitória direta · 2 vitória na réplica · 1 derrota na réplica · 0 derrota direta.
    Cada batalha tem 4 rounds pontuados pelos jurados; se o total ficar muito perto, vai pra réplica.
    ========================================================== */
@@ -35,13 +36,19 @@ function fmsCalendario(n){
   return jornadas;
 }
 
+const fmsPlano = () => ["Easy/Hard Mode","Temática",pick(FMS_TERCEIRO),"Minutos Livres"];
 function startLiga(){
   const eu = state.roster[0];
   const rivais = poolAtual().filter(m=>m.name!==eu).map(m=>({n:m.name, s:m.ov+gauss(3)})).sort((a,b)=>b.s-a.s).slice(0,9).map(x=>x.n);
   state.trios = shuffle([{name:eu, mcs:[eu], you:true}, ...rivais.map(n=>({name:n, mcs:[n], you:false}))]);
-  const cal = fmsCalendario(state.trios.length);
+  // 2 grupos de 5; cada grupo joga todos contra todos (5 jornadas, 1 MC folga por jornada em cada grupo).
+  const grupos = [[0,1,2,3,4],[5,6,7,8,9]];
+  const calGrupo = g => fmsCalendario(6).map(j=>j.filter(([a,b])=>a<5 && b<5).map(([a,b])=>[g[a],g[b]]));
+  const c0 = calGrupo(grupos[0]), c1 = calGrupo(grupos[1]);
   state.fms = {
-    jornadas: cal.map(j=>({plano:["Easy/Hard Mode","Temática",pick(FMS_TERCEIRO),"Minutos Livres"], jogos:j.map(([a,b])=>fmsNovaBatalha(a,b))})),
+    grupos,
+    jornadas: c0.map((j,k)=>({fase:"grupos", nome:`Fase de grupos · Jornada ${k+1} de ${c0.length}`, plano:fmsPlano(),
+      jogos:[...j, ...c1[k]].map(([a,b])=>fmsNovaBatalha(a,b))})),
     j: 0, atual: null,
   };
   state.screen = "fmsTabela"; render();
@@ -94,37 +101,76 @@ function fmsPontos(bt, i){
   const venceu = bt.winner===i;
   return bt.tipo==="direta" ? (venceu?3:0) : (venceu?2:1);
 }
-function fmsTabelaDados(){
-  const rows = state.trios.map((t,i)=>({i, p:0, j:0, vd:0, vr:0, dr:0, dd:0, pj:0, pc:0}));
-  state.fms.jornadas.forEach(jr=>jr.jogos.forEach(bt=>{
-    if(!bt.done) return;
+function fmsTabelaDados(g){
+  const ids = g || state.trios.map((_,i)=>i);
+  const rows = ids.map(i=>({i, p:0, j:0, vd:0, vr:0, dr:0, dd:0, pj:0, pc:0}));
+  const get = i => rows.find(r=>r.i===i);
+  state.fms.jornadas.filter(jr=>jr.fase==="grupos").forEach(jr=>jr.jogos.forEach(bt=>{
+    if(!bt.done || !get(bt.a) || !get(bt.b)) return;
     [[bt.a,bt.ta,bt.tb],[bt.b,bt.tb,bt.ta]].forEach(([i,pro,contra])=>{
-      const r = rows[i], venceu = bt.winner===i;
+      const r = get(i), venceu = bt.winner===i;
       r.j++; r.p += fmsPontos(bt,i); r.pj += pro; r.pc += contra;
       if(bt.tipo==="direta"){ if(venceu) r.vd++; else r.dd++; } else { if(venceu) r.vr++; else r.dr++; }
     });
   }));
   return rows.sort((x,y)=>y.p-x.p || y.vd-x.vd || (y.pj-y.pc)-(x.pj-x.pc) || y.pj-x.pj);
 }
+const fmsClassificados = () => state.fms.grupos.map(g=>fmsTabelaDados(g).slice(0,2).map(r=>r.i));
 
 /* ---------- Fluxo da jornada ---------- */
 const fmsJornada = () => state.fms.jornadas[state.fms.j];
 const fmsMinha = () => fmsJornada().jogos.find(bt=>state.trios[bt.a].you || state.trios[bt.b].you);
-function fmsJogar(){ state.fms.atual = fmsJornada().jogos.indexOf(fmsMinha()); state.screen = "fmsBatalha"; render(); }
+function fmsJogar(){
+  if(!fmsMinha()){ fmsFecharJornada(); return; }         // você folga nessa jornada
+  state.fms.atual = fmsJornada().jogos.indexOf(fmsMinha()); state.screen = "fmsBatalha"; render();
+}
 function fmsRodar(){ const bt = fmsMinha(); fmsPasso(bt, fmsJornada().plano); render(); }
 function fmsSimularResto(){ fmsSimular(fmsMinha(), fmsJornada().plano); render(); }
+const fmsVoceEm = jr => jr.jogos.some(bt=>state.trios[bt.a].you || state.trios[bt.b].you);
+function fmsProximaFase(){
+  const f = state.fms, ult = f.jornadas[f.jornadas.length-1];
+  if(ult.fase==="grupos"){
+    const [[a1,a2],[b1,b2]] = fmsClassificados();
+    f.jornadas.push({fase:"semi", nome:"Semifinal", plano:fmsPlano(), jogos:[fmsNovaBatalha(a1,b2), fmsNovaBatalha(b1,a2)]});
+    return true;
+  }
+  if(ult.fase==="semi"){
+    f.jornadas.push({fase:"final", nome:"Final", plano:fmsPlano(), jogos:[fmsNovaBatalha(ult.jogos[0].winner, ult.jogos[1].winner)]});
+    return true;
+  }
+  return false;
+}
 function fmsFecharJornada(){
+  const f = state.fms;
   const jr = fmsJornada();
   jr.jogos.forEach(bt=>fmsSimular(bt, jr.plano));
-  state.fms.atual = null;
-  if(state.fms.j < state.fms.jornadas.length-1){ state.fms.j++; state.screen = "fmsTabela"; render(); return; }
+  f.atual = null;
+  if(f.j < f.jornadas.length-1){ f.j++; state.screen = "fmsTabela"; render(); return; }
+  // Acabou a fase: monta a próxima. Se você ficou de fora, simula o resto.
+  if(fmsProximaFase()){
+    f.j++;
+    if(!fmsVoceEm(fmsJornada())){
+      while(true){ const atual = fmsJornada(); atual.jogos.forEach(bt=>fmsSimular(bt, atual.plano)); if(!fmsProximaFase()) break; f.j++; }
+      fmsFim(); return;
+    }
+    state.screen = "fmsTabela"; render(); return;
+  }
   fmsFim();
 }
 function fmsFim(){
-  const tab = fmsTabelaDados(), y = youIdx();
-  const pos = tab.findIndex(r=>r.i===y)+1;
-  const campeao = state.trios[tab[0].i].name;
-  const place = pos===1 ? "Campeão" : `${pos}º lugar`;
+  const f = state.fms, y = youIdx();
+  const final = f.jornadas.find(j=>j.fase==="final").jogos[0];
+  const semi = f.jornadas.find(j=>j.fase==="semi");
+  const campeao = state.trios[final.winner].name;
+  let place, pos;
+  if(final.winner===y){ place = "Campeão"; pos = 1; }
+  else if(final.a===y || final.b===y){ place = "Vice"; pos = 2; }
+  else if(semi.jogos.some(bt=>bt.a===y||bt.b===y)){ place = "Semifinal"; pos = 3; }
+  else {
+    const g = f.grupos.find(gr=>gr.includes(y));
+    const pg = fmsTabelaDados(g).findIndex(r=>r.i===y)+1;
+    place = `Fase de grupos (${pg}º no grupo)`; pos = 4 + pg;
+  }
   state.result = {liga:true, place, pos, champ:campeao, champMcs:[campeao], mvp:campeao};
   pushHist({d:new Date().toISOString(), mode:state.mode, fmt:state.fmt, trio:state.roster[0], mcs:state.roster, place, champ:campeao, mvp:campeao, selva:state.selva});
   state.screen = "fim"; render();
