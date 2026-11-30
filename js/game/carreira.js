@@ -57,7 +57,7 @@ const CAR_ESTILOS = {
   showman:  {nome:"Showman", d:"Presença de palco e entrega. Leva a plateia na mão.", forte:["pres","entr"]},
 };
 const CAR_UFS = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
-const CAR_RUA = ["lesteSolo","arSolo","tanqueSolo","coliseuSolo","solo"];   // batalhas de rua possíveis na temporada
+const CAR_RUA = ["lesteSolo","arSolo","tanqueSolo","coliseuSolo","solo","lesteDuplas","arDuplas","duplas"];   // inclui edições de duplas (Leste, Ana Rosa e Norte)   // batalhas de rua possíveis na temporada
 
 /* Novatos: MCs fictícios das batalhas pequenas, com nível perto do seu. Não são pessoas reais. */
 const CAR_NOMES = ["Kayo","Dandara","Ruan","Tiko","Breno","Luma","Caíque","Nina","Jhow","Vitão","Pérola","Dudão","Kaká","Bela","Rafinha","Zé","Mari","Teteu","Juju","Biel","Lia","Gui","Nando","Iara","Téo","Ravi","Cauã","Sami","Yuri","Tainá"];
@@ -87,7 +87,7 @@ function carMontaPool(ev){
   const car = state.car, meuOv = MC[car.mc.name].ov;
   const elencoPerto = MCS.filter(m=>m.ov <= meuOv+6).map(m=>m.name);
   let nov = [], pool = null;
-  if(ev.id==="semanal" || ev.id==="rua"){ nov = carNovatos(16, meuOv-5); pool = [...nov, ...(meuOv>=80 ? elencoPerto : [])]; }
+  if(ev.id==="semanal" || ev.id==="rua"){ nov = carNovatos(16*FORMATS[ev.fmt].size, meuOv-5); pool = [...nov, ...(meuOv>=80 ? elencoPerto : [])]; }
   else if(ev.id==="cup"){ nov = carNovatos(5, meuOv-1); pool = [...nov, ...MCS.map(m=>m.name)]; }
   else if(ev.id==="duelo"){ nov = carNovatos(16, meuOv-4); pool = [...nov, ...MCS.map(m=>m.name)]; }
   car.novatos = nov; car.pool = pool;
@@ -122,7 +122,7 @@ function carCalendario(ano){
     rua(),
   ];
 }
-const carEvNome = ev => ev.id==="rua" ? FORMATS[ev.fmt].nome.replace(" · Solo Tradicional","").replace(" · Solo","") : ev.nome;
+const carEvNome = ev => ev.id==="rua" ? FORMATS[ev.fmt].nome.replace(" · Solo Tradicional","").replace(" · Solo","").replace(" · Dupla Tradicional"," · Duplas") : ev.nome;
 
 /* ---------- Salvar / carregar ---------- */
 function saveCar(){ try{ if(state.car) localStorage.setItem(CAR_KEY, JSON.stringify(state.car)); }catch(e){} }
@@ -191,7 +191,8 @@ function carGerarConvites(ev){
   const conv = [];
   for(let k=0;k<3;k++){
     // Força dos convites varia: um time forte, um médio e um mais fraco.
-    const faixa = MCS.filter(m=>!usados.has(m.name)).slice().sort((a,b)=>b.ov-a.ov);
+    // Nas batalhas de rua os convites vêm do mesmo nível do evento (novatos); nos eventos grandes, do elenco.
+    const faixa = poolAtual().filter(m=>!usados.has(m.name)).slice().sort((a,b)=>b.ov-a.ov);
     const terco = Math.floor(faixa.length/3);
     const grupo = faixa.slice(k*terco, (k+1)*terco || undefined);
     if(ev.fmt==="copa"){
@@ -246,7 +247,7 @@ function carJogar(){
   carMontaPool(ev);
   state.fmt = ev.fmt; state.mode = f.liga;
   state.roster = [me];
-  state.trioName = f.size===1 ? me : `Trio de ${me}`;
+  state.trioName = f.size===1 ? me : f.prefixo + me;
   if(carEmEquipe(ev) && !carLider(car, ev)){ car.convites = carGerarConvites(ev); state.screen = "carConvites"; render(); return; }
   if(ev.fmt==="copa"){ state.trioName = `Time de ${me}`; pickCaptain(me); return; }   // Copa Norte: você é o capitão
   if(f.size>1){ state.screen = "draft"; drawCands(); render(); return; }   // trios: você escolhe os parceiros
