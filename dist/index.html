@@ -545,7 +545,7 @@ const ELENCO = [
   "Winnit","Vinicius ZN","Tubarão","Devilzinha","Naia","Sofia","Valle","Acuca","Ravena","Magrão",
   "Gomes","Tito","Levinsk","Jhony MC","Malagueta","Torvi","Baueb","Luh do Click",
   "Yoga","Youngui","Lecroy","Derick","Blackout","Lili","Maria ZN","Zuluzão",
-  "Black Panter","Schuller","BMO","Mikezin","Nicolas Walter","Leozin",
+  "Black Panter","Schuller","BMO","Mikezin","Nicolas Walter","Leozin","Killua","Nle Doprê",
   /* Campeões do Interestadual */
   "Chris MC",
 ];
@@ -573,7 +573,7 @@ const OVR_FIXO = { "Noventa":89, "Bask":87, "Tavin":86, "WL BXD":89, "MT":85, "B
   "Naia":87, "Sofia":86, "Valle":89, "Acuca":87, "Ravena":86, "Magrão":88, "Gomes":87, "Tito":90,
   "Levinsk":89, "Jhony MC":89, "Malagueta":86, "Torvi":89, "Baueb":82, "Luh do Click":82,
   "Yoga":86, "Youngui":87, "Lecroy":86, "Derick":87, "Blackout":88, "Lili":86, "Maria ZN":87, "Zuluzão":85,
-  "Black Panter":87, "Schuller":85, "BMO":85, "Mikezin":85, "Nicolas Walter":85, "Leozin":88 };
+  "Black Panter":87, "Schuller":85, "BMO":85, "Mikezin":85, "Nicolas Walter":85, "Leozin":88, "Killua":87, "Nle Doprê":88 };
 /* Habilidade que é o ponto mais forte do MC (fica bem acima do OVR). */
 const PONTO_FORTE = { "Malagueta":"gast", "Torvi":"gast", "Derick":"flow", "Schuller":"gast" };
 /* Selos extras (prêmios e apelidos). */
@@ -669,10 +669,17 @@ EDICOES.forEach(e=>{
 });
 // Na carreira, quem foi campeão junto também soma química (CAR_PAIRS, em carreira.js).
 const pairVal = (a,b)=>{ const k=[a,b].sort().join("|"); return (PAIRS[k]||0) + ((typeof CAR_PAIRS!=="undefined" && CAR_PAIRS && CAR_PAIRS[k])||0); };
+/* Grupos especiais: quando 2 ou mais estão no mesmo time, ganham um buff extra (fora do limite de +4). */
+const GRUPOS_ESPECIAIS = [
+  {nome:"Tartarugas Ninjas de GR", mcs:["Jotapê","Barreto","Brennuz","Nle Doprê"], bonus:{2:1, 3:1.5, 4:2}},
+];
+const gruposDe = names => GRUPOS_ESPECIAIS.map(g=>({g, k:names.filter(n=>g.mcs.includes(n)).length})).filter(x=>x.k>=2);
+const grupoBonus = names => gruposDe(names).reduce((t,x)=>t+x.g.bonus[Math.min(4,x.k)],0);
+const mesmoGrupo = (a,b) => GRUPOS_ESPECIAIS.some(g=>g.mcs.includes(a) && g.mcs.includes(b));
 function chem(names){
   let s = 0;
   for(let i=0;i<names.length;i++) for(let j=i+1;j<names.length;j++) s += pairVal(names[i],names[j]);
-  return Math.min(4, s*1.1);
+  return Math.min(4, s*1.1) + grupoBonus(names);
 }
 const trioOv = names => Math.round(names.reduce((s,n)=>s+MC[n].ov,0)/names.length + chem(names));
 
@@ -1108,28 +1115,41 @@ function semanalField(taken){
 }
 
 /* ---------- Copa Norte: capitão + draft em cobra ---------- */
+// Capitães = os mais fortes; mas, se um MC de grupo especial (Tartarugas Ninjas de GR) já é capitão,
+// os parceiros dele costumam ficar fora da lista de capitães pra poderem ser escolhidos no draft.
+function escolherCapitaes(cands, n){
+  const ord = cands.map(m=>({n:m.name, s:m.ov+gauss(2)})).sort((a,b)=>b.s-a.s).map(x=>x.n);
+  const caps = [], pulados = [];
+  ord.forEach(x=>{
+    if(caps.length>=n) return;
+    if(caps.some(c=>mesmoGrupo(c,x)) && Math.random()<0.75){ pulados.push(x); return; }
+    caps.push(x);
+  });
+  pulados.forEach(x=>{ if(caps.length<n) caps.push(x); });
+  return caps;
+}
 function pickCaptain(n){
   if(!MC[n] || state.fmt!=="copa") return;
   const f = fmt();
-  const caps = poolAtual().filter(m=>m.name!==n).map(m=>({n:m.name, s:m.ov+gauss(2)})).sort((a,b)=>b.s-a.s).slice(0,f.teams-1).map(x=>x.n);
+  const caps = escolherCapitaes(poolAtual().filter(m=>m.name!==n), f.teams-1);
   state.roster = [n];
   state.trios = shuffle([{name:state.trioName, mcs:[n], cap:n, you:true}, ...caps.map(c=>({name:f.prefixo+c, mcs:[c], cap:c, you:false}))]);
   // Ordem do draft: 3 voltas em cobra pelos 12 capitães.
   const ids = [...Array(f.teams).keys()], order = [];
   for(let r=0;r<f.size-1;r++) order.push(...(r%2===0 ? ids : ids.slice().reverse()));
-  state.draft = {order, pos:0, log:[]};
+  state.draft = {order, pos:0, log:[], pacto:Math.random()<0.4};
   state.screen = "copaDraft";
   aiDraftUntilYou();
 }
 // Copa Norte como convidado: o capitão (IA) chama você e faz o draft do time.
 function copaComoConvidado(cap){
   const f = fmt(), eu = state.roster[0];
-  const caps = poolAtual().filter(m=>m.name!==cap && m.name!==eu).map(m=>({n:m.name, s:m.ov+gauss(2)})).sort((a,b)=>b.s-a.s).slice(0,f.teams-1).map(x=>x.n);
+  const caps = escolherCapitaes(poolAtual().filter(m=>m.name!==cap && m.name!==eu), f.teams-1);
   state.trios = shuffle([{name:f.prefixo+cap, mcs:[cap, eu], cap, you:true, lider:false}, ...caps.map(c=>({name:f.prefixo+c, mcs:[c], cap:c, you:false}))]);
   state.trioName = f.prefixo+cap;
   const ids = [...Array(f.teams).keys()], order = [];
   for(let r=0;r<f.size-1;r++) order.push(...(r%2===0 ? ids : ids.slice().reverse()));
-  state.draft = {order, pos:0, log:[], auto:true};
+  state.draft = {order, pos:0, log:[], auto:true, pacto:Math.random()<0.4};
   state.naoLider = true;
   aiDraftUntilYou();
 }
@@ -1143,7 +1163,9 @@ function aiDraftUntilYou(){
   while(d.pos<d.order.length && (!state.trios[d.order[d.pos]].you || d.auto)){
     const t = state.trios[d.order[d.pos]];
     if(t.mcs.length>=fmt().size){ d.pos++; continue; }
-    const best = draftAvailable().map(m=>({n:m.name, s:m.ov + gauss(2) + t.mcs.reduce((x,o)=>x+pairVal(o,m.name),0)}))
+    const best = draftAvailable().map(m=>({n:m.name, s:m.ov + gauss(2) + t.mcs.reduce((x,o)=>x+pairVal(o,m.name)+(mesmoGrupo(o,m.name)?4:0),0)
+        // Pacto (40% das Copas): os outros capitães respeitam e deixam os parceiros do grupo pro time que já tem um deles.
+        - (d.pacto && !t.mcs.some(o=>mesmoGrupo(o,m.name)) && state.trios.some(o=>o!==t && !o.you && o.mcs.some(x=>mesmoGrupo(x,m.name))) ? 30 : 0)}))
       .sort((a,b)=>b.s-a.s)[0];
     t.mcs.push(best.n);
     d.log.push({team:t.name, mc:best.n});
@@ -1940,6 +1962,7 @@ function achChips(m){
   if(m.titles.length) c.push(`<span class="chip gold">${m.titles.length>1?m.titles.length+"× ":""}Campeão BDA ${m.titles.join(", ")}</span>`);
   if(m.mvps.length) c.push(`<span class="chip gold">${m.mvps.length>1?m.mvps.length+"× ":""}MVP BDA ${m.mvps.join(", ")}</span>`);
   if(estN(m.x.est)) c.push(`<span class="chip gold">Campeão estadual${m.x.uf?" "+m.x.uf:""} ${estTxt(m.x.est)}</span>`);
+  GRUPOS_ESPECIAIS.filter(g=>g.mcs.includes(m.name)).forEach(g=>c.push(`<span class="chip">${esc(g.nome)}</span>`));
   (MDM_TAGS[m.name]||[]).forEach(t=>c.push(`<span class="chip gold">${esc(t)}</span>`));
   if(m.x.rb) c.push(`<span class="chip gold">Campeão Red Bull FrancaMente ${m.x.rbAno}</span>`);
   return c.join("") + carConqChips(m.name);
@@ -2058,7 +2081,7 @@ function draftHTML(){
     const c = chem(state.roster);
     body = `<section class="panel center">
       <h2>${f.fechado}</h2>
-      <p class="lead">${hiddenStats()?"Os números ficam escondidos até o fim.":`Força ${f.do}: <b class="gold-txt">${trioOv(state.roster)}</b>${c>0?` · química +${c.toFixed(1)}`:""}`}</p>
+      <p class="lead">${hiddenStats()?"Os números ficam escondidos até o fim.":`Força ${f.do}: <b class="gold-txt">${trioOv(state.roster)}</b>${c>0?` · química +${c.toFixed(1)}`:""}${gruposDe(state.roster).map(x=>` · ${esc(x.g.nome)}`).join("")}`}</p>
       <div class="btn-row c"><button type="button" class="btn" data-act="torneio">Ir pro torneio</button></div>
     </section>`;
   } else {
@@ -2066,9 +2089,11 @@ function draftHTML(){
       <div class="row-between"><h2>${size===1?"Escolha o seu MC":`Escolha o MC ${state.roster.length+1}`}</h2><button type="button" class="btn secondary sm" data-act="skip" ${state.skips?"":"disabled"}>Sortear outros (${state.skips})</button></div>
       <div class="cands">${state.cands.map(n=>{
         const mates = state.roster.filter(r=>pairVal(r,n)>0);
-        const showChem = mates.length && !hiddenStats();
-        return mcCard(n, `data-pick="${esc(n)}"`, `Escolher ${mcAria(MC[n])}${showChem?", já foi campeão com "+mates.join(" e "):""}`,
-          {chem:showChem, html: showChem?`<span class="chip green">Já foi campeão com ${mates.map(esc).join(" e ")}</span>`:""});
+        const grupo = GRUPOS_ESPECIAIS.find(g=>g.mcs.includes(n) && state.roster.some(r=>g.mcs.includes(r)));
+        const showChem = (mates.length || grupo) && !hiddenStats();
+        const txt = [mates.length?"já foi campeão com "+mates.join(" e "):"", grupo?"fecha com "+grupo.nome:""].filter(Boolean).join(", ");
+        return mcCard(n, `data-pick="${esc(n)}"`, `Escolher ${mcAria(MC[n])}${showChem?", "+txt:""}`,
+          {chem:showChem, html: showChem?`${mates.length?`<span class="chip green">Já foi campeão com ${mates.map(esc).join(" e ")}</span>`:""}${grupo?`<span class="chip green">${esc(grupo.nome)}</span>`:""}`:""});
       }).join("")}</div>
     </section>`;
   }
@@ -2376,6 +2401,7 @@ function regrasHTML(){
     </ul>
     <h2>Química</h2>
     <p>MCs que já foram trio campeão juntos rendem mais juntos. Quanto mais títulos juntos, maior o bônus.</p>
+    <ul><li><b>Tartarugas Ninjas de GR:</b> Jotapê, Barreto, Brennuz e Nle Doprê. Quando 2 ou mais estão no mesmo time, ganham um buff extra nos rounds em equipe: +1 em dupla, +1,5 em trio e +2 com os 4 juntos (somado à química normal). Na Copa Norte, eles têm mais chance de cair no mesmo time.</li></ul>
     <h2>BDA de Aniversário</h2>
     <p> 16 trios e 4 fases, todas em melhor de 5: Primeira Fase, Segunda Fase, Semifinal e Grande Final. O MVP é o MC do trio campeão com a melhor nota média e mais destaques.</p>
     <h2>Habilidade especial</h2>

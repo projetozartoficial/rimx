@@ -166,28 +166,41 @@ function semanalField(taken){
 }
 
 /* ---------- Copa Norte: capitão + draft em cobra ---------- */
+// Capitães = os mais fortes; mas, se um MC de grupo especial (Tartarugas Ninjas de GR) já é capitão,
+// os parceiros dele costumam ficar fora da lista de capitães pra poderem ser escolhidos no draft.
+function escolherCapitaes(cands, n){
+  const ord = cands.map(m=>({n:m.name, s:m.ov+gauss(2)})).sort((a,b)=>b.s-a.s).map(x=>x.n);
+  const caps = [], pulados = [];
+  ord.forEach(x=>{
+    if(caps.length>=n) return;
+    if(caps.some(c=>mesmoGrupo(c,x)) && Math.random()<0.75){ pulados.push(x); return; }
+    caps.push(x);
+  });
+  pulados.forEach(x=>{ if(caps.length<n) caps.push(x); });
+  return caps;
+}
 function pickCaptain(n){
   if(!MC[n] || state.fmt!=="copa") return;
   const f = fmt();
-  const caps = poolAtual().filter(m=>m.name!==n).map(m=>({n:m.name, s:m.ov+gauss(2)})).sort((a,b)=>b.s-a.s).slice(0,f.teams-1).map(x=>x.n);
+  const caps = escolherCapitaes(poolAtual().filter(m=>m.name!==n), f.teams-1);
   state.roster = [n];
   state.trios = shuffle([{name:state.trioName, mcs:[n], cap:n, you:true}, ...caps.map(c=>({name:f.prefixo+c, mcs:[c], cap:c, you:false}))]);
   // Ordem do draft: 3 voltas em cobra pelos 12 capitães.
   const ids = [...Array(f.teams).keys()], order = [];
   for(let r=0;r<f.size-1;r++) order.push(...(r%2===0 ? ids : ids.slice().reverse()));
-  state.draft = {order, pos:0, log:[]};
+  state.draft = {order, pos:0, log:[], pacto:Math.random()<0.4};
   state.screen = "copaDraft";
   aiDraftUntilYou();
 }
 // Copa Norte como convidado: o capitão (IA) chama você e faz o draft do time.
 function copaComoConvidado(cap){
   const f = fmt(), eu = state.roster[0];
-  const caps = poolAtual().filter(m=>m.name!==cap && m.name!==eu).map(m=>({n:m.name, s:m.ov+gauss(2)})).sort((a,b)=>b.s-a.s).slice(0,f.teams-1).map(x=>x.n);
+  const caps = escolherCapitaes(poolAtual().filter(m=>m.name!==cap && m.name!==eu), f.teams-1);
   state.trios = shuffle([{name:f.prefixo+cap, mcs:[cap, eu], cap, you:true, lider:false}, ...caps.map(c=>({name:f.prefixo+c, mcs:[c], cap:c, you:false}))]);
   state.trioName = f.prefixo+cap;
   const ids = [...Array(f.teams).keys()], order = [];
   for(let r=0;r<f.size-1;r++) order.push(...(r%2===0 ? ids : ids.slice().reverse()));
-  state.draft = {order, pos:0, log:[], auto:true};
+  state.draft = {order, pos:0, log:[], auto:true, pacto:Math.random()<0.4};
   state.naoLider = true;
   aiDraftUntilYou();
 }
@@ -201,7 +214,9 @@ function aiDraftUntilYou(){
   while(d.pos<d.order.length && (!state.trios[d.order[d.pos]].you || d.auto)){
     const t = state.trios[d.order[d.pos]];
     if(t.mcs.length>=fmt().size){ d.pos++; continue; }
-    const best = draftAvailable().map(m=>({n:m.name, s:m.ov + gauss(2) + t.mcs.reduce((x,o)=>x+pairVal(o,m.name),0)}))
+    const best = draftAvailable().map(m=>({n:m.name, s:m.ov + gauss(2) + t.mcs.reduce((x,o)=>x+pairVal(o,m.name)+(mesmoGrupo(o,m.name)?4:0),0)
+        // Pacto (40% das Copas): os outros capitães respeitam e deixam os parceiros do grupo pro time que já tem um deles.
+        - (d.pacto && !t.mcs.some(o=>mesmoGrupo(o,m.name)) && state.trios.some(o=>o!==t && !o.you && o.mcs.some(x=>mesmoGrupo(x,m.name))) ? 30 : 0)}))
       .sort((a,b)=>b.s-a.s)[0];
     t.mcs.push(best.n);
     d.log.push({team:t.name, mc:best.n});

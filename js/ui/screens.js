@@ -16,6 +16,7 @@ function achChips(m){
   if(m.titles.length) c.push(`<span class="chip gold">${m.titles.length>1?m.titles.length+"× ":""}Campeão BDA ${m.titles.join(", ")}</span>`);
   if(m.mvps.length) c.push(`<span class="chip gold">${m.mvps.length>1?m.mvps.length+"× ":""}MVP BDA ${m.mvps.join(", ")}</span>`);
   if(estN(m.x.est)) c.push(`<span class="chip gold">Campeão estadual${m.x.uf?" "+m.x.uf:""} ${estTxt(m.x.est)}</span>`);
+  GRUPOS_ESPECIAIS.filter(g=>g.mcs.includes(m.name)).forEach(g=>c.push(`<span class="chip">${esc(g.nome)}</span>`));
   (MDM_TAGS[m.name]||[]).forEach(t=>c.push(`<span class="chip gold">${esc(t)}</span>`));
   if(m.x.rb) c.push(`<span class="chip gold">Campeão Red Bull FrancaMente ${m.x.rbAno}</span>`);
   return c.join("") + carConqChips(m.name);
@@ -134,7 +135,7 @@ function draftHTML(){
     const c = chem(state.roster);
     body = `<section class="panel center">
       <h2>${f.fechado}</h2>
-      <p class="lead">${hiddenStats()?"Os números ficam escondidos até o fim.":`Força ${f.do}: <b class="gold-txt">${trioOv(state.roster)}</b>${c>0?` · química +${c.toFixed(1)}`:""}`}</p>
+      <p class="lead">${hiddenStats()?"Os números ficam escondidos até o fim.":`Força ${f.do}: <b class="gold-txt">${trioOv(state.roster)}</b>${c>0?` · química +${c.toFixed(1)}`:""}${gruposDe(state.roster).map(x=>` · ${esc(x.g.nome)}`).join("")}`}</p>
       <div class="btn-row c"><button type="button" class="btn" data-act="torneio">Ir pro torneio</button></div>
     </section>`;
   } else {
@@ -142,9 +143,11 @@ function draftHTML(){
       <div class="row-between"><h2>${size===1?"Escolha o seu MC":`Escolha o MC ${state.roster.length+1}`}</h2><button type="button" class="btn secondary sm" data-act="skip" ${state.skips?"":"disabled"}>Sortear outros (${state.skips})</button></div>
       <div class="cands">${state.cands.map(n=>{
         const mates = state.roster.filter(r=>pairVal(r,n)>0);
-        const showChem = mates.length && !hiddenStats();
-        return mcCard(n, `data-pick="${esc(n)}"`, `Escolher ${mcAria(MC[n])}${showChem?", já foi campeão com "+mates.join(" e "):""}`,
-          {chem:showChem, html: showChem?`<span class="chip green">Já foi campeão com ${mates.map(esc).join(" e ")}</span>`:""});
+        const grupo = GRUPOS_ESPECIAIS.find(g=>g.mcs.includes(n) && state.roster.some(r=>g.mcs.includes(r)));
+        const showChem = (mates.length || grupo) && !hiddenStats();
+        const txt = [mates.length?"já foi campeão com "+mates.join(" e "):"", grupo?"fecha com "+grupo.nome:""].filter(Boolean).join(", ");
+        return mcCard(n, `data-pick="${esc(n)}"`, `Escolher ${mcAria(MC[n])}${showChem?", "+txt:""}`,
+          {chem:showChem, html: showChem?`${mates.length?`<span class="chip green">Já foi campeão com ${mates.map(esc).join(" e ")}</span>`:""}${grupo?`<span class="chip green">${esc(grupo.nome)}</span>`:""}`:""});
       }).join("")}</div>
     </section>`;
   }
@@ -452,6 +455,7 @@ function regrasHTML(){
     </ul>
     <h2>Química</h2>
     <p>MCs que já foram trio campeão juntos rendem mais juntos. Quanto mais títulos juntos, maior o bônus.</p>
+    <ul><li><b>Tartarugas Ninjas de GR:</b> Jotapê, Barreto, Brennuz e Nle Doprê. Quando 2 ou mais estão no mesmo time, ganham um buff extra nos rounds em equipe: +1 em dupla, +1,5 em trio e +2 com os 4 juntos (somado à química normal). Na Copa Norte, eles têm mais chance de cair no mesmo time.</li></ul>
     <h2>BDA de Aniversário</h2>
     <p> 16 trios e 4 fases, todas em melhor de 5: Primeira Fase, Segunda Fase, Semifinal e Grande Final. O MVP é o MC do trio campeão com a melhor nota média e mais destaques.</p>
     <h2>Habilidade especial</h2>
