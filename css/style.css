@@ -392,6 +392,8 @@ button:focus:not(:focus-visible){outline:none;}
   .car-bonus{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px;color:var(--gold);font-weight:600;}
   .car-rivais{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
   .car-rivais li{display:flex;justify-content:space-between;align-items:baseline;background:var(--bg-panel-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:8px 12px;}
+  .car-rivais li{flex-wrap:wrap;}
+  .cr-t{flex-basis:100%;margin-top:6px;}
   .cr-n{font-weight:600;}
   .cr-o{font-family:var(--font-display);font-weight:700;color:var(--gold);}
   .cr-o small{font-family:var(--font-mono);font-size:10px;color:var(--text-soft);font-weight:400;}

@@ -412,6 +412,8 @@ button:focus:not(:focus-visible){outline:none;}
   .car-bonus{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px;color:var(--gold);font-weight:600;}
   .car-rivais{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
   .car-rivais li{display:flex;justify-content:space-between;align-items:baseline;background:var(--bg-panel-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:8px 12px;}
+  .car-rivais li{flex-wrap:wrap;}
+  .cr-t{flex-basis:100%;margin-top:6px;}
   .cr-n{font-weight:600;}
   .cr-o{font-family:var(--font-display);font-weight:700;color:var(--gold);}
   .cr-o small{font-family:var(--font-mono);font-size:10px;color:var(--text-soft);font-weight:400;}
@@ -660,7 +662,8 @@ EDICOES.forEach(e=>{
     }
   });
 });
-const pairVal = (a,b)=>PAIRS[[a,b].sort().join("|")] || 0;
+// Na carreira, quem foi campeão junto também soma química (CAR_PAIRS, em carreira.js).
+const pairVal = (a,b)=>{ const k=[a,b].sort().join("|"); return (PAIRS[k]||0) + ((typeof CAR_PAIRS!=="undefined" && CAR_PAIRS && CAR_PAIRS[k])||0); };
 function chem(names){
   let s = 0;
   for(let i=0;i<names.length;i++) for(let j=i+1;j<names.length;j++) s += pairVal(names[i],names[j]);
@@ -1528,6 +1531,7 @@ function aplicarRivais(rivais){
   });
 }
 function restaurarRivais(){
+  CAR_CONQ = null; CAR_PAIRS = null;
   Object.entries(RIVAIS_BASE).forEach(([n,b])=>{ MC[n].at = {...b.at}; MC[n].ov = b.ov; MC[n].top = ATTRS.slice().sort((x,y)=>b.at[y.k]-b.at[x.k])[0]; });
 }
 function carEvoluirRivais(car){
@@ -1615,6 +1619,7 @@ function apagarCar(){ try{ localStorage.removeItem(CAR_KEY); }catch(e){} }
 function carAtualizaMC(car){
   if(!car.rivais) car.rivais = carNovosRivais();   // carreiras salvas antes dessa versão
   aplicarRivais(car.rivais);
+  CAR_CONQ = car.conq ||= {}; CAR_PAIRS = car.quim ||= {};
   // Novatos do evento em andamento (salvos junto com a carreira).
   Object.entries(car.novData||{}).forEach(([n,at])=>{
     if(!MC[n]) MC[n] = {name:n, at, ov:Math.round(ATTRS.reduce((t,a)=>t+at[a.k],0)/ATTRS.length), top:ATTRS.slice().sort((a,b)=>at[b.k]-at[a.k])[0], x:{}, titles:[], mvps:[], nTitles:[], lTitles:[], iTitles:[], fms:null, pts:0, custom:true, novato:true};
@@ -1756,6 +1761,43 @@ function carRecompensa(ev, r){
   const f = fator[r.place] ?? 0.1;
   return {fama:Math.round(ev.base*f), titulos: r.place==="Campeão" ? [carEvNome(ev)] : []};
 }
+/* ---------- Conquistas da carreira: tags de campeão/MVP e química de quem foi campeão junto ---------- */
+let CAR_CONQ = null, CAR_PAIRS = null;   // ativos só durante a carreira
+function carAddConq(car, n, t){
+  if(!n) return;
+  const m = (car.conq[n] ||= {});
+  (m[t] ||= []).push(car.ano);
+}
+// Quando você cai antes do Nacional, o Nacional acontece mesmo assim: sai um campeão entre os mais fortes.
+function carSimulaNacional(eu){
+  const top = poolAtual().filter(m=>m.name!==eu).sort((a,b)=>b.ov-a.ov).slice(0,8);
+  if(!top.length) return null;
+  const pesos = top.map(m=>Math.pow(Math.max(1, m.ov-80), 2));
+  let x = Math.random()*pesos.reduce((a,b)=>a+b,0);
+  for(let i=0;i<top.length;i++){ x -= pesos[i]; if(x<=0) return top[i].name; }
+  return top[0].name;
+}
+function carRegistraConquistas(car, ev, r, rec){
+  car.conq ||= {}; car.quim ||= {};
+  const me = car.mc.name;
+  if(ev.id==="duelo"){
+    rec.titulos.filter(t=>!t.startsWith("Campeão Nacional")).forEach(t=>carAddConq(car, me, t==="Seletiva Regional" ? "Campeão Seletiva Regional" : `Campeão ${t}`));
+    const nac = (r.hist||[]).find(h=>h.etapa==="nacional");
+    carAddConq(car, (nac && nac.campeao) || carSimulaNacional(me), "Campeão Nacional");
+    return;
+  }
+  const nome = ev.id==="fms" ? "FMS" : carEvNome(ev);
+  const camps = r.champMcs || [];
+  camps.forEach(n=>carAddConq(car, n, `Campeão ${nome}`));
+  if(camps.length>1){
+    if(r.mvp) carAddConq(car, r.mvp, `MVP ${nome}`);
+    // Campeões juntos ganham química (+1,5 por título, igual aos trios históricos).
+    for(let i=0;i<camps.length;i++) for(let j=i+1;j<camps.length;j++){
+      const k = [camps[i],camps[j]].sort().join("|");
+      car.quim[k] = (car.quim[k]||0) + 1.5;
+    }
+  }
+}
 function carVoltar(){
   const car = state.car, ev = carEvento(car), r = state.result;
   if(!car || !ev || !r) return;
@@ -1778,6 +1820,7 @@ function carVoltar(){
   car.xp += xp;
   while(car.xp >= CAR_XP_POR_PONTO){ car.xp -= CAR_XP_POR_PONTO; car.pontos++; }
   rec.titulos.forEach(t=>car.titulos.push(`${t} ${car.ano}`));
+  carRegistraConquistas(car, ev, r, rec);
   car.historico.push({ano:car.ano, idx:car.evtIdx, evento:carEvNome(ev), place:r.place, fama:rec.fama, xp});
   car.ultimo = {evento:carEvNome(ev), place:r.place, fama:rec.fama, xp, titulos:rec.titulos, bonusTit, bonusPts, mvp, grande:ev.id!=="rua" && ev.id!=="semanal"};
   car.evtIdx++;
@@ -1859,7 +1902,17 @@ function achChips(m){
   if(m.mvps.length) c.push(`<span class="chip gold">${m.mvps.length}× MVP</span>`);
   if(estN(m.x.est)) c.push(`<span class="chip gold">Campeão estadual${m.x.uf?" "+m.x.uf:""} ${estTxt(m.x.est)}</span>`);
   if(m.x.rb) c.push(`<span class="chip gold">Campeão Red Bull FrancaMente ${m.x.rbAno}</span>`);
-  return c.join("");
+  return c.join("") + carConqChips(m.name);
+}
+// Tags conquistadas no modo carreira (você e os outros MCs).
+function carConqChips(n){
+  const t = (typeof CAR_CONQ!=="undefined" && CAR_CONQ && CAR_CONQ[n]) || null;
+  if(!t) return "";
+  const ord = k => k==="Campeão Nacional" ? 0 : k.startsWith("Campeão") ? 1 : 2;
+  return Object.entries(t).sort((a,b)=>ord(a[0])-ord(b[0])).map(([k,anos])=>{
+    const nac = k==="Campeão Nacional";
+    return `<span class="chip ${nac?"nacional":"gold"}">${nac?"♛ ":""}${anos.length>1?anos.length+"× ":""}${esc(k)} ${anos.join(", ")}</span>`;
+  }).join("");
 }
 function especialChips(m){
   if(hiddenStats()) return "";
@@ -2266,6 +2319,8 @@ function regrasHTML(){
       <li><b>Temporada:</b> 14 temporadas, de 2027 a 2040, com 18 eventos cada, nesta ordem: Interestadual, batalha de rua, Aldeia Semanal, Aldeia Cup, batalha de rua, BDA de Aniversário, batalha de rua, FMS, batalha de rua, Circuito Duelo de MCs, batalha de rua, Aniversário Coliseu, batalha de rua, Jardim das Rimas, batalha de rua, Copa Norte e mais duas batalhas de rua.</li>
       <li><b>Fama e convites:</b> resultados dão fama. Aldeia Cup pede fama 15, Interestadual 35, Jardim das Rimas 40, Aniversário Coliseu 45, Copa Norte 50, BDA de Aniversário 55 e FMS 75. Sem a fama, o evento passa sem você.</li>
       <li><b>Rivais em ascensão:</b> Derick, Tito, WL BXD, Vitu, Torvi e Valle evoluem durante a carreira, até +2 de OVR por temporada, cada um até um limite diferente entre 91 e 96, sorteado no começo da carreira.</li>
+      <li><b>Tags da carreira:</b> quem for campeão de um evento durante a carreira (você ou qualquer outro MC) ganha a tag, como "Campeão BDA de Aniversário 2028". Nos eventos em equipe, o MVP ganha "MVP" do evento. O Nacional sai todo ano, mesmo se você cair antes.</li>
+      <li><b>Campeões juntos:</b> MCs que ganham um título em equipe juntos na carreira ganham química (+1,5 por título, até +4 no time), igual aos trios campeões da história.</li>
       <li><b>Dono da Roda:</b> quando o seu MC chega a 95 de OVR, desbloqueia essa habilidade especial: +4 em todos os rounds, em qualquer formato. Ela fica pra sempre.</li>
       <li><b>Rivais:</b> os novatos fictícios nunca passam de 88 de OVR.</li>
       <li><b>Bônus:</b> título de batalha de rua, Aldeia Semanal, Seletiva Regional ou Aldeia Cup dá +1 ponto pra distribuir; títulos grandes (Estadual, Interestadual, BDA de Aniversário, Aniversário Coliseu, Jardim das Rimas, Copa Norte e FMS) dão +1 em todas as habilidades; o Nacional dá +2 em todas. Ser MVP do evento dá +2 pontos pra distribuir e +3 de fama. Nas batalhas solo, o campeão também é o MVP.</li>
@@ -2426,7 +2481,7 @@ function carMcCard(car){
   return `<div class="cand static car-mc">
     <span class="nm">${esc(m.name)}</span><span class="ov">${m.ov}<small>OVR</small></span>
     ${barsHTML(m)}
-    <span class="chips">${especialChips(m)}${!car.donoDaRoda?`<span class="chip">Dono da Roda aos ${CAR_DONO_DA_RODA} de OVR</span>`:""}<span class="chip">${esc(car.mc.uf)}</span><span class="chip">${esc(CAR_ESTILOS[car.mc.estilo].nome)}</span><span class="chip">Forte em ${m.top.full}</span></span>
+    <span class="chips">${especialChips(m)}${!car.donoDaRoda?`<span class="chip">Dono da Roda aos ${CAR_DONO_DA_RODA} de OVR</span>`:""}<span class="chip">${esc(car.mc.uf)}</span><span class="chip">${esc(CAR_ESTILOS[car.mc.estilo].nome)}</span><span class="chip">Forte em ${m.top.full}</span>${carConqChips(m.name)}</span>
   </div>`;
 }
 
@@ -2489,7 +2544,7 @@ function carHubHTML(){
   </section>
   <section class="panel"><h2>Rivais em ascensão</h2>
     <p class="lead">Esses MCs também evoluem a cada temporada, cada um até o seu limite.</p>
-    <ul class="car-rivais">${Object.entries(car.rivais||{}).sort((a,b)=>b[1].ov-a[1].ov).map(([n,r])=>`<li><span class="cr-n">${esc(n)}</span><span class="cr-o">${hiddenStats()?"??":r.ov}${!hiddenStats()&&r.ov>=r.teto?' <small>no auge</small>':""}</span></li>`).join("")}</ul>
+    <ul class="car-rivais">${Object.entries(car.rivais||{}).sort((a,b)=>b[1].ov-a[1].ov).map(([n,r])=>`<li><span class="cr-n">${esc(n)}</span><span class="cr-o">${hiddenStats()?"??":r.ov}${!hiddenStats()&&r.ov>=r.teto?' <small>no auge</small>':""}</span>${carConqChips(n)?`<span class="chips cr-t">${carConqChips(n)}</span>`:""}</li>`).join("")}</ul>
   </section>
   ${car.titulos.length?`<section class="panel"><h2>Títulos</h2><ul class="car-tit">${car.titulos.map(t=>`<li class="${t.startsWith("Campeão Nacional")?"tit-nac":""}">${t.startsWith("Campeão Nacional")?"♛ ":""}${esc(t)}</li>`).join("")}</ul></section>`:""}
   <div class="btn-row c"><button type="button" class="btn secondary" data-act="home">Início</button></div>`;

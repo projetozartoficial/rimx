@@ -12,7 +12,8 @@ EDICOES.forEach(e=>{
     }
   });
 });
-const pairVal = (a,b)=>PAIRS[[a,b].sort().join("|")] || 0;
+// Na carreira, quem foi campeão junto também soma química (CAR_PAIRS, em carreira.js).
+const pairVal = (a,b)=>{ const k=[a,b].sort().join("|"); return (PAIRS[k]||0) + ((typeof CAR_PAIRS!=="undefined" && CAR_PAIRS && CAR_PAIRS[k])||0); };
 function chem(names){
   let s = 0;
   for(let i=0;i<names.length;i++) for(let j=i+1;j<names.length;j++) s += pairVal(names[i],names[j]);

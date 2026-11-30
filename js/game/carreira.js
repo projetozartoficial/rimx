@@ -38,6 +38,7 @@ function aplicarRivais(rivais){
   });
 }
 function restaurarRivais(){
+  CAR_CONQ = null; CAR_PAIRS = null;
   Object.entries(RIVAIS_BASE).forEach(([n,b])=>{ MC[n].at = {...b.at}; MC[n].ov = b.ov; MC[n].top = ATTRS.slice().sort((x,y)=>b.at[y.k]-b.at[x.k])[0]; });
 }
 function carEvoluirRivais(car){
@@ -125,6 +126,7 @@ function apagarCar(){ try{ localStorage.removeItem(CAR_KEY); }catch(e){} }
 function carAtualizaMC(car){
   if(!car.rivais) car.rivais = carNovosRivais();   // carreiras salvas antes dessa versão
   aplicarRivais(car.rivais);
+  CAR_CONQ = car.conq ||= {}; CAR_PAIRS = car.quim ||= {};
   // Novatos do evento em andamento (salvos junto com a carreira).
   Object.entries(car.novData||{}).forEach(([n,at])=>{
     if(!MC[n]) MC[n] = {name:n, at, ov:Math.round(ATTRS.reduce((t,a)=>t+at[a.k],0)/ATTRS.length), top:ATTRS.slice().sort((a,b)=>at[b.k]-at[a.k])[0], x:{}, titles:[], mvps:[], nTitles:[], lTitles:[], iTitles:[], fms:null, pts:0, custom:true, novato:true};
@@ -266,6 +268,43 @@ function carRecompensa(ev, r){
   const f = fator[r.place] ?? 0.1;
   return {fama:Math.round(ev.base*f), titulos: r.place==="Campeão" ? [carEvNome(ev)] : []};
 }
+/* ---------- Conquistas da carreira: tags de campeão/MVP e química de quem foi campeão junto ---------- */
+let CAR_CONQ = null, CAR_PAIRS = null;   // ativos só durante a carreira
+function carAddConq(car, n, t){
+  if(!n) return;
+  const m = (car.conq[n] ||= {});
+  (m[t] ||= []).push(car.ano);
+}
+// Quando você cai antes do Nacional, o Nacional acontece mesmo assim: sai um campeão entre os mais fortes.
+function carSimulaNacional(eu){
+  const top = poolAtual().filter(m=>m.name!==eu).sort((a,b)=>b.ov-a.ov).slice(0,8);
+  if(!top.length) return null;
+  const pesos = top.map(m=>Math.pow(Math.max(1, m.ov-80), 2));
+  let x = Math.random()*pesos.reduce((a,b)=>a+b,0);
+  for(let i=0;i<top.length;i++){ x -= pesos[i]; if(x<=0) return top[i].name; }
+  return top[0].name;
+}
+function carRegistraConquistas(car, ev, r, rec){
+  car.conq ||= {}; car.quim ||= {};
+  const me = car.mc.name;
+  if(ev.id==="duelo"){
+    rec.titulos.filter(t=>!t.startsWith("Campeão Nacional")).forEach(t=>carAddConq(car, me, t==="Seletiva Regional" ? "Campeão Seletiva Regional" : `Campeão ${t}`));
+    const nac = (r.hist||[]).find(h=>h.etapa==="nacional");
+    carAddConq(car, (nac && nac.campeao) || carSimulaNacional(me), "Campeão Nacional");
+    return;
+  }
+  const nome = ev.id==="fms" ? "FMS" : carEvNome(ev);
+  const camps = r.champMcs || [];
+  camps.forEach(n=>carAddConq(car, n, `Campeão ${nome}`));
+  if(camps.length>1){
+    if(r.mvp) carAddConq(car, r.mvp, `MVP ${nome}`);
+    // Campeões juntos ganham química (+1,5 por título, igual aos trios históricos).
+    for(let i=0;i<camps.length;i++) for(let j=i+1;j<camps.length;j++){
+      const k = [camps[i],camps[j]].sort().join("|");
+      car.quim[k] = (car.quim[k]||0) + 1.5;
+    }
+  }
+}
 function carVoltar(){
   const car = state.car, ev = carEvento(car), r = state.result;
   if(!car || !ev || !r) return;
@@ -288,6 +327,7 @@ function carVoltar(){
   car.xp += xp;
   while(car.xp >= CAR_XP_POR_PONTO){ car.xp -= CAR_XP_POR_PONTO; car.pontos++; }
   rec.titulos.forEach(t=>car.titulos.push(`${t} ${car.ano}`));
+  carRegistraConquistas(car, ev, r, rec);
   car.historico.push({ano:car.ano, idx:car.evtIdx, evento:carEvNome(ev), place:r.place, fama:rec.fama, xp});
   car.ultimo = {evento:carEvNome(ev), place:r.place, fama:rec.fama, xp, titulos:rec.titulos, bonusTit, bonusPts, mvp, grande:ev.id!=="rua" && ev.id!=="semanal"};
   car.evtIdx++;

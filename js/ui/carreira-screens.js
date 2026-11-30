@@ -11,7 +11,7 @@ function carMcCard(car){
   return `<div class="cand static car-mc">
     <span class="nm">${esc(m.name)}</span><span class="ov">${m.ov}<small>OVR</small></span>
     ${barsHTML(m)}
-    <span class="chips">${especialChips(m)}${!car.donoDaRoda?`<span class="chip">Dono da Roda aos ${CAR_DONO_DA_RODA} de OVR</span>`:""}<span class="chip">${esc(car.mc.uf)}</span><span class="chip">${esc(CAR_ESTILOS[car.mc.estilo].nome)}</span><span class="chip">Forte em ${m.top.full}</span></span>
+    <span class="chips">${especialChips(m)}${!car.donoDaRoda?`<span class="chip">Dono da Roda aos ${CAR_DONO_DA_RODA} de OVR</span>`:""}<span class="chip">${esc(car.mc.uf)}</span><span class="chip">${esc(CAR_ESTILOS[car.mc.estilo].nome)}</span><span class="chip">Forte em ${m.top.full}</span>${carConqChips(m.name)}</span>
   </div>`;
 }
 
@@ -74,7 +74,7 @@ function carHubHTML(){
   </section>
   <section class="panel"><h2>Rivais em ascensão</h2>
     <p class="lead">Esses MCs também evoluem a cada temporada, cada um até o seu limite.</p>
-    <ul class="car-rivais">${Object.entries(car.rivais||{}).sort((a,b)=>b[1].ov-a[1].ov).map(([n,r])=>`<li><span class="cr-n">${esc(n)}</span><span class="cr-o">${hiddenStats()?"??":r.ov}${!hiddenStats()&&r.ov>=r.teto?' <small>no auge</small>':""}</span></li>`).join("")}</ul>
+    <ul class="car-rivais">${Object.entries(car.rivais||{}).sort((a,b)=>b[1].ov-a[1].ov).map(([n,r])=>`<li><span class="cr-n">${esc(n)}</span><span class="cr-o">${hiddenStats()?"??":r.ov}${!hiddenStats()&&r.ov>=r.teto?' <small>no auge</small>':""}</span>${carConqChips(n)?`<span class="chips cr-t">${carConqChips(n)}</span>`:""}</li>`).join("")}</ul>
   </section>
   ${car.titulos.length?`<section class="panel"><h2>Títulos</h2><ul class="car-tit">${car.titulos.map(t=>`<li class="${t.startsWith("Campeão Nacional")?"tit-nac":""}">${t.startsWith("Campeão Nacional")?"♛ ":""}${esc(t)}</li>`).join("")}</ul></section>`:""}
   <div class="btn-row c"><button type="button" class="btn secondary" data-act="home">Início</button></div>`;

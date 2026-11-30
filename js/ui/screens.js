@@ -17,7 +17,17 @@ function achChips(m){
   if(m.mvps.length) c.push(`<span class="chip gold">${m.mvps.length}× MVP</span>`);
   if(estN(m.x.est)) c.push(`<span class="chip gold">Campeão estadual${m.x.uf?" "+m.x.uf:""} ${estTxt(m.x.est)}</span>`);
   if(m.x.rb) c.push(`<span class="chip gold">Campeão Red Bull FrancaMente ${m.x.rbAno}</span>`);
-  return c.join("");
+  return c.join("") + carConqChips(m.name);
+}
+// Tags conquistadas no modo carreira (você e os outros MCs).
+function carConqChips(n){
+  const t = (typeof CAR_CONQ!=="undefined" && CAR_CONQ && CAR_CONQ[n]) || null;
+  if(!t) return "";
+  const ord = k => k==="Campeão Nacional" ? 0 : k.startsWith("Campeão") ? 1 : 2;
+  return Object.entries(t).sort((a,b)=>ord(a[0])-ord(b[0])).map(([k,anos])=>{
+    const nac = k==="Campeão Nacional";
+    return `<span class="chip ${nac?"nacional":"gold"}">${nac?"♛ ":""}${anos.length>1?anos.length+"× ":""}${esc(k)} ${anos.join(", ")}</span>`;
+  }).join("");
 }
 function especialChips(m){
   if(hiddenStats()) return "";
@@ -424,6 +434,8 @@ function regrasHTML(){
       <li><b>Temporada:</b> 14 temporadas, de 2027 a 2040, com 18 eventos cada, nesta ordem: Interestadual, batalha de rua, Aldeia Semanal, Aldeia Cup, batalha de rua, BDA de Aniversário, batalha de rua, FMS, batalha de rua, Circuito Duelo de MCs, batalha de rua, Aniversário Coliseu, batalha de rua, Jardim das Rimas, batalha de rua, Copa Norte e mais duas batalhas de rua.</li>
       <li><b>Fama e convites:</b> resultados dão fama. Aldeia Cup pede fama 15, Interestadual 35, Jardim das Rimas 40, Aniversário Coliseu 45, Copa Norte 50, BDA de Aniversário 55 e FMS 75. Sem a fama, o evento passa sem você.</li>
       <li><b>Rivais em ascensão:</b> Derick, Tito, WL BXD, Vitu, Torvi e Valle evoluem durante a carreira, até +2 de OVR por temporada, cada um até um limite diferente entre 91 e 96, sorteado no começo da carreira.</li>
+      <li><b>Tags da carreira:</b> quem for campeão de um evento durante a carreira (você ou qualquer outro MC) ganha a tag, como "Campeão BDA de Aniversário 2028". Nos eventos em equipe, o MVP ganha "MVP" do evento. O Nacional sai todo ano, mesmo se você cair antes.</li>
+      <li><b>Campeões juntos:</b> MCs que ganham um título em equipe juntos na carreira ganham química (+1,5 por título, até +4 no time), igual aos trios campeões da história.</li>
       <li><b>Dono da Roda:</b> quando o seu MC chega a 95 de OVR, desbloqueia essa habilidade especial: +4 em todos os rounds, em qualquer formato. Ela fica pra sempre.</li>
       <li><b>Rivais:</b> os novatos fictícios nunca passam de 88 de OVR.</li>
       <li><b>Bônus:</b> título de batalha de rua, Aldeia Semanal, Seletiva Regional ou Aldeia Cup dá +1 ponto pra distribuir; títulos grandes (Estadual, Interestadual, BDA de Aniversário, Aniversário Coliseu, Jardim das Rimas, Copa Norte e FMS) dão +1 em todas as habilidades; o Nacional dá +2 em todas. Ser MVP do evento dá +2 pontos pra distribuir e +3 de fama. Nas batalhas solo, o campeão também é o MVP.</li>
