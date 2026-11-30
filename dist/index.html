@@ -453,6 +453,13 @@ const LIGA = [
   {ano:2013, camp:"Kauan",         uf:"SP", nota:"edição Lapa 10 Anos"},
 ];
 
+/* Campeões do Interestadual da Batalha da Aldeia. */
+const INTERESTADUAL = [
+  {ano:2017, camp:"Chris MC"},
+  {ano:2019, camp:"Mikezin"},
+  {ano:2024, camp:"Jotapê"},
+];
+
 /* Extras: UF, estaduais (lista de anos, ou número quando o ano não foi encontrado),
    título do Red Bull FrancaMente (rb). */
 const EXTRA = {
@@ -496,6 +503,8 @@ const ELENCO = [
   "Gomes","Tito","Levinsk","Jhony MC","Malagueta","Torvi","Baueb","Luh do Click",
   "Yoga","Youngui","Lecroy","Derick","Blackout","Lili","Maria ZN","Zuluzão",
   "Black Panter","Schuller","BMO","Mikezin","Nicolas Walter","Leozin",
+  /* Campeões do Interestadual */
+  "Chris MC",
 ];
 const noJogo = n => ELENCO.includes(n);
 
@@ -547,12 +556,13 @@ const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 /* Monta cada MC: títulos → OVR base → cinco atributos (variação fixa por nome). */
 const MCS = (()=>{
   const map = {};
-  const get = n => !noJogo(n) ? {titles:[],mvps:[],nTitles:[],lTitles:[],x:{}} : map[n] || (map[n] = {name:n, titles:[], mvps:[], nTitles:[], lTitles:[]});
+  const get = n => !noJogo(n) ? {titles:[],mvps:[],nTitles:[],lTitles:[],iTitles:[],x:{}} : map[n] || (map[n] = {name:n, titles:[], mvps:[], nTitles:[], lTitles:[], iTitles:[]});
   EDICOES.forEach(e=>{
     e.camp.forEach(n=>get(n).titles.push(e.ano));
     if(e.mvp) get(e.mvp).mvps.push(e.ano);
   });
   NACIONAL.forEach(e=>{ get(e.camp).nTitles.push(e.ano); });
+  INTERESTADUAL.forEach(e=>{ get(e.camp).iTitles.push(e.ano); });
   LIGA.forEach(e=>{ const m=get(e.camp); m.lTitles.push(e.ano); if(e.uf && !EXTRA[e.camp]) EXTRA[e.camp]={uf:e.uf}; });
   Object.keys(EXTRA).forEach(n=>get(n));
   ELENCO.forEach(n=>get(n));
@@ -562,7 +572,7 @@ const MCS = (()=>{
   });
   return Object.values(map).map(m=>{
     // Pontos de título → OVR: 80 + pontos (máximo 99). Jotapê soma 20 pontos e fica no teto de 99.
-    m.pts = 3*m.titles.length + 1.5*m.mvps.length + 4*m.nTitles.length + 4*m.lTitles.length
+    m.pts = 3*m.titles.length + 1.5*m.mvps.length + 4*m.nTitles.length + 4*m.lTitles.length + 4*m.iTitles.length
       + (m.fms==="camp"?4:0) + Math.min(3, estN(m.x.est)) + (m.x.rb==="camp"?2:0);
     const base = OVR_FIXO[m.name] ?? clamp(Math.round(80 + m.pts), 70, 99);
     // Variação fixa por nome entre as 8 habilidades, com média zero. Ela encolhe perto do 99
@@ -1382,6 +1392,7 @@ function achChips(m){
   (SELOS[m.name]||[]).forEach(t=>c.push(`<span class="chip gold">${esc(t)}</span>`));
   if(m.fms==="camp") c.push(`<span class="chip gold">Campeão FMS</span>`);
   if(m.nTitles.length) c.push(`<span class="chip gold">Campeão Nacional ${m.nTitles.join(", ")}</span>`);
+  if(m.iTitles.length) c.push(`<span class="chip gold">Campeão Interestadual ${m.iTitles.join(", ")}</span>`);
   if(m.lTitles.length) c.push(`<span class="chip gold">Campeão Liga dos MC's ${m.lTitles.join(", ")}</span>`);
   if(m.titles.length) c.push(`<span class="chip gold">${m.titles.length}× campeão de trio</span>`);
   if(m.mvps.length) c.push(`<span class="chip gold">${m.mvps.length}× MVP</span>`);
@@ -1742,7 +1753,7 @@ function regrasHTML(){
     <p>Seu trio tem 3 vagas. A cada escolha aparecem 4 MCs sorteados e você fica com 1. Dá pra pedir outro sorteio 2 vezes na escalação toda.</p>
     <h2>As 8 habilidades</h2>
     <ul>${ATTRS.map(a=>`<li><b>${a.full}:</b> ${a.d}</li>`).join("")}</ul>
-    <p>O OVR vem dos títulos: todo MC começa com 80 e soma 4 por título nacional (Liga dos MC's ou Duelo de MCs Nacional), 4 pelo título da FMS, 3 por título de trio nas edições de aniversário, 2 pelo Red Bull FrancaMente, 1,5 por MVP e 1 por título estadual (até 3). O máximo é 99. Alguns MCs têm o OVR ajustado na mão. As 8 habilidades variam em volta do OVR, e a média delas é o próprio OVR. Vices não contam. Nada disso é avaliação oficial.</p>
+    <p>O OVR vem dos títulos: todo MC começa com 80 e soma 4 por título nacional (Liga dos MC's ou Duelo de MCs Nacional), 4 pelo Interestadual da BDA, 4 pelo título da FMS, 3 por título de trio nas edições de aniversário, 2 pelo Red Bull FrancaMente, 1,5 por MVP e 1 por título estadual (até 3). O máximo é 99. Alguns MCs têm o OVR ajustado na mão. As 8 habilidades variam em volta do OVR, e a média delas é o próprio OVR. Vices não contam. Nada disso é avaliação oficial.</p>
     <h2>Formato da batalha (MD5)</h2>
     <ul>
       <li><b>Rounds 1 e 2 · Livre:</b> trio contra trio. Os três rimam, pesa mais construção, flow, presença de palco, entrega e punchline, e a química do trio conta.</li>
@@ -1806,7 +1817,7 @@ function elencoHTML(){
     <h1 class="h1">Elenco</h1>
     <p class="lead">${MCS.length} MCs: campeões nacionais da Liga dos MC's (2003 a 2013) e do Duelo de MCs Nacional (2012 a 2026), campeões e MVPs das edições de aniversário em trio (2017 a 2026) campeões estaduais do RJ (2015 a 2026) e de SP (2018 a 2026), e MCs de trios da BDA. Os títulos vêm de fontes públicas; os atributos são fictícios.</p>
     <div class="tbl-wrap" tabindex="0" role="region" aria-label="Tabela do elenco, role para o lado para ver tudo"><table><caption class="sr-only">Elenco completo com atributos e títulos</caption><thead><tr><th scope="col">MC</th><th scope="col" class="n">OVR</th>${ATTRS.map(a=>`<th scope="col" class="n"><abbr title="${a.full}">${a.l}</abbr></th>`).join("")}<th scope="col" class="n">Nac.</th><th scope="col" class="n">Trio</th><th scope="col" class="n">MVP</th><th scope="col">FMS</th><th scope="col" class="n">Estad.</th><th scope="col">UF</th></tr></thead><tbody>
-    ${MCS.map(m=>`<tr><th scope="row">${esc(m.name)}${especiais(m.name).length?` <span class="gold-txt" title="${esc(especiais(m.name).map(e=>e.nome).join(", "))}">★</span><span class="sr-only"> (${esc(especiais(m.name).map(e=>e.nome).join(", "))})</span>`:""}</th><td class="n gold-txt">${m.ov}</td>${ATTRS.map(a=>`<td class="n">${m.at[a.k]}</td>`).join("")}<td class="n">${m.nTitles.length+m.lTitles.length}</td><td class="n">${m.titles.length}</td><td class="n">${m.mvps.length}</td><td>${m.fms==="camp"?"Campeão":""}</td><td class="n">${estN(m.x.est)||""}</td><td>${m.x.uf||""}</td></tr>`).join("")}
+    ${MCS.map(m=>`<tr><th scope="row">${esc(m.name)}${especiais(m.name).length?` <span class="gold-txt" title="${esc(especiais(m.name).map(e=>e.nome).join(", "))}">★</span><span class="sr-only"> (${esc(especiais(m.name).map(e=>e.nome).join(", "))})</span>`:""}</th><td class="n gold-txt">${m.ov}</td>${ATTRS.map(a=>`<td class="n">${m.at[a.k]}</td>`).join("")}<td class="n">${m.nTitles.length+m.lTitles.length+m.iTitles.length}</td><td class="n">${m.titles.length}</td><td class="n">${m.mvps.length}</td><td>${m.fms==="camp"?"Campeão":""}</td><td class="n">${estN(m.x.est)||""}</td><td>${m.x.uf||""}</td></tr>`).join("")}
     </tbody></table></div>
     <p class="field-hint">Viu algum título errado ou faltando? Mande a correção pelo e-mail do rodapé.</p>
     <div class="btn-row"><button type="button" class="btn secondary" data-act="home">Voltar</button></div>

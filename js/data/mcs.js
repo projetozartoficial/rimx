@@ -50,6 +50,13 @@ const LIGA = [
   {ano:2013, camp:"Kauan",         uf:"SP", nota:"edição Lapa 10 Anos"},
 ];
 
+/* Campeões do Interestadual da Batalha da Aldeia. */
+const INTERESTADUAL = [
+  {ano:2017, camp:"Chris MC"},
+  {ano:2019, camp:"Mikezin"},
+  {ano:2024, camp:"Jotapê"},
+];
+
 /* Extras: UF, estaduais (lista de anos, ou número quando o ano não foi encontrado),
    título do Red Bull FrancaMente (rb). */
 const EXTRA = {
@@ -93,6 +100,8 @@ const ELENCO = [
   "Gomes","Tito","Levinsk","Jhony MC","Malagueta","Torvi","Baueb","Luh do Click",
   "Yoga","Youngui","Lecroy","Derick","Blackout","Lili","Maria ZN","Zuluzão",
   "Black Panter","Schuller","BMO","Mikezin","Nicolas Walter","Leozin",
+  /* Campeões do Interestadual */
+  "Chris MC",
 ];
 const noJogo = n => ELENCO.includes(n);
 
@@ -144,12 +153,13 @@ const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 /* Monta cada MC: títulos → OVR base → cinco atributos (variação fixa por nome). */
 const MCS = (()=>{
   const map = {};
-  const get = n => !noJogo(n) ? {titles:[],mvps:[],nTitles:[],lTitles:[],x:{}} : map[n] || (map[n] = {name:n, titles:[], mvps:[], nTitles:[], lTitles:[]});
+  const get = n => !noJogo(n) ? {titles:[],mvps:[],nTitles:[],lTitles:[],iTitles:[],x:{}} : map[n] || (map[n] = {name:n, titles:[], mvps:[], nTitles:[], lTitles:[], iTitles:[]});
   EDICOES.forEach(e=>{
     e.camp.forEach(n=>get(n).titles.push(e.ano));
     if(e.mvp) get(e.mvp).mvps.push(e.ano);
   });
   NACIONAL.forEach(e=>{ get(e.camp).nTitles.push(e.ano); });
+  INTERESTADUAL.forEach(e=>{ get(e.camp).iTitles.push(e.ano); });
   LIGA.forEach(e=>{ const m=get(e.camp); m.lTitles.push(e.ano); if(e.uf && !EXTRA[e.camp]) EXTRA[e.camp]={uf:e.uf}; });
   Object.keys(EXTRA).forEach(n=>get(n));
   ELENCO.forEach(n=>get(n));
@@ -159,7 +169,7 @@ const MCS = (()=>{
   });
   return Object.values(map).map(m=>{
     // Pontos de título → OVR: 80 + pontos (máximo 99). Jotapê soma 20 pontos e fica no teto de 99.
-    m.pts = 3*m.titles.length + 1.5*m.mvps.length + 4*m.nTitles.length + 4*m.lTitles.length
+    m.pts = 3*m.titles.length + 1.5*m.mvps.length + 4*m.nTitles.length + 4*m.lTitles.length + 4*m.iTitles.length
       + (m.fms==="camp"?4:0) + Math.min(3, estN(m.x.est)) + (m.x.rb==="camp"?2:0);
     const base = OVR_FIXO[m.name] ?? clamp(Math.round(80 + m.pts), 70, 99);
     // Variação fixa por nome entre as 8 habilidades, com média zero. Ela encolhe perto do 99
