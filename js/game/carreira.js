@@ -1,0 +1,232 @@
+/* ==========================================================
+   carreira.js — Modo Carreira: crie seu MC e leve ele por 10 temporadas (2027–2036).
+   Cada temporada tem um calendário de eventos; fama libera convites para eventos maiores.
+   Evolução: depois de cada evento, 1 treino (+2 numa habilidade) e pontos extras de experiência.
+   A carreira fica salva no aparelho (localStorage), separada do torneio em andamento.
+   ========================================================== */
+
+const CAR_KEY = "rimx_carreira_v1";
+const CAR_ANO_INICIAL = 2027;
+const CAR_TEMPORADAS = 10;
+const CAR_XP_POR_PONTO = 30;
+const CAR_ANOS_CRESCIMENTO = 6;   // nas 6 primeiras temporadas o MC ganha +1 em tudo ao virar o ano
+
+/* Estilos de MC na criação: dão o perfil inicial das habilidades (média 65). */
+const CAR_ESTILOS = {
+  gastacao: {nome:"Gastação", d:"Humor, zoação e punchline. Brilha no X1 e no bate-volta.", forte:["gast","punch"]},
+  ideologico:{nome:"Ideológico", d:"Construção e mensagem. Ganha a roda pela consciência.", forte:["ideo","const"]},
+  tecnico:  {nome:"Técnico", d:"Flow e métrica afiados. Domina rounds de palavras e beats difíceis.", forte:["flow","metr"]},
+  showman:  {nome:"Showman", d:"Presença de palco e entrega. Leva a plateia na mão.", forte:["pres","entr"]},
+};
+const CAR_UFS = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
+const CAR_RUA = ["lesteSolo","arSolo","tanqueSolo","coliseuSolo","solo"];   // batalhas de rua possíveis na temporada
+
+/* Novatos: MCs fictícios das batalhas pequenas, com nível perto do seu. Não são pessoas reais. */
+const CAR_NOMES = ["Kayo","Dandara","Ruan","Tiko","Breno","Luma","Caíque","Nina","Jhow","Vitão","Pérola","Dudão","Kaká","Bela","Rafinha","Zé","Mari","Teteu","Juju","Biel","Lia","Gui","Nando","Iara","Téo","Ravi","Cauã","Sami","Yuri","Tainá"];
+const CAR_SOBRENOMES = ["da Vila","do Morro","da Quebrada","do Beco","da Praça","do Conjunto","do Gueto","da Laje","do Escadão","da Ladeira","do Viaduto","da Feira"];
+function carNovatos(qtd, ovBase){
+  const nomes = new Set();
+  while(nomes.size<qtd){
+    const n = `${pick(CAR_NOMES)} ${pick(CAR_SOBRENOMES)}`;
+    if(!MCS.some(m=>m.name===n) && n!==state.car.mc.name) nomes.add(n);
+  }
+  return [...nomes].map(n=>{
+    const ov = clamp(Math.round(ovBase - 1 + gauss(4)), 56, 92);
+    const at = {};
+    const offs = ATTRS.map(()=>Math.round(gauss(4)));
+    const mean = offs.reduce((x,y)=>x+y,0)/offs.length;
+    ATTRS.forEach((a,i)=>at[a.k] = clamp(Math.round(ov + offs[i] - mean), 50, 99));
+    const ovr = Math.round(ATTRS.reduce((t,a)=>t+at[a.k],0)/ATTRS.length);
+    (state.car.novData = state.car.novData || {})[n] = at;
+    MC[n] = {name:n, at, ov:ovr, top:ATTRS.slice().sort((a,b)=>at[b.k]-at[a.k])[0], x:{}, titles:[], mvps:[], nTitles:[], lTitles:[], iTitles:[], fms:null, pts:0, custom:true, novato:true};
+    return n;
+  });
+}
+/* Quem enfrenta você em cada evento da carreira. */
+function carMontaPool(ev){
+  const car = state.car, meuOv = MC[car.mc.name].ov;
+  const elencoPerto = MCS.filter(m=>m.ov <= meuOv+6).map(m=>m.name);
+  let nov = [], pool = null;
+  if(ev.id==="semanal" || ev.id==="rua"){ nov = carNovatos(16, meuOv-5); pool = [...nov, ...(meuOv>=80 ? elencoPerto : [])]; }
+  else if(ev.id==="cup"){ nov = carNovatos(5, meuOv-1); pool = [...nov, ...MCS.map(m=>m.name)]; }
+  else if(ev.id==="duelo"){ nov = carNovatos(16, meuOv-4); pool = [...nov, ...MCS.map(m=>m.name)]; }
+  car.novatos = nov; car.pool = pool;
+}
+
+/* Calendário de uma temporada. fama = mínimo para receber o convite. */
+function carCalendario(){
+  return [
+    {id:"semanal",       fmt:"semanal",       nome:"Aldeia Semanal",      fama:0,  base:8},
+    {id:"rua",           fmt:pick(CAR_RUA),   nome:"Batalha de rua",      fama:0,  base:8},
+    {id:"cup",           fmt:"cupSolo",       nome:"Aldeia Cup",          fama:15, base:9},
+    {id:"duelo",         fmt:"duelo",         nome:"Duelo de MCs",        fama:0,  base:0},
+    {id:"interestadual", fmt:"interestadual", nome:"Interestadual da BDA",fama:35, base:18},
+    {id:"bda",           fmt:"bda",           nome:"BDA de Aniversário",  fama:55, base:20},
+    {id:"fms",           fmt:"fms",           nome:"FMS",                 fama:75, base:25},
+  ];
+}
+const carEvNome = ev => ev.id==="rua" ? FORMATS[ev.fmt].nome.replace(" · Solo Tradicional","").replace(" · Solo","") : ev.nome;
+
+/* ---------- Salvar / carregar ---------- */
+function saveCar(){ try{ if(state.car) localStorage.setItem(CAR_KEY, JSON.stringify(state.car)); }catch(e){} }
+function loadCar(){ try{ const c = localStorage.getItem(CAR_KEY); return c ? JSON.parse(c) : null; }catch(e){ return null; } }
+function apagarCar(){ try{ localStorage.removeItem(CAR_KEY); }catch(e){} }
+
+/* O MC criado entra no mapa MC (para o motor das batalhas), mas não no elenco dos rivais. */
+function carAtualizaMC(car){
+  // Novatos do evento em andamento (salvos junto com a carreira).
+  Object.entries(car.novData||{}).forEach(([n,at])=>{
+    if(!MC[n]) MC[n] = {name:n, at, ov:Math.round(ATTRS.reduce((t,a)=>t+at[a.k],0)/ATTRS.length), top:ATTRS.slice().sort((a,b)=>at[b.k]-at[a.k])[0], x:{}, titles:[], mvps:[], nTitles:[], lTitles:[], iTitles:[], fms:null, pts:0, custom:true, novato:true};
+  });
+  const m = car.mc;
+  const ov = Math.round(ATTRS.reduce((t,a)=>t+m.at[a.k],0)/ATTRS.length);
+  MC[m.name] = {name:m.name, at:m.at, ov, top:ATTRS.slice().sort((a,b)=>m.at[b.k]-m.at[a.k])[0],
+    x:{uf:m.uf}, titles:[], mvps:[], nTitles:[], lTitles:[], iTitles:[], fms:null, pts:0, custom:true};
+  return MC[m.name];
+}
+
+/* ---------- Criação ---------- */
+function carNovo(nome, uf, estilo){
+  nome = (nome||"").trim().slice(0,24);
+  if(!nome) return "Escolha um nome para o seu MC.";
+  if(MCS.some(m=>m.name.toLowerCase()===nome.toLowerCase())) return "Já existe um MC com esse nome no elenco. Escolha outro.";
+  if(!CAR_UFS.includes(uf)) return "Escolha o seu estado.";
+  const est = CAR_ESTILOS[estilo]; if(!est) return "Escolha um estilo.";
+  const at = {};
+  ATTRS.forEach(a=>{ at[a.k] = est.forte.includes(a.k) ? 71 : 63; });   // média 65
+  const car = {mc:{name:nome, uf, estilo, at}, temporada:1, ano:CAR_ANO_INICIAL, evtIdx:0,
+    cal:carCalendario(), fama:0, xp:0, pontos:0, treinoPendente:false,
+    titulos:[], historico:[], fim:false};
+  state = freshState();
+  state.car = car;
+  carAtualizaMC(car);
+  carPularBloqueados();
+  saveCar();
+  state.screen = "carHub"; render();
+  return null;
+}
+function carContinuar(){
+  const car = loadCar(); if(!car) return;
+  state = freshState(); state.car = car;
+  carAtualizaMC(car);
+  state.screen = car.fim ? "carFim" : car.treinoPendente ? "carTreino" : "carHub";
+  render();
+}
+
+/* ---------- Calendário ---------- */
+const carEvento = car => car.cal[car.evtIdx] || null;
+const carLiberado = (car, ev) => car.fama >= ev.fama;
+function carPularBloqueados(){
+  const car = state.car;
+  while(car.evtIdx < car.cal.length && !carLiberado(car, car.cal[car.evtIdx])){
+    const ev = car.cal[car.evtIdx];
+    car.historico.push({ano:car.ano, evento:carEvNome(ev), place:"Sem convite", fama:0});
+    car.evtIdx++;
+  }
+}
+function carJogar(){
+  const car = state.car, ev = carEvento(car);
+  if(!ev || car.treinoPendente) return;
+  const f = FORMATS[ev.fmt], me = car.mc.name;
+  const sel = selvaPref;
+  state = freshState(); state.car = car; state.selva = sel;
+  carAtualizaMC(car);
+  car.novData = null;
+  carMontaPool(ev);
+  state.fmt = ev.fmt; state.mode = f.liga;
+  state.roster = [me];
+  state.trioName = f.size===1 ? me : `Trio de ${me}`;
+  if(f.size>1){ state.screen = "draft"; drawCands(); render(); return; }   // BDA: você escolhe os parceiros
+  startTournament();
+}
+
+/* ---------- Depois do evento: fama, experiência, títulos ---------- */
+function carRecompensa(ev, r){
+  const fator = {"Campeão":1, "Vice":0.55, "Semifinal":0.3};
+  if(ev.id==="duelo"){
+    // Duelo de MCs: conta a etapa mais alta alcançada.
+    let fama = 2;
+    const titulos = [];
+    (r.hist||[]).forEach(h=>{
+      if(h.etapa==="regional" && h.place==="Campeão"){ fama += 6; titulos.push("Seletiva Regional"); }
+      if(h.etapa==="estadual"){ if(h.place==="Campeão"){ fama += 12; titulos.push(`Estadual ${state.car.mc.uf}`); } else if(h.place==="Vice") fama += 6; else if(h.place==="Semifinal") fama += 4; }
+      if(h.etapa==="repescagem" && h.place==="Classificado") fama += 3;
+      if(h.etapa==="nacional"){ fama += h.place==="Campeão" ? 25 : h.place==="Vice" ? 14 : h.place==="Semifinal" ? 8 : 4; if(h.place==="Campeão") titulos.push("Duelo de MCs Nacional"); }
+    });
+    return {fama, titulos};
+  }
+  if(ev.id==="fms"){
+    const pos = r.pos || 10;
+    const f = pos===1 ? 1 : pos===2 ? 0.6 : pos<=4 ? 0.35 : 0.15;
+    return {fama:Math.round(ev.base*f), titulos: pos===1 ? ["FMS"] : []};
+  }
+  const f = fator[r.place] ?? 0.1;
+  return {fama:Math.max(1, Math.round(ev.base*f)), titulos: r.place==="Campeão" ? [carEvNome(ev)] : []};
+}
+function carVoltar(){
+  const car = state.car, ev = carEvento(car), r = state.result;
+  if(!car || !ev || !r) return;
+  const me = car.mc.name;
+  const st = state.stats[me] || {rw:0};
+  const rec = carRecompensa(ev, r);
+  const campeao = rec.titulos.length>0;
+  const xp = 6*st.rw + 8 + (campeao ? 20 : 0);
+  car.fama = Math.min(100, car.fama + rec.fama);
+  car.xp += xp;
+  while(car.xp >= CAR_XP_POR_PONTO){ car.xp -= CAR_XP_POR_PONTO; car.pontos++; }
+  rec.titulos.forEach(t=>car.titulos.push(`${t} ${car.ano}`));
+  car.historico.push({ano:car.ano, evento:carEvNome(ev), place:r.place, fama:rec.fama, xp});
+  car.ultimo = {evento:carEvNome(ev), place:r.place, fama:rec.fama, xp, titulos:rec.titulos};
+  car.evtIdx++;
+  car.treinoPendente = true;
+  car.pool = null; car.novatos = null; car.novData = null;
+  state = freshState(); state.car = car;
+  carAtualizaMC(car);
+  saveCar();
+  state.screen = "carTreino"; render();
+}
+
+/* ---------- Treino ---------- */
+const carGanhoTreino = v => v>=92 ? 1 : v>=85 ? 2 : 3;
+function carTreinar(k){
+  const car = state.car;
+  if(!car.treinoPendente || !(k in car.mc.at)) return;
+  car.mc.at[k] = Math.min(99, car.mc.at[k] + carGanhoTreino(car.mc.at[k]));
+  car.treinoPendente = false;
+  carAtualizaMC(car); saveCar(); render();
+}
+function carPonto(k){
+  const car = state.car;
+  if(car.pontos<=0 || !(k in car.mc.at) || car.mc.at[k]>=99) return;
+  car.mc.at[k]++; car.pontos--;
+  carAtualizaMC(car); saveCar(); render();
+}
+function carConcluirTreino(){
+  const car = state.car;
+  if(car.treinoPendente) return;
+  carPularBloqueados();
+  saveCar();
+  state.screen = "carHub"; render();
+}
+
+/* ---------- Temporadas ---------- */
+function carProxTemporada(){
+  const car = state.car;
+  if(car.evtIdx < car.cal.length) return;
+  if(car.temporada >= CAR_TEMPORADAS){ car.fim = true; saveCar(); state.screen = "carFim"; render(); return; }
+  if(car.temporada <= CAR_ANOS_CRESCIMENTO) ATTRS.forEach(a=>{ car.mc.at[a.k] = Math.min(99, car.mc.at[a.k]+1); });
+  car.temporada++; car.ano++; car.evtIdx = 0; car.cal = carCalendario();
+  carAtualizaMC(car);
+  carPularBloqueados();
+  saveCar(); render();
+}
+// Título de carreira no fim (pela fama e pelos títulos).
+function carLegado(car){
+  const tem = t => car.titulos.some(x=>x.startsWith(t));
+  const grandes = ["FMS","Duelo de MCs Nacional","BDA de Aniversário","Interestadual da BDA"].filter(tem).length;
+  if(tem("FMS") && tem("Duelo de MCs Nacional")) return "Lenda da cena";
+  if(grandes>=2 || (grandes>=1 && car.titulos.length>=6)) return "Ícone do freestyle";
+  if(grandes>=1 || car.titulos.length>=4 || car.fama>=70) return "Nome forte da cena";
+  if(car.fama>=30 || car.titulos.length>=2) return "Respeitado nas rodas";
+  return "MC de batalha";
+}

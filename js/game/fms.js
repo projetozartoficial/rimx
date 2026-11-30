@@ -37,7 +37,7 @@ function fmsCalendario(n){
 
 function startLiga(){
   const eu = state.roster[0];
-  const rivais = MCS.filter(m=>m.name!==eu).map(m=>({n:m.name, s:m.ov+gauss(3)})).sort((a,b)=>b.s-a.s).slice(0,9).map(x=>x.n);
+  const rivais = poolAtual().filter(m=>m.name!==eu).map(m=>({n:m.name, s:m.ov+gauss(3)})).sort((a,b)=>b.s-a.s).slice(0,9).map(x=>x.n);
   state.trios = shuffle([{name:eu, mcs:[eu], you:true}, ...rivais.map(n=>({name:n, mcs:[n], you:false}))]);
   const cal = fmsCalendario(state.trios.length);
   state.fms = {

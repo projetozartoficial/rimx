@@ -3,14 +3,14 @@
    ========================================================== */
 
 const SCREENS = {
-  intro:introHTML, etapa:etapaHTML, fmsTabela:fmsTabelaScreenHTML, fmsBatalha:fmsBatalhaHTML, formato:formatoHTML, capitao:capitaoHTML, copaDraft:copaDraftHTML, lineup:lineupHTML, nome:nomeHTML, draft:draftHTML, chave:chaveHTML, batalha:batalhaHTML, fim:fimHTML,
+  intro:introHTML, carEntrada:carEntradaHTML, carHub:carHubHTML, carTreino:carTreinoHTML, carFim:carFimHTML, etapa:etapaHTML, fmsTabela:fmsTabelaScreenHTML, fmsBatalha:fmsBatalhaHTML, formato:formatoHTML, capitao:capitaoHTML, copaDraft:copaDraftHTML, lineup:lineupHTML, nome:nomeHTML, draft:draftHTML, chave:chaveHTML, batalha:batalhaHTML, fim:fimHTML,
   regras:regrasHTML, elenco:elencoHTML, historico:historicoHTML, legal:legalHTML,
 };
-const PHASE_TAGS = {intro:"Início", fmsTabela:"FMS", fmsBatalha:"FMS", etapa:"Circuito", formato:"Formato", capitao:"Capitão", copaDraft:"Draft", lineup:"Escalação", nome:"Escalação", draft:"Escalação", chave:"Chave", batalha:"Batalha", fim:"Resultado",
+const PHASE_TAGS = {intro:"Início", carEntrada:"Carreira", carHub:"Carreira", carTreino:"Treino", carFim:"Carreira", fmsTabela:"FMS", fmsBatalha:"FMS", etapa:"Circuito", formato:"Formato", capitao:"Capitão", copaDraft:"Draft", lineup:"Escalação", nome:"Escalação", draft:"Escalação", chave:"Chave", batalha:"Batalha", fim:"Resultado",
   regras:"Regras", elenco:"Elenco", historico:"Histórico", legal:"Informações"};
 
 function topbarHTML(){
-  const tag = state.mode && !["intro","legal","regras","elenco","historico"].includes(state.screen) ? (state.screen==="formato" ? (LIGAS[state.mode]||{}).nome : modeTagCurto(state)) : PHASE_TAGS[state.screen];
+  const tag = state.mode && !["intro","legal","regras","elenco","historico"].includes(state.screen) ? (state.screen==="formato" ? (LIGAS[state.mode]||{}).nome : PHASE_TAGS[state.screen] && state.screen.startsWith("car") ? PHASE_TAGS[state.screen] : modeTagCurto(state)) : PHASE_TAGS[state.screen];
   return `
   <header class="topbar">
     <button type="button" class="brand" id="brand-home-btn" aria-label="RIMX, da Zart Jogos — voltar ao início">
@@ -56,13 +56,22 @@ function onAppClick(e){
   if(b.dataset.mode){ startMode(b.dataset.mode); return; }
   if(b.dataset.pick){ pickCand(b.dataset.pick); return; }
   if(b.dataset.fmt){ startFormat(b.dataset.fmt); return; }
+  if(b.dataset.treino){ carTreinar(b.dataset.treino); focusSel('[data-ponto]:not([disabled]),[data-act="carConcluir"]'); return; }
+  if(b.dataset.ponto){ carPonto(b.dataset.ponto); focusSel(`[data-ponto="${b.dataset.ponto}"]:not([disabled]),[data-act="carConcluir"]`); return; }
   if(b.dataset.cap){ pickCaptain(b.dataset.cap); return; }
   if(b.dataset.dpick){ pickDraft(b.dataset.dpick); focusSel('.pick-row'); return; }
   if(b.dataset.lu){ toggleLineup(b.dataset.lu); focusSel(`[data-lu="${b.dataset.lu}"]`); return; }
   if(b.dataset.x1){ simRound(state.series, b.dataset.x1); announceLastRound(); render(); return; }
   const a = b.dataset.act;
   if(!a) return;
-  if(a==="resume"){ const sv=loadSave(); if(sv){ state=sv; render(); } return; }
+  if(a==="resume"){ const sv=loadSave(); if(sv){ state=sv; if(state.car) carAtualizaMC(state.car); render(); } return; }
+  if(a==="carreira"){ state = freshState(); state.screen = "carEntrada"; render(); return; }
+  if(a==="carNova"){ state = freshState(); state.screen = "carEntrada"; render(); return; }
+  if(a==="carContinuar"){ carContinuar(); return; }
+  if(a==="carJogar"){ carJogar(); return; }
+  if(a==="carVoltar"){ carVoltar(); return; }
+  if(a==="carConcluir"){ carConcluirTreino(); return; }
+  if(a==="carTemporada"){ carProxTemporada(); return; }
   if(a==="regras"||a==="historico"||a==="elenco"){ state.screen=a; render(); return; }
   if(a==="home"){ goHome(); return; }
   if(a==="skip"){ skipCands(); return; }

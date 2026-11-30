@@ -89,7 +89,7 @@ function a11yAfterRender(){
   announce(h1.textContent.trim());
 }
 // Esc: fecha o aviso de cookies reaberto, sai das páginas legais e das telas de consulta.
-const ESC_BACK_SCREENS = ["legal","regras","historico","elenco","nome","formato","capitao"];
+const ESC_BACK_SCREENS = ["legal","regras","historico","elenco","nome","formato","capitao","carEntrada"];
 document.addEventListener("keydown", e=>{
   if(e.key!=="Escape") return;
   if(consentOpen && getConsent()){ consentOpen = false; renderConsent(); return; }

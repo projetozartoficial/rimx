@@ -46,12 +46,12 @@ function teamName(mcs){
   return fmt().prefixo + lead;
 }
 function buildAITeams(n, size, taken){
-  const pool = MCS.filter(m=>!taken.has(m.name)).map(m=>({n:m.name, s:m.ov+gauss(4)}))
+  const pool = poolAtual().filter(m=>!taken.has(m.name)).map(m=>({n:m.name, s:m.ov+gauss(4)}))
     .sort((a,b)=>b.s-a.s).slice(0,n*size).map(x=>x.n);
   // Divisão em "cobra" para as equipes da IA ficarem equilibradas.
   const teams = Array.from({length:n}, ()=>[]);
   pool.forEach((m,i)=>{ const r=Math.floor(i/n), c=i%n; teams[r%2===0?c:n-1-c].push(m); });
-  return teams.map(mcs=>({name:teamName(mcs), mcs:shuffle(mcs), you:false}));
+  return teams.map(mcs=>({name:teamName(mcs), mcs:shuffle(mcs), you:false, tag: mcs.length===1 && MC[mcs[0]].novato ? "Novato" : undefined}));
 }
 
 function pairUp(arr){ const m=[]; for(let i=0;i<arr.length;i+=2) m.push(newSeries(arr[i],arr[i+1])); return m; }
@@ -84,10 +84,13 @@ function startCircuito(){
 function circuitoField(etapa){
   const c = state.circ, eu = state.roster[0];
   const fora = new Set([eu, ...c.usados]);
-  const pool = MCS.filter(m=>!fora.has(m.name));
+  const pool = poolAtual().filter(m=>!fora.has(m.name));
   const forte = (k,sd) => pool.map(m=>({n:m.name, s:m.ov+gauss(sd)})).sort((a,b)=>b.s-a.s).slice(0,k).map(x=>x.n);
   const n = ETAPAS[etapa].teams-1;
-  if(etapa==="regional")   return shuffle(pool.map(m=>m.name)).slice(0,n).map(x=>({x, tag:"Regional"}));
+  if(etapa==="regional"){
+    const base = state.car && state.car.novatos ? pool.filter(m=>state.car.novatos.includes(m.name)) : pool;
+    return shuffle(base.map(m=>m.name)).slice(0,n).map(x=>({x, tag:"Regional"}));
+  }
   if(etapa==="estadual")   return forte(n,6).map(x=>({x, tag:"Campeão regional"}));
   if(etapa==="repescagem") return forte(n,6).map((x,i)=>({x, tag:i%2?"Semifinalista estadual":"Vice estadual"}));
   // Nacional: o campeão do seu estadual (se não foi você) + os mais fortes do resto.
@@ -148,16 +151,16 @@ function finishCircuito(){
 
 /* Interestadual: os 31 rivais saem dos mais fortes do elenco (com sorte), cada um com o estado dele. */
 function interestadualField(taken){
-  return MCS.filter(m=>!taken.has(m.name)).map(m=>({n:m.name, s:m.ov+gauss(6)})).sort((a,b)=>b.s-a.s).slice(0,fmt().teams-1)
+  return poolAtual().filter(m=>!taken.has(m.name)).map(m=>({n:m.name, s:m.ov+gauss(6)})).sort((a,b)=>b.s-a.s).slice(0,fmt().teams-1)
     .map(x=>({name:x.n, mcs:[x.n], tag: MC[x.n].x.uf || "Convidado", you:false}));
 }
 
 /* Aldeia Semanal: metade das vagas para convidados (os mais fortes), metade por sorteio. */
 function semanalField(taken){
   const n = fmt().teams-1, nConv = Math.ceil(n/2);
-  const conv = MCS.filter(m=>!taken.has(m.name)).map(m=>({n:m.name, s:m.ov+gauss(2)})).sort((a,b)=>b.s-a.s).slice(0,nConv).map(x=>x.n);
+  const conv = poolAtual().filter(m=>!taken.has(m.name)).map(m=>({n:m.name, s:m.ov+gauss(2)})).sort((a,b)=>b.s-a.s).slice(0,nConv).map(x=>x.n);
   conv.forEach(c=>taken.add(c));
-  const sort = shuffle(MCS.filter(m=>!taken.has(m.name)).map(m=>m.name)).slice(0,n-nConv);
+  const sort = shuffle(poolAtual().filter(m=>!taken.has(m.name)).map(m=>m.name)).slice(0,n-nConv);
   return [...conv.map(c=>({name:c, mcs:[c], tag:"Convidado", you:false})), ...sort.map(c=>({name:c, mcs:[c], tag:"Sorteio", you:false}))];
 }
 
@@ -165,7 +168,7 @@ function semanalField(taken){
 function pickCaptain(n){
   if(!MC[n] || state.fmt!=="copa") return;
   const f = fmt();
-  const caps = MCS.filter(m=>m.name!==n).map(m=>({n:m.name, s:m.ov+gauss(2)})).sort((a,b)=>b.s-a.s).slice(0,f.teams-1).map(x=>x.n);
+  const caps = poolAtual().filter(m=>m.name!==n).map(m=>({n:m.name, s:m.ov+gauss(2)})).sort((a,b)=>b.s-a.s).slice(0,f.teams-1).map(x=>x.n);
   state.roster = [n];
   state.trios = shuffle([{name:state.trioName, mcs:[n], cap:n, you:true}, ...caps.map(c=>({name:f.prefixo+c, mcs:[c], cap:c, you:false}))]);
   // Ordem do draft: 3 voltas em cobra pelos 12 capitães.
@@ -177,7 +180,7 @@ function pickCaptain(n){
 }
 function draftAvailable(){
   const taken = new Set(state.trios.flatMap(t=>t.mcs));
-  return MCS.filter(m=>!taken.has(m.name));
+  return poolAtual().filter(m=>!taken.has(m.name));
 }
 function aiDraftUntilYou(){
   const d = state.draft;

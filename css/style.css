@@ -354,3 +354,34 @@ button:focus:not(:focus-visible){outline:none;}
   .fms-tab td,.fms-tab th{padding:6px 6px;}
   tr.zona th{color:var(--coral);}
   .fms-tab small{font-size:10px;color:var(--text-soft);margin-left:2px;}
+
+  /* ---------- Modo Carreira ---------- */
+  .mode.car-mode{border-color:var(--gold);}
+  .mode.car-mode .k{color:var(--gold);}
+  .car-form{margin-top:10px;}
+  .car-form h2{margin-top:8px;}
+  select{width:100%;background:var(--bg-deep);border:1px solid var(--line);border-radius:var(--radius-sm);padding:11px 12px;color:var(--text);font:inherit;margin-bottom:10px;}
+  .car-estilos{border:0;margin:6px 0 0;padding:0;display:grid;gap:8px;}
+  .car-estilo{display:flex;gap:12px;align-items:flex-start;background:var(--bg-panel-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;cursor:pointer;}
+  .car-estilo:has(input:checked){border-color:var(--gold);background:var(--bg-elevated);}
+  .car-estilo input{margin-top:4px;accent-color:var(--gold);width:18px;height:18px;flex:none;}
+  .car-estilo > span{display:flex;flex-direction:column;gap:2px;}
+  .car-erro{color:var(--coral);min-height:1.2em;margin:8px 0 0;}
+  .car-mc{margin:4px 0 10px;}
+  .car-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+  .car-stats b{display:block;font-family:var(--font-display);font-size:22px;}
+  .car-stats .eyebrow{margin:0;}
+  .car-bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:4px;}
+  .car-bar u{display:block;height:100%;background:var(--gold);}
+  .car-cal{list-style:none;margin:0;padding:0;display:grid;gap:6px;}
+  .car-ev{display:flex;justify-content:space-between;gap:10px;background:var(--bg-panel-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:9px 12px;}
+  .car-ev.agora{border-color:var(--gold);background:var(--bg-elevated);}
+  .car-ev.feito .ce-s{color:var(--text-soft);}
+  .car-ev.travado .ce-n,.car-ev.travado .ce-s{color:var(--text-soft);}
+  .ce-n{font-weight:600;}
+  .ce-s{font-family:var(--font-mono);font-size:12.5px;text-align:right;}
+  .car-tit,.car-anos{margin:0;padding-left:20px;display:grid;gap:4px;color:var(--text-soft);}
+  .car-tit li{color:var(--gold);}
+  .car-treino{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px;}
+  .car-treino li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;background:var(--bg-panel-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:6px 6px 6px 12px;}
+  .ct-v{font-family:var(--font-display);font-weight:700;font-size:20px;color:var(--gold);min-width:2.2ch;text-align:right;}

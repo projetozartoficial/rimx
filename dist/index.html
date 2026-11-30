@@ -374,6 +374,37 @@ button:focus:not(:focus-visible){outline:none;}
   .fms-tab td,.fms-tab th{padding:6px 6px;}
   tr.zona th{color:var(--coral);}
   .fms-tab small{font-size:10px;color:var(--text-soft);margin-left:2px;}
+
+  /* ---------- Modo Carreira ---------- */
+  .mode.car-mode{border-color:var(--gold);}
+  .mode.car-mode .k{color:var(--gold);}
+  .car-form{margin-top:10px;}
+  .car-form h2{margin-top:8px;}
+  select{width:100%;background:var(--bg-deep);border:1px solid var(--line);border-radius:var(--radius-sm);padding:11px 12px;color:var(--text);font:inherit;margin-bottom:10px;}
+  .car-estilos{border:0;margin:6px 0 0;padding:0;display:grid;gap:8px;}
+  .car-estilo{display:flex;gap:12px;align-items:flex-start;background:var(--bg-panel-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;cursor:pointer;}
+  .car-estilo:has(input:checked){border-color:var(--gold);background:var(--bg-elevated);}
+  .car-estilo input{margin-top:4px;accent-color:var(--gold);width:18px;height:18px;flex:none;}
+  .car-estilo > span{display:flex;flex-direction:column;gap:2px;}
+  .car-erro{color:var(--coral);min-height:1.2em;margin:8px 0 0;}
+  .car-mc{margin:4px 0 10px;}
+  .car-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+  .car-stats b{display:block;font-family:var(--font-display);font-size:22px;}
+  .car-stats .eyebrow{margin:0;}
+  .car-bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:4px;}
+  .car-bar u{display:block;height:100%;background:var(--gold);}
+  .car-cal{list-style:none;margin:0;padding:0;display:grid;gap:6px;}
+  .car-ev{display:flex;justify-content:space-between;gap:10px;background:var(--bg-panel-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:9px 12px;}
+  .car-ev.agora{border-color:var(--gold);background:var(--bg-elevated);}
+  .car-ev.feito .ce-s{color:var(--text-soft);}
+  .car-ev.travado .ce-n,.car-ev.travado .ce-s{color:var(--text-soft);}
+  .ce-n{font-weight:600;}
+  .ce-s{font-family:var(--font-mono);font-size:12.5px;text-align:right;}
+  .car-tit,.car-anos{margin:0;padding-left:20px;display:grid;gap:4px;color:var(--text-soft);}
+  .car-tit li{color:var(--gold);}
+  .car-treino{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px;}
+  .car-treino li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;background:var(--bg-panel-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:6px 6px 6px 12px;}
+  .ct-v{font-family:var(--font-display);font-weight:700;font-size:20px;color:var(--gold);min-width:2.2ch;text-align:right;}
 </style>
 </head>
 <body>
@@ -636,12 +667,12 @@ const HIST_KEY = "rimx_hist_v1";
 function freshState(){
   return {screen:"intro", mode:null, fmt:"bda", trioName:"", roster:[], cands:[], skips:2, trios:[], stages:[],
     selva:false, stageIdx:0, series:null, stats:{}, hist:null, result:null, legalPage:null, legalReturn:null,
-    draft:null, groups:null, lineupSel:null, circ:null, fms:null};
+    draft:null, groups:null, lineupSel:null, circ:null, fms:null, car:null};
 }
 let state = freshState();
 
 // Telas que não fazem parte de uma partida em andamento (não sobrescrevem o save).
-const NON_GAME_SCREENS = ["intro","regras","historico","elenco","legal","formato"];
+const NON_GAME_SCREENS = ["intro","regras","historico","elenco","legal","formato","carEntrada","carHub","carTreino","carFim"];   // a carreira tem save próprio
 function save(){
   try{
     if(NON_GAME_SCREENS.includes(state.screen)) return;
@@ -657,6 +688,8 @@ function pushHist(entry){ try{ const h=loadHist(); h.unshift(entry); localStorag
 let selvaPref = false;
 const isSelva = st => !!(st && (st.selva || st.mode==="selva"));   // "selva" antigo = save de versões anteriores
 const hiddenStats = () => isSelva(state) && !state.result;
+// Quem pode aparecer como rival: o elenco; no Modo Carreira, o grupo do evento (com novatos).
+const poolAtual = () => state.car && state.car.pool ? state.car.pool.filter(n=>MC[n]).map(n=>MC[n]) : MCS;
 /* ---------- Formatos de torneio ----------
    size: MCs por equipe · joga: quantos entram em cada batalha (Copa Norte: 3 de 4)
    plan: rounds da série (vence quem fizer mais da metade) · x1Unico: cada MC só faz 1 X1 por série */
@@ -923,12 +956,12 @@ function teamName(mcs){
   return fmt().prefixo + lead;
 }
 function buildAITeams(n, size, taken){
-  const pool = MCS.filter(m=>!taken.has(m.name)).map(m=>({n:m.name, s:m.ov+gauss(4)}))
+  const pool = poolAtual().filter(m=>!taken.has(m.name)).map(m=>({n:m.name, s:m.ov+gauss(4)}))
     .sort((a,b)=>b.s-a.s).slice(0,n*size).map(x=>x.n);
   // Divisão em "cobra" para as equipes da IA ficarem equilibradas.
   const teams = Array.from({length:n}, ()=>[]);
   pool.forEach((m,i)=>{ const r=Math.floor(i/n), c=i%n; teams[r%2===0?c:n-1-c].push(m); });
-  return teams.map(mcs=>({name:teamName(mcs), mcs:shuffle(mcs), you:false}));
+  return teams.map(mcs=>({name:teamName(mcs), mcs:shuffle(mcs), you:false, tag: mcs.length===1 && MC[mcs[0]].novato ? "Novato" : undefined}));
 }
 
 function pairUp(arr){ const m=[]; for(let i=0;i<arr.length;i+=2) m.push(newSeries(arr[i],arr[i+1])); return m; }
@@ -961,10 +994,13 @@ function startCircuito(){
 function circuitoField(etapa){
   const c = state.circ, eu = state.roster[0];
   const fora = new Set([eu, ...c.usados]);
-  const pool = MCS.filter(m=>!fora.has(m.name));
+  const pool = poolAtual().filter(m=>!fora.has(m.name));
   const forte = (k,sd) => pool.map(m=>({n:m.name, s:m.ov+gauss(sd)})).sort((a,b)=>b.s-a.s).slice(0,k).map(x=>x.n);
   const n = ETAPAS[etapa].teams-1;
-  if(etapa==="regional")   return shuffle(pool.map(m=>m.name)).slice(0,n).map(x=>({x, tag:"Regional"}));
+  if(etapa==="regional"){
+    const base = state.car && state.car.novatos ? pool.filter(m=>state.car.novatos.includes(m.name)) : pool;
+    return shuffle(base.map(m=>m.name)).slice(0,n).map(x=>({x, tag:"Regional"}));
+  }
   if(etapa==="estadual")   return forte(n,6).map(x=>({x, tag:"Campeão regional"}));
   if(etapa==="repescagem") return forte(n,6).map((x,i)=>({x, tag:i%2?"Semifinalista estadual":"Vice estadual"}));
   // Nacional: o campeão do seu estadual (se não foi você) + os mais fortes do resto.
@@ -1025,16 +1061,16 @@ function finishCircuito(){
 
 /* Interestadual: os 31 rivais saem dos mais fortes do elenco (com sorte), cada um com o estado dele. */
 function interestadualField(taken){
-  return MCS.filter(m=>!taken.has(m.name)).map(m=>({n:m.name, s:m.ov+gauss(6)})).sort((a,b)=>b.s-a.s).slice(0,fmt().teams-1)
+  return poolAtual().filter(m=>!taken.has(m.name)).map(m=>({n:m.name, s:m.ov+gauss(6)})).sort((a,b)=>b.s-a.s).slice(0,fmt().teams-1)
     .map(x=>({name:x.n, mcs:[x.n], tag: MC[x.n].x.uf || "Convidado", you:false}));
 }
 
 /* Aldeia Semanal: metade das vagas para convidados (os mais fortes), metade por sorteio. */
 function semanalField(taken){
   const n = fmt().teams-1, nConv = Math.ceil(n/2);
-  const conv = MCS.filter(m=>!taken.has(m.name)).map(m=>({n:m.name, s:m.ov+gauss(2)})).sort((a,b)=>b.s-a.s).slice(0,nConv).map(x=>x.n);
+  const conv = poolAtual().filter(m=>!taken.has(m.name)).map(m=>({n:m.name, s:m.ov+gauss(2)})).sort((a,b)=>b.s-a.s).slice(0,nConv).map(x=>x.n);
   conv.forEach(c=>taken.add(c));
-  const sort = shuffle(MCS.filter(m=>!taken.has(m.name)).map(m=>m.name)).slice(0,n-nConv);
+  const sort = shuffle(poolAtual().filter(m=>!taken.has(m.name)).map(m=>m.name)).slice(0,n-nConv);
   return [...conv.map(c=>({name:c, mcs:[c], tag:"Convidado", you:false})), ...sort.map(c=>({name:c, mcs:[c], tag:"Sorteio", you:false}))];
 }
 
@@ -1042,7 +1078,7 @@ function semanalField(taken){
 function pickCaptain(n){
   if(!MC[n] || state.fmt!=="copa") return;
   const f = fmt();
-  const caps = MCS.filter(m=>m.name!==n).map(m=>({n:m.name, s:m.ov+gauss(2)})).sort((a,b)=>b.s-a.s).slice(0,f.teams-1).map(x=>x.n);
+  const caps = poolAtual().filter(m=>m.name!==n).map(m=>({n:m.name, s:m.ov+gauss(2)})).sort((a,b)=>b.s-a.s).slice(0,f.teams-1).map(x=>x.n);
   state.roster = [n];
   state.trios = shuffle([{name:state.trioName, mcs:[n], cap:n, you:true}, ...caps.map(c=>({name:f.prefixo+c, mcs:[c], cap:c, you:false}))]);
   // Ordem do draft: 3 voltas em cobra pelos 12 capitães.
@@ -1054,7 +1090,7 @@ function pickCaptain(n){
 }
 function draftAvailable(){
   const taken = new Set(state.trios.flatMap(t=>t.mcs));
-  return MCS.filter(m=>!taken.has(m.name));
+  return poolAtual().filter(m=>!taken.has(m.name));
 }
 function aiDraftUntilYou(){
   const d = state.draft;
@@ -1286,7 +1322,7 @@ function fmsCalendario(n){
 
 function startLiga(){
   const eu = state.roster[0];
-  const rivais = MCS.filter(m=>m.name!==eu).map(m=>({n:m.name, s:m.ov+gauss(3)})).sort((a,b)=>b.s-a.s).slice(0,9).map(x=>x.n);
+  const rivais = poolAtual().filter(m=>m.name!==eu).map(m=>({n:m.name, s:m.ov+gauss(3)})).sort((a,b)=>b.s-a.s).slice(0,9).map(x=>x.n);
   state.trios = shuffle([{name:eu, mcs:[eu], you:true}, ...rivais.map(n=>({name:n, mcs:[n], you:false}))]);
   const cal = fmsCalendario(state.trios.length);
   state.fms = {
@@ -1380,6 +1416,239 @@ function fmsFim(){
 }
 
 /* ==========================================================
+   carreira.js — Modo Carreira: crie seu MC e leve ele por 10 temporadas (2027–2036).
+   Cada temporada tem um calendário de eventos; fama libera convites para eventos maiores.
+   Evolução: depois de cada evento, 1 treino (+2 numa habilidade) e pontos extras de experiência.
+   A carreira fica salva no aparelho (localStorage), separada do torneio em andamento.
+   ========================================================== */
+
+const CAR_KEY = "rimx_carreira_v1";
+const CAR_ANO_INICIAL = 2027;
+const CAR_TEMPORADAS = 10;
+const CAR_XP_POR_PONTO = 30;
+const CAR_ANOS_CRESCIMENTO = 6;   // nas 6 primeiras temporadas o MC ganha +1 em tudo ao virar o ano
+
+/* Estilos de MC na criação: dão o perfil inicial das habilidades (média 65). */
+const CAR_ESTILOS = {
+  gastacao: {nome:"Gastação", d:"Humor, zoação e punchline. Brilha no X1 e no bate-volta.", forte:["gast","punch"]},
+  ideologico:{nome:"Ideológico", d:"Construção e mensagem. Ganha a roda pela consciência.", forte:["ideo","const"]},
+  tecnico:  {nome:"Técnico", d:"Flow e métrica afiados. Domina rounds de palavras e beats difíceis.", forte:["flow","metr"]},
+  showman:  {nome:"Showman", d:"Presença de palco e entrega. Leva a plateia na mão.", forte:["pres","entr"]},
+};
+const CAR_UFS = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
+const CAR_RUA = ["lesteSolo","arSolo","tanqueSolo","coliseuSolo","solo"];   // batalhas de rua possíveis na temporada
+
+/* Novatos: MCs fictícios das batalhas pequenas, com nível perto do seu. Não são pessoas reais. */
+const CAR_NOMES = ["Kayo","Dandara","Ruan","Tiko","Breno","Luma","Caíque","Nina","Jhow","Vitão","Pérola","Dudão","Kaká","Bela","Rafinha","Zé","Mari","Teteu","Juju","Biel","Lia","Gui","Nando","Iara","Téo","Ravi","Cauã","Sami","Yuri","Tainá"];
+const CAR_SOBRENOMES = ["da Vila","do Morro","da Quebrada","do Beco","da Praça","do Conjunto","do Gueto","da Laje","do Escadão","da Ladeira","do Viaduto","da Feira"];
+function carNovatos(qtd, ovBase){
+  const nomes = new Set();
+  while(nomes.size<qtd){
+    const n = `${pick(CAR_NOMES)} ${pick(CAR_SOBRENOMES)}`;
+    if(!MCS.some(m=>m.name===n) && n!==state.car.mc.name) nomes.add(n);
+  }
+  return [...nomes].map(n=>{
+    const ov = clamp(Math.round(ovBase - 1 + gauss(4)), 56, 92);
+    const at = {};
+    const offs = ATTRS.map(()=>Math.round(gauss(4)));
+    const mean = offs.reduce((x,y)=>x+y,0)/offs.length;
+    ATTRS.forEach((a,i)=>at[a.k] = clamp(Math.round(ov + offs[i] - mean), 50, 99));
+    const ovr = Math.round(ATTRS.reduce((t,a)=>t+at[a.k],0)/ATTRS.length);
+    (state.car.novData = state.car.novData || {})[n] = at;
+    MC[n] = {name:n, at, ov:ovr, top:ATTRS.slice().sort((a,b)=>at[b.k]-at[a.k])[0], x:{}, titles:[], mvps:[], nTitles:[], lTitles:[], iTitles:[], fms:null, pts:0, custom:true, novato:true};
+    return n;
+  });
+}
+/* Quem enfrenta você em cada evento da carreira. */
+function carMontaPool(ev){
+  const car = state.car, meuOv = MC[car.mc.name].ov;
+  const elencoPerto = MCS.filter(m=>m.ov <= meuOv+6).map(m=>m.name);
+  let nov = [], pool = null;
+  if(ev.id==="semanal" || ev.id==="rua"){ nov = carNovatos(16, meuOv-5); pool = [...nov, ...(meuOv>=80 ? elencoPerto : [])]; }
+  else if(ev.id==="cup"){ nov = carNovatos(5, meuOv-1); pool = [...nov, ...MCS.map(m=>m.name)]; }
+  else if(ev.id==="duelo"){ nov = carNovatos(16, meuOv-4); pool = [...nov, ...MCS.map(m=>m.name)]; }
+  car.novatos = nov; car.pool = pool;
+}
+
+/* Calendário de uma temporada. fama = mínimo para receber o convite. */
+function carCalendario(){
+  return [
+    {id:"semanal",       fmt:"semanal",       nome:"Aldeia Semanal",      fama:0,  base:8},
+    {id:"rua",           fmt:pick(CAR_RUA),   nome:"Batalha de rua",      fama:0,  base:8},
+    {id:"cup",           fmt:"cupSolo",       nome:"Aldeia Cup",          fama:15, base:9},
+    {id:"duelo",         fmt:"duelo",         nome:"Duelo de MCs",        fama:0,  base:0},
+    {id:"interestadual", fmt:"interestadual", nome:"Interestadual da BDA",fama:35, base:18},
+    {id:"bda",           fmt:"bda",           nome:"BDA de Aniversário",  fama:55, base:20},
+    {id:"fms",           fmt:"fms",           nome:"FMS",                 fama:75, base:25},
+  ];
+}
+const carEvNome = ev => ev.id==="rua" ? FORMATS[ev.fmt].nome.replace(" · Solo Tradicional","").replace(" · Solo","") : ev.nome;
+
+/* ---------- Salvar / carregar ---------- */
+function saveCar(){ try{ if(state.car) localStorage.setItem(CAR_KEY, JSON.stringify(state.car)); }catch(e){} }
+function loadCar(){ try{ const c = localStorage.getItem(CAR_KEY); return c ? JSON.parse(c) : null; }catch(e){ return null; } }
+function apagarCar(){ try{ localStorage.removeItem(CAR_KEY); }catch(e){} }
+
+/* O MC criado entra no mapa MC (para o motor das batalhas), mas não no elenco dos rivais. */
+function carAtualizaMC(car){
+  // Novatos do evento em andamento (salvos junto com a carreira).
+  Object.entries(car.novData||{}).forEach(([n,at])=>{
+    if(!MC[n]) MC[n] = {name:n, at, ov:Math.round(ATTRS.reduce((t,a)=>t+at[a.k],0)/ATTRS.length), top:ATTRS.slice().sort((a,b)=>at[b.k]-at[a.k])[0], x:{}, titles:[], mvps:[], nTitles:[], lTitles:[], iTitles:[], fms:null, pts:0, custom:true, novato:true};
+  });
+  const m = car.mc;
+  const ov = Math.round(ATTRS.reduce((t,a)=>t+m.at[a.k],0)/ATTRS.length);
+  MC[m.name] = {name:m.name, at:m.at, ov, top:ATTRS.slice().sort((a,b)=>m.at[b.k]-m.at[a.k])[0],
+    x:{uf:m.uf}, titles:[], mvps:[], nTitles:[], lTitles:[], iTitles:[], fms:null, pts:0, custom:true};
+  return MC[m.name];
+}
+
+/* ---------- Criação ---------- */
+function carNovo(nome, uf, estilo){
+  nome = (nome||"").trim().slice(0,24);
+  if(!nome) return "Escolha um nome para o seu MC.";
+  if(MCS.some(m=>m.name.toLowerCase()===nome.toLowerCase())) return "Já existe um MC com esse nome no elenco. Escolha outro.";
+  if(!CAR_UFS.includes(uf)) return "Escolha o seu estado.";
+  const est = CAR_ESTILOS[estilo]; if(!est) return "Escolha um estilo.";
+  const at = {};
+  ATTRS.forEach(a=>{ at[a.k] = est.forte.includes(a.k) ? 71 : 63; });   // média 65
+  const car = {mc:{name:nome, uf, estilo, at}, temporada:1, ano:CAR_ANO_INICIAL, evtIdx:0,
+    cal:carCalendario(), fama:0, xp:0, pontos:0, treinoPendente:false,
+    titulos:[], historico:[], fim:false};
+  state = freshState();
+  state.car = car;
+  carAtualizaMC(car);
+  carPularBloqueados();
+  saveCar();
+  state.screen = "carHub"; render();
+  return null;
+}
+function carContinuar(){
+  const car = loadCar(); if(!car) return;
+  state = freshState(); state.car = car;
+  carAtualizaMC(car);
+  state.screen = car.fim ? "carFim" : car.treinoPendente ? "carTreino" : "carHub";
+  render();
+}
+
+/* ---------- Calendário ---------- */
+const carEvento = car => car.cal[car.evtIdx] || null;
+const carLiberado = (car, ev) => car.fama >= ev.fama;
+function carPularBloqueados(){
+  const car = state.car;
+  while(car.evtIdx < car.cal.length && !carLiberado(car, car.cal[car.evtIdx])){
+    const ev = car.cal[car.evtIdx];
+    car.historico.push({ano:car.ano, evento:carEvNome(ev), place:"Sem convite", fama:0});
+    car.evtIdx++;
+  }
+}
+function carJogar(){
+  const car = state.car, ev = carEvento(car);
+  if(!ev || car.treinoPendente) return;
+  const f = FORMATS[ev.fmt], me = car.mc.name;
+  const sel = selvaPref;
+  state = freshState(); state.car = car; state.selva = sel;
+  carAtualizaMC(car);
+  car.novData = null;
+  carMontaPool(ev);
+  state.fmt = ev.fmt; state.mode = f.liga;
+  state.roster = [me];
+  state.trioName = f.size===1 ? me : `Trio de ${me}`;
+  if(f.size>1){ state.screen = "draft"; drawCands(); render(); return; }   // BDA: você escolhe os parceiros
+  startTournament();
+}
+
+/* ---------- Depois do evento: fama, experiência, títulos ---------- */
+function carRecompensa(ev, r){
+  const fator = {"Campeão":1, "Vice":0.55, "Semifinal":0.3};
+  if(ev.id==="duelo"){
+    // Duelo de MCs: conta a etapa mais alta alcançada.
+    let fama = 2;
+    const titulos = [];
+    (r.hist||[]).forEach(h=>{
+      if(h.etapa==="regional" && h.place==="Campeão"){ fama += 6; titulos.push("Seletiva Regional"); }
+      if(h.etapa==="estadual"){ if(h.place==="Campeão"){ fama += 12; titulos.push(`Estadual ${state.car.mc.uf}`); } else if(h.place==="Vice") fama += 6; else if(h.place==="Semifinal") fama += 4; }
+      if(h.etapa==="repescagem" && h.place==="Classificado") fama += 3;
+      if(h.etapa==="nacional"){ fama += h.place==="Campeão" ? 25 : h.place==="Vice" ? 14 : h.place==="Semifinal" ? 8 : 4; if(h.place==="Campeão") titulos.push("Duelo de MCs Nacional"); }
+    });
+    return {fama, titulos};
+  }
+  if(ev.id==="fms"){
+    const pos = r.pos || 10;
+    const f = pos===1 ? 1 : pos===2 ? 0.6 : pos<=4 ? 0.35 : 0.15;
+    return {fama:Math.round(ev.base*f), titulos: pos===1 ? ["FMS"] : []};
+  }
+  const f = fator[r.place] ?? 0.1;
+  return {fama:Math.max(1, Math.round(ev.base*f)), titulos: r.place==="Campeão" ? [carEvNome(ev)] : []};
+}
+function carVoltar(){
+  const car = state.car, ev = carEvento(car), r = state.result;
+  if(!car || !ev || !r) return;
+  const me = car.mc.name;
+  const st = state.stats[me] || {rw:0};
+  const rec = carRecompensa(ev, r);
+  const campeao = rec.titulos.length>0;
+  const xp = 6*st.rw + 8 + (campeao ? 20 : 0);
+  car.fama = Math.min(100, car.fama + rec.fama);
+  car.xp += xp;
+  while(car.xp >= CAR_XP_POR_PONTO){ car.xp -= CAR_XP_POR_PONTO; car.pontos++; }
+  rec.titulos.forEach(t=>car.titulos.push(`${t} ${car.ano}`));
+  car.historico.push({ano:car.ano, evento:carEvNome(ev), place:r.place, fama:rec.fama, xp});
+  car.ultimo = {evento:carEvNome(ev), place:r.place, fama:rec.fama, xp, titulos:rec.titulos};
+  car.evtIdx++;
+  car.treinoPendente = true;
+  car.pool = null; car.novatos = null; car.novData = null;
+  state = freshState(); state.car = car;
+  carAtualizaMC(car);
+  saveCar();
+  state.screen = "carTreino"; render();
+}
+
+/* ---------- Treino ---------- */
+const carGanhoTreino = v => v>=92 ? 1 : v>=85 ? 2 : 3;
+function carTreinar(k){
+  const car = state.car;
+  if(!car.treinoPendente || !(k in car.mc.at)) return;
+  car.mc.at[k] = Math.min(99, car.mc.at[k] + carGanhoTreino(car.mc.at[k]));
+  car.treinoPendente = false;
+  carAtualizaMC(car); saveCar(); render();
+}
+function carPonto(k){
+  const car = state.car;
+  if(car.pontos<=0 || !(k in car.mc.at) || car.mc.at[k]>=99) return;
+  car.mc.at[k]++; car.pontos--;
+  carAtualizaMC(car); saveCar(); render();
+}
+function carConcluirTreino(){
+  const car = state.car;
+  if(car.treinoPendente) return;
+  carPularBloqueados();
+  saveCar();
+  state.screen = "carHub"; render();
+}
+
+/* ---------- Temporadas ---------- */
+function carProxTemporada(){
+  const car = state.car;
+  if(car.evtIdx < car.cal.length) return;
+  if(car.temporada >= CAR_TEMPORADAS){ car.fim = true; saveCar(); state.screen = "carFim"; render(); return; }
+  if(car.temporada <= CAR_ANOS_CRESCIMENTO) ATTRS.forEach(a=>{ car.mc.at[a.k] = Math.min(99, car.mc.at[a.k]+1); });
+  car.temporada++; car.ano++; car.evtIdx = 0; car.cal = carCalendario();
+  carAtualizaMC(car);
+  carPularBloqueados();
+  saveCar(); render();
+}
+// Título de carreira no fim (pela fama e pelos títulos).
+function carLegado(car){
+  const tem = t => car.titulos.some(x=>x.startsWith(t));
+  const grandes = ["FMS","Duelo de MCs Nacional","BDA de Aniversário","Interestadual da BDA"].filter(tem).length;
+  if(tem("FMS") && tem("Duelo de MCs Nacional")) return "Lenda da cena";
+  if(grandes>=2 || (grandes>=1 && car.titulos.length>=6)) return "Ícone do freestyle";
+  if(grandes>=1 || car.titulos.length>=4 || car.fama>=70) return "Nome forte da cena";
+  if(car.fama>=30 || car.titulos.length>=2) return "Respeitado nas rodas";
+  return "MC de batalha";
+}
+
+/* ==========================================================
    screens.js — Telas do jogo (HTML gerado)
    Cada tela tem um único <h1>, para leitores de tela.
    ========================================================== */
@@ -1424,6 +1693,7 @@ function introHTML(){
     <h1 class="hero">RIMX<span class="hero-sub">Monte o seu time e leve a roda</span></h1>
     <p class="lead">Escale MCs entre ${MCS.length} nomes da cena: campeões nacionais (2003 a 2026), das edições de aniversário e estaduais, e MCs de trios da BDA. Química conta: quem já foi campeão junto rende mais.</p>
     <div class="modes">
+      <button type="button" class="mode car-mode" data-act="carreira"><span class="k" aria-hidden="true">★</span><span class="mode-txt"><span class="mode-t">Modo Carreira</span><span class="mode-d">Crie o seu MC e leve ele por 10 temporadas, do bairro à FMS</span></span><span class="arr" aria-hidden="true">›</span></button>
       ${sv?`<button type="button" class="mode resume" data-act="resume"><span class="k" aria-hidden="true">▶</span><span class="mode-txt"><span class="mode-t">Continuar</span><span class="mode-d">${esc(sv.trioName||"Torneio em andamento")} · ${modeTag(sv)}</span></span><span class="arr" aria-hidden="true">›</span></button>`:""}
       ${Object.entries(LIGAS).map(([k,l],i)=>`<button type="button" class="mode" data-mode="${k}"><span class="k" aria-hidden="true">${String(i+1).padStart(2,"0")}</span><span class="mode-txt"><span class="mode-t">${l.nome}</span><span class="mode-d">${l.formatos.map(f=>f[1]).join(", ")}${sel}</span></span><span class="arr" aria-hidden="true">›</span></button>`).join("")}
     </div>
@@ -1688,6 +1958,7 @@ function statsTable(names, mvp, caption){
   </tbody></table></div>`;
 }
 function endButtons(){
+  if(state.car) return `<div class="btn-row c"><button type="button" class="btn" data-act="carVoltar">Voltar à carreira</button><button type="button" class="btn secondary" data-act="copy">Copiar resultado</button></div>`;
   return `<div class="btn-row c"><button type="button" class="btn" data-act="again">Jogar de novo</button><button type="button" class="btn secondary" data-act="copy">Copiar resultado</button><button type="button" class="btn secondary" data-act="home">Início</button></div>`;
 }
 function trajetoriaHTML(hist){
@@ -1795,6 +2066,14 @@ function regrasHTML(){
       <li><b>Liga:</b> 10 MCs em pontos corridos, como um campeonato de futebol: 9 jornadas, cada MC enfrenta todos os outros uma vez. Quem somar mais pontos é campeão.</li>
       <li><b>Pontos:</b> 3 pela vitória direta, 2 pela vitória na réplica, 1 pela derrota na réplica e 0 pela derrota direta.</li>
       <li><b>Batalha:</b> 4 rounds com nota dos jurados: Easy e Hard Mode (palavras no telão), Temática, um round que varia por jornada (Kickback, Personagens ou Round Deluxe) e Minutos Livres. Se a diferença no total for de até 4 pontos, tem réplica.</li>
+    </ul>
+    <h2>Modo Carreira</h2>
+    <ul>
+      <li><b>Seu MC:</b> você cria nome, estado e estilo (Gastação, Ideológico, Técnico ou Showman). Começa com OVR 65, com as 2 habilidades do estilo mais altas.</li>
+      <li><b>Temporada:</b> 10 temporadas, de 2027 a 2036. Cada uma tem Aldeia Semanal, uma batalha de rua, Aldeia Cup, circuito do Duelo de MCs, Interestadual, BDA de Aniversário e FMS.</li>
+      <li><b>Fama e convites:</b> resultados dão fama. Aldeia Cup pede fama 15, Interestadual 35, BDA de Aniversário 55 e FMS 75. Sem a fama, o evento passa sem você.</li>
+      <li><b>Evolução:</b> depois de cada evento, 1 treino (+3 numa habilidade; +2 a partir de 85 e +1 a partir de 92). Rounds vencidos e títulos dão experiência; a cada 30 você ganha 1 ponto pra colocar onde quiser. Nas 6 primeiras viradas de ano o MC ainda cresce +1 em tudo.</li>
+      <li><b>Rivais:</b> nas semanais, batalhas de rua e seletivas regionais você enfrenta novatos fictícios do seu nível. Nos eventos grandes, os MCs do elenco.</li>
     </ul>
     <h2>Química</h2>
     <p>MCs que já foram trio campeão juntos rendem mais juntos. Quanto mais títulos juntos, maior o bônus.</p>
@@ -1927,6 +2206,122 @@ function fimLigaHTML(){
 }
 
 /* ==========================================================
+   carreira-screens.js — Telas do Modo Carreira
+   ========================================================== */
+
+function carBarra(v, max, rotulo){
+  const pct = Math.round(100*Math.min(v,max)/max);
+  return `<div class="car-bar" role="img" aria-label="${esc(rotulo)}: ${v} de ${max}"><u style="width:${pct}%"></u></div>`;
+}
+function carMcCard(car){
+  const m = MC[car.mc.name];
+  return `<div class="cand static car-mc">
+    <span class="nm">${esc(m.name)}</span><span class="ov">${m.ov}<small>OVR</small></span>
+    ${barsHTML(m)}
+    <span class="chips"><span class="chip">${esc(car.mc.uf)}</span><span class="chip">${esc(CAR_ESTILOS[car.mc.estilo].nome)}</span><span class="chip">Forte em ${m.top.full}</span></span>
+  </div>`;
+}
+
+/* ---------- Entrada: continuar ou criar ---------- */
+function carEntradaHTML(){
+  const sv = loadCar();
+  return `
+  <section class="panel">
+    <p class="eyebrow">Modo Carreira</p>
+    <h1 class="h1">Do bairro à lenda</h1>
+    <p class="lead">Crie o seu MC e leve ele por ${CAR_TEMPORADAS} temporadas (${CAR_ANO_INICIAL} a ${CAR_ANO_INICIAL+CAR_TEMPORADAS-1}). Batalhe nas semanais e nas batalhas de rua, ganhe fama para receber convites para eventos maiores e treine entre um evento e outro.</p>
+    ${sv?`<div class="modes"><button type="button" class="mode resume" data-act="carContinuar"><span class="k" aria-hidden="true">▶</span><span class="mode-txt"><span class="mode-t">Continuar carreira</span><span class="mode-d">${esc(sv.mc.name)} · ${sv.fim?"carreira encerrada":`temporada ${sv.temporada} (${sv.ano})`} · fama ${sv.fama}</span></span><span class="arr" aria-hidden="true">›</span></button></div>`:""}
+    <form id="car-form" novalidate class="car-form">
+      <h2>${sv?"Ou comece uma nova carreira":"Crie o seu MC"}</h2>
+      ${sv?`<p class="field-hint">Começar uma nova carreira apaga a carreira salva.</p>`:""}
+      <label for="car-nome" class="field-label">Nome artístico</label>
+      <input type="text" id="car-nome" maxlength="24" autocomplete="off" placeholder="Ex.: MC Fulano" data-autofocus aria-describedby="car-nome-hint">
+      <p class="field-hint" id="car-nome-hint">Fica só no seu aparelho. Não use o nome de um MC que já está no elenco.</p>
+      <label for="car-uf" class="field-label">Estado</label>
+      <select id="car-uf">${CAR_UFS.map(u=>`<option value="${u}" ${u==="SP"?"selected":""}>${u}</option>`).join("")}</select>
+      <fieldset class="car-estilos"><legend class="field-label">Estilo</legend>
+        ${Object.entries(CAR_ESTILOS).map(([k,e],i)=>`<label class="car-estilo"><input type="radio" name="car-estilo" value="${k}" ${i===0?"checked":""}><span><b>${e.nome}</b><span class="mode-d">${e.d} Começa com ${e.forte.map(x=>ATTRS.find(a=>a.k===x).full).join(" e ")} mais altos.</span></span></label>`).join("")}
+      </fieldset>
+      <p class="car-erro" id="car-erro" role="alert"></p>
+      <div class="btn-row"><button type="submit" class="btn">Começar carreira</button><button type="button" class="btn secondary" data-act="home">Voltar</button></div>
+    </form>
+  </section>`;
+}
+
+/* ---------- Painel da temporada ---------- */
+function carHubHTML(){
+  const car = state.car, ev = carEvento(car);
+  const fimTemporada = !ev;
+  const cal = car.cal.map((e,i)=>{
+    const h = car.historico.find(x=>x.ano===car.ano && x.evento===carEvNome(e));
+    const status = i<car.evtIdx ? (h?h.place:"—") : i===car.evtIdx ? "Próximo" : carLiberado(car,e) ? "Liberado" : `Fama ${e.fama}`;
+    const cls = i===car.evtIdx ? "agora" : i<car.evtIdx ? "feito" : carLiberado(car,e) ? "" : "travado";
+    return `<li class="car-ev ${cls}"><span class="ce-n">${esc(carEvNome(e))}</span><span class="ce-s">${esc(status)}</span></li>`;
+  }).join("");
+  return `
+  <section class="panel">
+    <p class="eyebrow">Modo Carreira · Temporada ${car.temporada} de ${CAR_TEMPORADAS} · ${car.ano}</p>
+    <h1 class="h1">${esc(car.mc.name)}</h1>
+    ${carMcCard(car)}
+    <div class="car-stats">
+      <div><span class="eyebrow">Fama</span><b>${car.fama}</b>${carBarra(car.fama,100,"Fama")}</div>
+      <div><span class="eyebrow">Experiência</span><b>${car.xp}/${CAR_XP_POR_PONTO}</b>${carBarra(car.xp,CAR_XP_POR_PONTO,"Experiência até o próximo ponto")}</div>
+      <div><span class="eyebrow">Títulos</span><b>${car.titulos.length}</b></div>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Calendário ${car.ano}</h2>
+    <ol class="car-cal">${cal}</ol>
+    <p class="field-hint">Eventos com "Fama" só mandam convite quando você chega nesse nível. Sem convite, o evento passa sem você.</p>
+    ${fimTemporada
+      ? `<div class="btn-row"><button type="button" class="btn" data-act="carTemporada">${car.temporada>=CAR_TEMPORADAS?"Encerrar a carreira":`Começar a temporada ${car.ano+1}`}</button></div>`
+      : `<div class="btn-row"><button type="button" class="btn" data-act="carJogar">Jogar: ${esc(carEvNome(ev))}</button></div>
+         <p class="field-hint">${esc(FORMATS[ev.fmt].nome)}</p>`}
+  </section>
+  ${car.titulos.length?`<section class="panel"><h2>Títulos</h2><ul class="car-tit">${car.titulos.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></section>`:""}
+  <div class="btn-row c"><button type="button" class="btn secondary" data-act="home">Início</button></div>`;
+}
+
+/* ---------- Treino ---------- */
+function carTreinoHTML(){
+  const car = state.car, m = MC[car.mc.name], u = car.ultimo || {};
+  return `
+  <section class="panel center">
+    <p class="eyebrow">${esc(u.evento||"")} · ${car.ano}</p>
+    <h1 class="h1">${esc(/^(Primeira|Segunda|Quartas|Oitavas|16-avos|Semifinal|Fase)/.test(u.place||"") ? "Caiu na "+u.place.toLowerCase() : (u.place||""))}</h1>
+    <p class="lead">+${u.fama||0} de fama · +${u.xp||0} de experiência${(u.titulos||[]).length?` · Título: ${u.titulos.map(esc).join(", ")}`:""}</p>
+  </section>
+  <section class="panel">
+    <h2>${car.treinoPendente?"Treino: escolha uma habilidade":"Treino feito"}</h2>
+    <p class="lead">${car.treinoPendente?"O treino dá +3 numa habilidade (+2 se ela já estiver em 85 ou mais, +1 a partir de 92).":`Você tem ${car.pontos} ${car.pontos===1?"ponto":"pontos"} de experiência pra distribuir (+1 cada). A cada ${CAR_XP_POR_PONTO} de experiência você ganha mais 1.`}</p>
+    <ul class="car-treino">${ATTRS.map(a=>{ const v = car.mc.at[a.k];
+      const btn = car.treinoPendente
+        ? `<button type="button" class="btn sm" data-treino="${a.k}" ${v>=99?"disabled":""} aria-label="Treinar ${a.full}, hoje ${v}">Treinar +${carGanhoTreino(v)}</button>`
+        : `<button type="button" class="btn secondary sm" data-ponto="${a.k}" ${car.pontos<=0||v>=99?"disabled":""} aria-label="Gastar 1 ponto em ${a.full}, hoje ${v}">+1</button>`;
+      return `<li><span class="ct-n">${a.full}</span><span class="ct-v">${v}</span>${btn}</li>`; }).join("")}</ul>
+    <p class="eyebrow">OVR atual: ${m.ov}</p>
+    <div class="btn-row"><button type="button" class="btn" data-act="carConcluir" ${car.treinoPendente?"disabled":""}>Voltar ao calendário</button></div>
+  </section>`;
+}
+
+/* ---------- Fim de carreira ---------- */
+function carFimHTML(){
+  const car = state.car, m = MC[car.mc.name];
+  const legado = carLegado(car);
+  const porAno = [...new Set(car.historico.map(h=>h.ano))].map(a=>`<li><b>${a}</b>: ${car.historico.filter(h=>h.ano===a && h.place!=="Sem convite").map(h=>`${esc(h.evento)} (${esc(h.place)})`).join(" · ")||"sem eventos"}</li>`).join("");
+  return `
+  <section class="panel center">
+    <p class="eyebrow">Fim de carreira · ${CAR_ANO_INICIAL}–${car.ano}</p>
+    <h1 class="big win">${esc(legado)}</h1>
+    <p class="lead">${esc(m.name)} (${esc(car.mc.uf)}) termina com OVR ${m.ov}, fama ${car.fama} e ${car.titulos.length} ${car.titulos.length===1?"título":"títulos"}.</p>
+  </section>
+  ${carMcCard(car)}
+  <section class="panel"><h2>Títulos</h2>${car.titulos.length?`<ul class="car-tit">${car.titulos.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:`<p class="lead">Nenhum título dessa vez.</p>`}</section>
+  <section class="panel"><h2>Ano a ano</h2><ul class="car-anos">${porAno}</ul></section>
+  <div class="btn-row c"><button type="button" class="btn" data-act="carNova">Nova carreira</button><button type="button" class="btn secondary" data-act="home">Início</button></div>`;
+}
+
+/* ==========================================================
    legal.js — Padrão Zart: rodapé, aviso de cookies, páginas legais e acessibilidade
    (Política de Privacidade, Termos de Uso, Política de Reembolso e Cookies).
    Responsável: wasmorf (Grupo Zart). Sem CPF/CNPJ informado.
@@ -2017,7 +2412,7 @@ function a11yAfterRender(){
   announce(h1.textContent.trim());
 }
 // Esc: fecha o aviso de cookies reaberto, sai das páginas legais e das telas de consulta.
-const ESC_BACK_SCREENS = ["legal","regras","historico","elenco","nome","formato","capitao"];
+const ESC_BACK_SCREENS = ["legal","regras","historico","elenco","nome","formato","capitao","carEntrada"];
 document.addEventListener("keydown", e=>{
   if(e.key!=="Escape") return;
   if(consentOpen && getConsent()){ consentOpen = false; renderConsent(); return; }
@@ -2158,14 +2553,14 @@ function legalAttachHandlers(){
    ========================================================== */
 
 const SCREENS = {
-  intro:introHTML, etapa:etapaHTML, fmsTabela:fmsTabelaScreenHTML, fmsBatalha:fmsBatalhaHTML, formato:formatoHTML, capitao:capitaoHTML, copaDraft:copaDraftHTML, lineup:lineupHTML, nome:nomeHTML, draft:draftHTML, chave:chaveHTML, batalha:batalhaHTML, fim:fimHTML,
+  intro:introHTML, carEntrada:carEntradaHTML, carHub:carHubHTML, carTreino:carTreinoHTML, carFim:carFimHTML, etapa:etapaHTML, fmsTabela:fmsTabelaScreenHTML, fmsBatalha:fmsBatalhaHTML, formato:formatoHTML, capitao:capitaoHTML, copaDraft:copaDraftHTML, lineup:lineupHTML, nome:nomeHTML, draft:draftHTML, chave:chaveHTML, batalha:batalhaHTML, fim:fimHTML,
   regras:regrasHTML, elenco:elencoHTML, historico:historicoHTML, legal:legalHTML,
 };
-const PHASE_TAGS = {intro:"Início", fmsTabela:"FMS", fmsBatalha:"FMS", etapa:"Circuito", formato:"Formato", capitao:"Capitão", copaDraft:"Draft", lineup:"Escalação", nome:"Escalação", draft:"Escalação", chave:"Chave", batalha:"Batalha", fim:"Resultado",
+const PHASE_TAGS = {intro:"Início", carEntrada:"Carreira", carHub:"Carreira", carTreino:"Treino", carFim:"Carreira", fmsTabela:"FMS", fmsBatalha:"FMS", etapa:"Circuito", formato:"Formato", capitao:"Capitão", copaDraft:"Draft", lineup:"Escalação", nome:"Escalação", draft:"Escalação", chave:"Chave", batalha:"Batalha", fim:"Resultado",
   regras:"Regras", elenco:"Elenco", historico:"Histórico", legal:"Informações"};
 
 function topbarHTML(){
-  const tag = state.mode && !["intro","legal","regras","elenco","historico"].includes(state.screen) ? (state.screen==="formato" ? (LIGAS[state.mode]||{}).nome : modeTagCurto(state)) : PHASE_TAGS[state.screen];
+  const tag = state.mode && !["intro","legal","regras","elenco","historico"].includes(state.screen) ? (state.screen==="formato" ? (LIGAS[state.mode]||{}).nome : PHASE_TAGS[state.screen] && state.screen.startsWith("car") ? PHASE_TAGS[state.screen] : modeTagCurto(state)) : PHASE_TAGS[state.screen];
   return `
   <header class="topbar">
     <button type="button" class="brand" id="brand-home-btn" aria-label="RIMX, da Zart Jogos — voltar ao início">
@@ -2211,13 +2606,22 @@ function onAppClick(e){
   if(b.dataset.mode){ startMode(b.dataset.mode); return; }
   if(b.dataset.pick){ pickCand(b.dataset.pick); return; }
   if(b.dataset.fmt){ startFormat(b.dataset.fmt); return; }
+  if(b.dataset.treino){ carTreinar(b.dataset.treino); focusSel('[data-ponto]:not([disabled]),[data-act="carConcluir"]'); return; }
+  if(b.dataset.ponto){ carPonto(b.dataset.ponto); focusSel(`[data-ponto="${b.dataset.ponto}"]:not([disabled]),[data-act="carConcluir"]`); return; }
   if(b.dataset.cap){ pickCaptain(b.dataset.cap); return; }
   if(b.dataset.dpick){ pickDraft(b.dataset.dpick); focusSel('.pick-row'); return; }
   if(b.dataset.lu){ toggleLineup(b.dataset.lu); focusSel(`[data-lu="${b.dataset.lu}"]`); return; }
   if(b.dataset.x1){ simRound(state.series, b.dataset.x1); announceLastRound(); render(); return; }
   const a = b.dataset.act;
   if(!a) return;
-  if(a==="resume"){ const sv=loadSave(); if(sv){ state=sv; render(); } return; }
+  if(a==="resume"){ const sv=loadSave(); if(sv){ state=sv; if(state.car) carAtualizaMC(state.car); render(); } return; }
+  if(a==="carreira"){ state = freshState(); state.screen = "carEntrada"; render(); return; }
+  if(a==="carNova"){ state = freshState(); state.screen = "carEntrada"; render(); return; }
+  if(a==="carContinuar"){ carContinuar(); return; }
+  if(a==="carJogar"){ carJogar(); return; }
+  if(a==="carVoltar"){ carVoltar(); return; }
+  if(a==="carConcluir"){ carConcluirTreino(); return; }
+  if(a==="carTemporada"){ carProxTemporada(); return; }
   if(a==="regras"||a==="historico"||a==="elenco"){ state.screen=a; render(); return; }
   if(a==="home"){ goHome(); return; }
   if(a==="skip"){ skipCands(); return; }
@@ -2261,7 +2665,15 @@ function announceSeriesEnd(){
 document.addEventListener("DOMContentLoaded", ()=>{
   const app = document.getElementById("app");
   app.addEventListener("click", onAppClick);
-  app.addEventListener("submit", e=>{ if(e.target.id==="nome-form"){ e.preventDefault(); startDraft(); } });
+  app.addEventListener("submit", e=>{
+    if(e.target.id==="nome-form"){ e.preventDefault(); startDraft(); }
+    if(e.target.id==="car-form"){
+      e.preventDefault();
+      const est = document.querySelector('input[name="car-estilo"]:checked');
+      const erro = carNovo(document.getElementById("car-nome").value, document.getElementById("car-uf").value, est && est.value);
+      if(erro){ const el = document.getElementById("car-erro"); el.textContent = erro; document.getElementById("car-nome").focus(); }
+    }
+  });
   applyConsent();
   renderConsent();
   render();

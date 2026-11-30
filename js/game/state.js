@@ -8,12 +8,12 @@ const HIST_KEY = "rimx_hist_v1";
 function freshState(){
   return {screen:"intro", mode:null, fmt:"bda", trioName:"", roster:[], cands:[], skips:2, trios:[], stages:[],
     selva:false, stageIdx:0, series:null, stats:{}, hist:null, result:null, legalPage:null, legalReturn:null,
-    draft:null, groups:null, lineupSel:null, circ:null, fms:null};
+    draft:null, groups:null, lineupSel:null, circ:null, fms:null, car:null};
 }
 let state = freshState();
 
 // Telas que não fazem parte de uma partida em andamento (não sobrescrevem o save).
-const NON_GAME_SCREENS = ["intro","regras","historico","elenco","legal","formato"];
+const NON_GAME_SCREENS = ["intro","regras","historico","elenco","legal","formato","carEntrada","carHub","carTreino","carFim"];   // a carreira tem save próprio
 function save(){
   try{
     if(NON_GAME_SCREENS.includes(state.screen)) return;
@@ -29,6 +29,8 @@ function pushHist(entry){ try{ const h=loadHist(); h.unshift(entry); localStorag
 let selvaPref = false;
 const isSelva = st => !!(st && (st.selva || st.mode==="selva"));   // "selva" antigo = save de versões anteriores
 const hiddenStats = () => isSelva(state) && !state.result;
+// Quem pode aparecer como rival: o elenco; no Modo Carreira, o grupo do evento (com novatos).
+const poolAtual = () => state.car && state.car.pool ? state.car.pool.filter(n=>MC[n]).map(n=>MC[n]) : MCS;
 /* ---------- Formatos de torneio ----------
    size: MCs por equipe · joga: quantos entram em cada batalha (Copa Norte: 3 de 4)
    plan: rounds da série (vence quem fizer mais da metade) · x1Unico: cada MC só faz 1 X1 por série */
