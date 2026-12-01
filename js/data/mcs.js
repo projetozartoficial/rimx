@@ -107,6 +107,13 @@ Object.entries({"Dadin": "GO", "Druh": "PB", "El Tchuco": "AC", "Frajola": "TO",
   e.est = [...(Array.isArray(e.est) ? e.est : []), 2024].sort((a,b)=>String(a).localeCompare(String(b)));
 });
 UF_MCS.CE.push("Davcena"); UF_MCS.ES.push("JR The Prince");
+// Campeões estaduais de 2023 (Neo, Miliano, Kaemy e MCharles já tinham os títulos deles; K-Hiphop, de SE, entra sem o título).
+Object.entries({"Lorhan": "MG", "Pitbull": "SE", "Kire": "AL", "Elle MCs": "AM", "Pugga ZS": "RO", "Aleson": "PI", "WN": "AC", "Hades": "MA", "Barroso": "AP", "Adilsin": "PR", "Cigano": "MT", "Filipin": "TO", "WG": "SC", "Gomes": "DF", "PH Original": "RS", "Texas": "ES", "Rank": "PB", "Nativo": "PA", "Vitu": "PE", "Manel do Pastel": "BA", "Davieno": "RR", "Nick": "RN"}).forEach(([n,uf])=>{
+  (UF_MCS[uf] ||= []).push(n);
+  const e = (EXTRA[n] ||= {});
+  e.est = [...(Array.isArray(e.est) ? e.est : []), 2023].sort((a,b)=>String(a).localeCompare(String(b)));
+});
+UF_MCS.SE.push("K-Hiphop");
 Object.entries(UF_MCS).forEach(([uf,ns])=>ns.forEach(n=>{ const e = (EXTRA[n] ||= {}); if(e.uf && e.uf!==uf && e.est) e.estUf = e.uf; e.uf = uf; }));
 const estN = v => Array.isArray(v) ? v.length : (v||0);
 const estTxt = v => Array.isArray(v) ? v.join(", ") : (v>1 ? `${v}×` : "");
@@ -130,6 +137,7 @@ const ELENCO = [
   "Hogue","Bobby Mídya","Martin","Santoz","Havel","Neto","Mika","Kaell","HW","Mano Gê","Subene","M4bru","Blink","VituReal","Nick","GR","Apaxi","Kamui","Stash","EoJeffe","Rico Mesquita","Foguinho","Gajo","Manel do Pastel",
   "Lorhan","Han","Snart","J Black","Onze","Cigano","Pedog","Geovani","Épico","Felinho","Frajola","J Beethoven","Hope","Rian","Freeze","Ivo","21","HC","LD","Hobizin","WAD","Piri","Tony","Stff",
   "Dadin","Davcena","Druh","El Tchuco","Hades","HellBala","Jason","JP","JR The Prince","Mago Akira","Mão no Bolso","PH21","Ranny","TK da 14","Torris","Velhote","WG",
+  "Pitbull","Kire","Elle MCs","Pugga ZS","Aleson","WN","Barroso","Adilsin","Filipin","PH Original","Texas","Rank","Nativo","Davieno","K-Hiphop",
   /* Campeões do Interestadual */
   "Chris MC",
 ];
