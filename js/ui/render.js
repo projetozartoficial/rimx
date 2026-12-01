@@ -65,7 +65,7 @@ function onAppClick(e){
   if(b.dataset.x1){ simRound(state.series, b.dataset.x1); announceLastRound(); render(); return; }
   const a = b.dataset.act;
   if(!a) return;
-  if(a==="resume"){ const sv=loadSave(); if(sv){ restaurarRivais(); state=sv; if(state.car) carAtualizaMC(state.car); render(); } return; }
+  if(a==="resume"){ const sv=loadSave(); if(sv){ restaurarRivais(); state=sv; restaurarLocais(); if(state.car) carAtualizaMC(state.car); render(); } return; }
   if(a==="carreira"){ state = freshState(); state.screen = "carEntrada"; render(); return; }
   if(a==="carNova"){ state = freshState(); state.screen = "carEntrada"; render(); return; }
   if(a==="carContinuar"){ carContinuar(); return; }

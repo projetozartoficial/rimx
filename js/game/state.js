@@ -8,7 +8,7 @@ const HIST_KEY = "rimx_hist_v1";
 function freshState(){
   return {screen:"intro", mode:null, fmt:"bda", trioName:"", roster:[], cands:[], skips:2, trios:[], stages:[],
     selva:false, stageIdx:0, series:null, stats:{}, hist:null, result:null, legalPage:null, legalReturn:null,
-    draft:null, groups:null, lineupSel:null, circ:null, fms:null, car:null, naoLider:false};
+    draft:null, groups:null, lineupSel:null, circ:null, nacx:null, fms:null, car:null, naoLider:false};
 }
 let state = freshState();
 

@@ -300,7 +300,9 @@ function carRegistraConquistas(car, ev, r, rec){
   if(ev.id==="duelo"){
     rec.titulos.filter(t=>!t.startsWith("Campeão Nacional")).forEach(t=>carAddConq(car, me, t==="Seletiva Regional" ? "Campeão Seletiva Regional" : `Campeão ${t}`));
     const nac = (r.hist||[]).find(h=>h.etapa==="nacional");
-    carAddConq(car, (nac && nac.campeao) || carSimulaNacional(me), "Campeão Nacional");
+    carAddConq(car, (nac && nac.campeao) || r.campNac || carSimulaNacional(me), "Campeão Nacional");
+    // Os campeões dos 27 estaduais também ganham a tag (o seu já entrou pelos seus títulos).
+    Object.entries(r.campEstaduais||{}).forEach(([uf,n])=>{ if(n && n!==me) carAddConq(car, n, `Campeão Estadual ${uf}`); });
     return;
   }
   const nome = ev.id==="fms" ? "FMS" : carEvNome(ev);

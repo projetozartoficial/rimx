@@ -252,8 +252,10 @@ function chaveHTML(){
   const btn = voceJoga ? `Jogar ${curto}` : `Simular ${curto} (${f.un==="dupla"?"sua dupla folga":"seu "+f.un+" folga"})`;
   return `
   <section class="panel">
-    <p class="eyebrow">${esc(f.nome)}${state.circ?" · "+ETAPAS[state.circ.etapa].nome:""} · ${nome} · melhor de ${f.plan.length}</p>
-    <h1 class="h1">${temFaseInicial()&&state.stageIdx<=GRUPOS_FIM?faseInicialNome():state.circ?ETAPAS[state.circ.etapa].nome:"Chave"}</h1>
+    <p class="eyebrow">${esc(f.nome)}${state.circ?" · "+etapaNome(state.circ.etapa):""} · ${nome} · melhor de ${f.plan.length}</p>
+    <h1 class="h1">${temFaseInicial()&&state.stageIdx<=GRUPOS_FIM?faseInicialNome():state.circ?etapaNome(state.circ.etapa):"Chave"}</h1>
+    ${state.circ&&state.circ.etapa==="nacional"?`<p class="lead">32 MCs em Belo Horizonte: os 27 campeões estaduais e os 5 classificados da repescagem.</p>`:""}
+    ${state.circ&&state.circ.etapa==="estadual"?`<p class="lead">Estadual de ${esc(UF_NOMES[state.circ.uf])}: só MCs do seu estado. O campeão vai direto para o Nacional; vice e semifinalistas ainda podem ir pela repescagem.</p>`:""}
     ${state.circ&&state.circ.etapa==="repescagem"?`<p class="lead">Vices e semifinalistas estaduais disputam as últimas vagas do Nacional. Vença o seu confronto e você está em BH.</p>`:""}
     ${temFaseInicial()&&state.stageIdx<=GRUPOS_FIM?faseInicialHTML():""}
     <ul class="mt-list">${st.map(matchRow).join("")}</ul>
@@ -328,6 +330,11 @@ function endButtons(){
 function trajetoriaHTML(hist){
   return `<ol class="trajetoria">${hist.map(h=>`<li><span class="tj-e">${esc(h.nome)}</span><span class="tj-p ${h.place==="Campeão"||h.place==="Classificado"?"gold-txt":""}">${esc(h.place)}</span>${h.campeao&&h.place!=="Campeão"?`<span class="tj-c">Campeão: ${esc(h.campeao)}</span>`:""}</li>`).join("")}</ol>`;
 }
+// Lista dos campeões dos 27 estaduais (o seu estado aparece quando já tiver campeão).
+function estaduaisHTML(camps, meuUf){
+  const linhas = UFS.filter(uf=>camps[uf]).map(uf=>`<li class="${uf===meuUf?"you-row":""}"><span class="cr-n">${uf} · ${esc(UF_NOMES[uf])}</span><span class="tj-c">${esc(camps[uf])}${MC[camps[uf]]&&!hiddenStats()?` · ${MC[camps[uf]].ov}`:""}</span></li>`).join("");
+  return linhas ? `<section class="panel"><h2>Campeões estaduais</h2><ul class="estaduais">${linhas}</ul></section>` : "";
+}
 function etapaHTML(){
   const c = state.circ, h = c.hist[c.hist.length-1];
   const msg = h.etapa==="regional" ? "Campeão da seletiva regional! A vaga no estadual é sua." :
@@ -342,7 +349,8 @@ function etapaHTML(){
     <div class="btn-row c"><button type="button" class="btn" data-act="proxEtapa">Ir para ${c.next==="estadual"?"o Estadual":c.next==="repescagem"?"a Repescagem":"o Nacional"}</button></div>
   </section>
   <section class="panel"><h2>Sua campanha</h2>${trajetoriaHTML(c.hist)}</section>
-  <section class="panel"><h2>${esc(h.nome)}: chave</h2>${state.stages.map(stageList).join("")}</section>`;
+  <section class="panel"><h2>${esc(h.nome)}: chave</h2>${state.stages.map(stageList).join("")}</section>
+  ${estaduaisHTML({...Object.fromEntries(Object.entries(c.estaduais||{}).map(([u,e])=>[u,e.campeao])), ...(c.campEstadual||c.hist.some(x=>x.etapa==="estadual"&&x.place==="Campeão")?{[c.uf]:c.campEstadual||state.roster[0]}:{})}, c.uf)}`;
 }
 function fimCircuitoHTML(){
   const r = state.result, won = r.place==="Campeão Nacional";
@@ -356,6 +364,8 @@ function fimCircuitoHTML(){
   <section class="panel"><h2>Seu MC</h2>${statsTable(state.roster, null, "Seu desempenho no circuito")}
     ${isSelva(state)?`<div class="cands">${state.roster.map(n=>`<div class="cand static"><span class="nm">${esc(n)}</span><span class="ov">${MC[n].ov}<small>OVR</small></span>${barsHTML(MC[n])}</div>`).join("")}</div>`:""}</section>
   <section class="panel"><h2>${esc(r.hist[r.hist.length-1].nome)}: chave</h2>${state.stages.map(stageList).join("")}</section>
+  ${r.campNac&&r.hist[r.hist.length-1].etapa!=="nacional"?`<section class="panel"><h2>Nacional</h2><p class="lead">Campeão Nacional: <b>${esc(r.campNac)}</b>.</p></section>`:""}
+  ${estaduaisHTML(r.campEstaduais||{}, state.circ&&state.circ.uf)}
   ${endButtons()}`;
 }
 function fimHTML(){
@@ -376,6 +386,7 @@ function fimHTML(){
     ${isSelva(state)?`<div class="cands">${state.roster.map(n=>`<div class="cand static"><span class="nm">${esc(n)}</span><span class="ov">${MC[n].ov}<small>OVR</small></span>${barsHTML(MC[n])}</div>`).join("")}</div>`:""}</section>
   ${temFaseInicial()&&state.stages.length?`<section class="panel"><h2>${faseInicialNome()}</h2>${faseInicialHTML()}</section>`:""}
   <section class="panel"><h2>Chave completa</h2>${state.stages.map(stageList).join("")}</section>
+  ${state.nacx&&state.nacx.campEstaduais?estaduaisHTML(state.nacx.campEstaduais, state.nacx.uf):""}
   ${endButtons()}`;
 }
 
@@ -422,8 +433,10 @@ function regrasHTML(){
     <h2>Duelo de MCs</h2>
     <ul>
       <li><b>O título mais importante:</b> o Nacional do Duelo de MCs vale mais que qualquer outro: +6 no OVR dos MCs do elenco e, na carreira, mais fama que qualquer outro evento.</li>
-      <li><b>Circuito:</b> você leva um MC por todas as etapas. Seletiva regional (16 MCs, mata-mata): só o campeão vai pro estadual. Estadual (16 campeões regionais): o campeão tem vaga direta no Nacional; vice e semifinalistas vão pra repescagem. Repescagem (10 MCs, 5 vagas): vença o seu confronto e vá pro Nacional. Nacional em Belo Horizonte: 32 MCs, mata-mata da primeira fase à final.</li>
-      <li><b>Nacional:</b> direto no Nacional, 32 MCs em mata-mata.</li>
+      <li><b>27 estaduais:</b> cada estado (os 26 e o Distrito Federal) tem o seu estadual, só com MCs daquele estado. Onde o elenco não tem MCs suficientes, entram MCs locais fictícios. Você joga o estadual do estado do seu MC; os outros 26 acontecem ao mesmo tempo.</li>
+      <li><b>Circuito:</b> você leva um MC por todas as etapas. Seletiva regional do seu estado (16 MCs, mata-mata): só o campeão vai pro estadual. Estadual (16 MCs do estado): o campeão tem vaga direta no Nacional; vice e semifinalistas vão pra repescagem. Repescagem (10 vices e semifinalistas de vários estados, 5 vagas): vença o seu confronto e vá pro Nacional.</li>
+      <li><b>Nacional em Belo Horizonte:</b> 32 MCs, os 27 campeões estaduais mais os 5 da repescagem, em mata-mata da primeira fase à final. No modo Nacional direto, o seu MC entra como campeão do estado dele.</li>
+      <li><b>MCs sem estado definido:</b> quem do elenco ainda não tem estado cadastrado é sorteado num estado a cada circuito.</li>
       <li><b>Rounds:</b> 45–90–45. Um MC ataca por 45 segundos; o outro tem 90 (45 pra responder e 45 pra atacar); o primeiro volta por mais 45 pra responder. Quem fechar 2 rounds vence. Se empatar 1 a 1, o desempate é no bate-volta (versos alternados), que pesa mais gastação, punchline e entrega.</li>
     </ul>
     <h2>Mar de Monstros</h2>

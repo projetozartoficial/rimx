@@ -63,7 +63,9 @@ function yourSeries(){ const st=state.stages[state.stageIdx]; return st && st.fi
 function startTournament(){
   const f = fmt();
   const you = {name:state.trioName, mcs:state.roster.slice(), you:true};
-  const ia = f.circuito ? [] : f.ia==="interestadual" ? interestadualField(new Set(state.roster)) : f.ia==="semanal" ? semanalField(new Set(state.roster)) : buildAITeams(f.teams-1, f.size, new Set(state.roster));
+  state.nacx = null;
+  const ia = f.circuito ? [] : state.fmt==="nacional" ? nacionalDiretoField(state.roster[0]) : f.ia==="interestadual" ? interestadualField(new Set(state.roster)) : f.ia==="semanal" ? semanalField(new Set(state.roster)) : buildAITeams(f.teams-1, f.size, new Set(state.roster));
+  if(state.nacx) you.tag = `Campeão estadual ${state.nacx.uf}`;
   if(f.circuito){ startCircuito(); return; }
   if(f.pontos){ startLiga(); return; }
   state.trios = shuffle([you, ...ia]);
@@ -77,31 +79,154 @@ function startTournament(){
   state.screen = "chave"; render();
 }
 
-/* ---------- Duelo de MCs: circuito regional → estadual → (repescagem) → Nacional ---------- */
+/* ---------- Duelo de MCs: circuito regional → estadual → (repescagem) → Nacional ----------
+   27 estaduais, um por estado, cada um com os MCs daquele estado (completados com MCs locais fictícios).
+   Você joga a seletiva e o estadual do SEU estado; os outros 26 são simulados.
+   Nacional = 27 campeões estaduais + 5 vagas da repescagem (vices e semifinalistas) = 32. */
+const UF_NOMES = {AC:"Acre",AP:"Amapá",AM:"Amazonas",PA:"Pará",RO:"Rondônia",RR:"Roraima",TO:"Tocantins",
+  AL:"Alagoas",BA:"Bahia",CE:"Ceará",MA:"Maranhão",PB:"Paraíba",PE:"Pernambuco",PI:"Piauí",RN:"Rio Grande do Norte",SE:"Sergipe",
+  GO:"Goiás",MT:"Mato Grosso",MS:"Mato Grosso do Sul",DF:"Distrito Federal",ES:"Espírito Santo",MG:"Minas Gerais",RJ:"Rio de Janeiro",SP:"São Paulo",
+  PR:"Paraná",RS:"Rio Grande do Sul",SC:"Santa Catarina"};
+const UFS = Object.keys(UF_NOMES);
+// Dados do circuito (estados sorteados e MCs locais): no circuito completo ficam em state.circ; no "Nacional direto", em state.nacx.
+const circLike = () => state.circ || state.nacx || null;
+// Simula os estaduais dos estados (menos os de "pular") e devolve {uf: {campeao, vice, semis}}.
+function simularEstaduais(pular, fora){
+  const res = {};
+  UFS.filter(u=>!pular.includes(u)).forEach(uf=>{
+    const lista = campoEstadual(uf, fora);
+    while(lista.length<16) lista.push(criarLocal(uf, nivelLocal(), false));
+    lista.forEach(n=>fora.add(n));
+    res[uf] = simChave(lista);
+    [res[uf].campeao, res[uf].vice, ...res[uf].semis].forEach(fixarLocal);
+  });
+  circLike().locPend = {};
+  return res;
+}
+// Nacional direto: 27 campeões estaduais + 5 da repescagem; o seu MC entra na vaga do estado dele.
+function nacionalDiretoField(eu){
+  limparLocais(); state.nacx = {ufSorteio:{}, locData:{}};
+  const meuUf = ufDe(eu) || "SP";
+  const est = simularEstaduais([meuUf], new Set([eu]));
+  const camps = Object.entries(est).map(([uf,e])=>({name:e.campeao, mcs:[e.campeao], tag:`Campeão estadual ${uf}`, you:false}));
+  const rep = Object.values(est).flatMap(e=>[e.vice,...e.semis]).map(x=>({x, s:MC[x].ov+gauss(4)})).sort((a,b)=>b.s-a.s).slice(0,5)
+    .map(o=>({name:o.x, mcs:[o.x], tag:"Repescagem", you:false}));
+  state.nacx.campEstaduais = Object.fromEntries([...Object.entries(est).map(([u,e])=>[u,e.campeao]), [meuUf, eu]]);
+  state.nacx.uf = meuUf;
+  return [...camps, ...rep];
+}
+const LOCAL_NOMES = ["MC","Lil","Jovem","Neguin","Kaique","Biel","Dudinha","Ryan","Kauã","Thayná","Luan","Pedrinho","Vini","Gui","Bruninha","Caio","Lari","Mano","Juninho","Davizin","Nick","Raí","Duda","Fefê",
+  "Tavinho","Igor","Kevin","Rafa","Japinha","Bigode","Pretinho","Alemão","Baiano","Paraíba","Nego","Theo","Lucca","Mari","Bia","Yuri"];
+const LOCAL_SOBRE = ["do Norte","da Quebrada","do Beco","Rimador","Versos","Flow","Rima Pura","da Vila","do Morro","Freestyle","Lírico","da Praça","Zica","Brabo","do Gueto","Sinistro","da Laje","do Asfalto","Ligeiro","Verso Livre",
+  "Punch","da Leste","do Centro","Rajada","Cria","do Bairro","Pesadelo","Metralha","Tático","Mística"];
+// Estado de um MC: o que está no elenco; no seu MC da carreira, o estado escolhido; sem estado conhecido, sorteado por circuito.
+function ufDe(n){
+  const m = MC[n]; if(!m) return null;
+  if(state.car && n===state.car.mc.name) return state.car.mc.uf;
+  if(m.x && m.x.uf) return m.x.uf;
+  const c = circLike(); if(!c) return null;
+  return (c.ufSorteio ||= {})[n] ||= pick(UFS);
+}
+// MCs locais fictícios (só existem durante o circuito; salvos em circ.locData para continuar depois).
+function registrarLocal(n, d){
+  MC[n] = {name:n, at:d.at, ov:d.ov, top:ATTRS.slice().sort((a,b)=>d.at[b.k]-d.at[a.k])[0], x:{uf:d.uf}, titles:[], mvps:[], nTitles:[], lTitles:[], iTitles:[], fms:null, pts:0, custom:true, local:true};
+}
+// fixo=false: o MC fica só "pendente" (usado na simulação dos estaduais); quem passa de fase é fixado depois.
+function criarLocal(uf, ovBase, fixo=true){
+  const c = circLike(); c.locPend ||= {}; let n;
+  do { n = `${pick(LOCAL_NOMES)} ${pick(LOCAL_SOBRE)}`; } while(MC[n] || c.locPend[n] || n===state.roster[0]);
+  const ov = clamp(Math.round(ovBase + gauss(3)), 60, state.car ? CAR_NOVATO_MAX : 88);
+  const at = {}; ATTRS.forEach(a=>at[a.k] = clamp(Math.round(ov + gauss(4)), 50, 99));
+  c.locPend[n] = {uf, ov:Math.round(ATTRS.reduce((t,a)=>t+at[a.k],0)/ATTRS.length), at};
+  if(fixo) fixarLocal(n);
+  return n;
+}
+function fixarLocal(n){
+  const c = circLike(); if(MC[n] || !c.locPend || !c.locPend[n]) return;
+  const d = c.locPend[n]; (c.locData ||= {})[n] = d; registrarLocal(n, d);
+}
+const ovDe = n => MC[n] ? MC[n].ov : circLike().locPend[n].ov;
+// Apaga os MCs locais de um circuito anterior.
+function limparLocais(){ Object.keys(MC).forEach(n=>{ if(MC[n].local) delete MC[n]; }); }
+function restaurarLocais(){ const c = circLike(); if(c && c.locData) Object.entries(c.locData).forEach(([n,d])=>{ if(!MC[n]) registrarLocal(n,d); }); }
+// Nível dos MCs locais: na carreira acompanha o seu nível; fora dela, fica na faixa dos MCs medianos do elenco.
+const nivelLocal = () => state.car ? clamp(MC[state.car.mc.name].ov - 2, 62, 84) : 80;
+// Simulação rápida de um mata-mata (chance pelo OVR).
+function simChave(nomes){
+  let vivos = shuffle(nomes), semis = [], vice = null;
+  while(vivos.length>1){
+    const prox = [];
+    for(let i=0;i<vivos.length;i+=2){
+      const a = vivos[i], b = vivos[i+1];
+      const p = 1/(1+Math.exp(-(ovDe(a) - ovDe(b))/3.5));
+      const w = Math.random()<p ? a : b, l = w===a ? b : a;
+      if(vivos.length===4) semis.push(l);
+      if(vivos.length===2) vice = l;
+      prox.push(w);
+    }
+    vivos = prox;
+  }
+  return {campeao:vivos[0], vice, semis};
+}
+// Monta os 16 de um estadual: os MCs reais do estado (os mais fortes) + locais até completar.
+function campoEstadual(uf, fora){
+  const reais = poolAtual().filter(m=>!fora.has(m.name) && !m.local && !m.novato && ufDe(m.name)===uf).sort((a,b)=>b.ov-a.ov).map(m=>m.name).slice(0,16);
+  return reais;
+}
 function startCircuito(){
-  state.circ = {etapa:"regional", hist:[], usados:[], campEstadual:null, next:null};
+  const eu = state.roster[0];
+  limparLocais();
+  state.circ = {etapa:"regional", hist:[], usados:[], campEstadual:null, next:null, ufSorteio:{}, locData:{}};
+  const c = state.circ;
+  c.uf = ufDe(eu) || "SP";
+  // Os outros 26 estaduais acontecem agora (simulados).
+  c.estaduais = simularEstaduais([c.uf], new Set([eu]));
   startEtapa();
 }
+const etapaNome = (etapa, c=state.circ) => etapa==="regional" ? `Seletiva Regional ${c.uf}` : etapa==="estadual" ? `Estadual ${c.uf}` : ETAPAS[etapa].nome;
 function circuitoField(etapa){
   const c = state.circ, eu = state.roster[0];
   const fora = new Set([eu, ...c.usados]);
   const pool = poolAtual().filter(m=>!fora.has(m.name));
-  const forte = (k,sd) => pool.map(m=>({n:m.name, s:m.ov+gauss(sd)})).sort((a,b)=>b.s-a.s).slice(0,k).map(x=>x.n);
   const n = ETAPAS[etapa].teams-1;
   if(etapa==="regional"){
-    const base = state.car && state.car.novatos ? pool.filter(m=>state.car.novatos.includes(m.name)) : pool;
-    return shuffle(base.map(m=>m.name)).slice(0,n).map(x=>({x, tag:"Regional"}));
+    // Seletiva do seu estado: na carreira, os novatos do evento; fora dela, MCs locais do estado.
+    const base = state.car && state.car.novatos ? pool.filter(m=>state.car.novatos.includes(m.name)).map(m=>m.name) : [];
+    const lista = shuffle(base).slice(0,n);
+    while(lista.length<n) lista.push(criarLocal(c.uf, nivelLocal()-3));
+    return lista.map(x=>({x, tag:`Regional ${c.uf}`}));
   }
-  if(etapa==="estadual")   return forte(n,6).map(x=>({x, tag:"Campeão regional"}));
-  if(etapa==="repescagem") return forte(n,6).map((x,i)=>({x, tag:i%2?"Semifinalista estadual":"Vice estadual"}));
-  // Nacional: o campeão do seu estadual (se não foi você) + os mais fortes do resto.
-  const lista = c.campEstadual && c.campEstadual!==eu ? [c.campEstadual] : [];
-  forte(n+1,4).forEach(x=>{ if(lista.length<n && !lista.includes(x)) lista.push(x); });
-  return lista.map((x,i)=>({x, tag: i<27 ? "Campeão estadual" : "Repescagem"}));
+  if(etapa==="estadual"){
+    // Os outros 26 estaduais já usaram os MCs deles; aqui só entram os do seu estado.
+    const outros = new Set(Object.values(c.estaduais).flatMap(e=>[e.campeao, e.vice, ...e.semis]));
+    const lista = campoEstadual(c.uf, new Set([...fora, ...outros])).slice(0,n);
+    while(lista.length<n) lista.push(criarLocal(c.uf, nivelLocal()));
+    return lista.map(x=>({x, tag:`${c.uf}`}));
+  }
+  if(etapa==="repescagem"){
+    // 10 vagas: você + 9 vices/semifinalistas de outros estados.
+    const cands = shuffle(Object.entries(c.estaduais).flatMap(([uf,e])=>[{x:e.vice, tag:`Vice ${uf}`}, ...e.semis.map(x=>({x, tag:`Semifinalista ${uf}`}))]));
+    c.repCampo = cands.slice(0,n);
+    return c.repCampo;
+  }
+  return nacionalCampo().filter(o=>o.x!==eu);
+}
+// Os 32 do Nacional: 27 campeões estaduais + 5 da repescagem.
+function nacionalCampo(){
+  const c = state.circ, eu = state.roster[0];
+  const camps = Object.entries(c.estaduais).map(([uf,e])=>({x:e.campeao, tag:`Campeão estadual ${uf}`}));
+  camps.push({x: c.campEstadual || eu, tag:`Campeão estadual ${c.uf}`});
+  // Repescagem: se você jogou, os vencedores dela; se não, sorteio com peso pelo OVR entre vices e semifinalistas.
+  let rep = c.repVencedores;
+  if(!rep){
+    const cands = Object.entries(c.estaduais).flatMap(([uf,e])=>[e.vice, ...e.semis].map(x=>({x, tag:"Repescagem"})));
+    rep = cands.map(o=>({...o, s:MC[o.x].ov + gauss(4)})).sort((a,b)=>b.s-a.s).slice(0,5).map(({x,tag})=>({x,tag}));
+  }
+  return [...camps, ...rep.map(o=>({x:o.x, tag:"Repescagem"}))];
 }
 function startEtapa(){
   const c = state.circ, eu = state.roster[0];
-  const tagEu = {regional:"Você", estadual:"Campeão regional", repescagem:"Repescagem", nacional: c.hist.some(h=>h.etapa==="repescagem")?"Repescagem":"Campeão estadual"}[c.etapa];
+  const tagEu = {regional:"Você", estadual:"Campeão regional", repescagem:"Repescagem", nacional: c.hist.some(h=>h.etapa==="repescagem")?"Repescagem":`Campeão estadual ${c.uf}`}[c.etapa];
   state.trios = shuffle([{name:eu, mcs:[eu], you:true, tag:tagEu}, ...circuitoField(c.etapa).map(o=>({name:o.x, mcs:[o.x], tag:o.tag, you:false}))]);
   state.stages = [pairUp([...Array(state.trios.length).keys()])];
   state.stageIdx = 0; state.series = null;
@@ -113,6 +238,7 @@ function endEtapa(){
   if(c.etapa==="repescagem"){
     place = state.stages[0].some(s=>s.winner===y) ? "Classificado" : "Eliminado";
     campeao = null;
+    c.repVencedores = state.stages[0].map(s=>state.trios[s.winner]).filter(t=>!t.you).map(t=>({x:t.name, tag:"Repescagem"}));
   } else {
     const final = state.stages[last][0];
     campeao = state.trios[final.winner].name;
@@ -120,7 +246,7 @@ function endEtapa(){
     else if(final.a===y || final.b===y) place = "Vice";
     else place = stageNames()[Math.max(...state.stages.map((st,i)=>st.some(s=>s.a===y||s.b===y)?i:0))];
   }
-  c.hist.push({etapa:c.etapa, nome:ETAPAS[c.etapa].nome, place, campeao});
+  c.hist.push({etapa:c.etapa, nome:etapaNome(c.etapa), place, campeao});
   if(c.etapa==="estadual") c.campEstadual = campeao;
   state.trios.forEach(t=>{ if(!t.you && !c.usados.includes(t.name)) c.usados.push(t.name); });
   // Para onde vai?
@@ -145,7 +271,15 @@ function finishCircuito(){
   let place;
   if(h.etapa==="nacional") place = h.place==="Campeão" ? "Campeão Nacional" : h.place==="Vice" ? "Vice Nacional" : `Nacional · ${h.place}`;
   else place = `${h.nome} · ${h.place==="Eliminado"?"eliminado":h.place}`;
-  state.result = {circuito:true, place, hist:c.hist.slice(), champ:h.campeao||"", champMcs:[], mvp: (h.etapa==="nacional" && h.place==="Campeão") ? state.roster[0] : ""};
+  // Se você caiu antes, o resto do circuito acontece mesmo assim: estadual do seu estado (se faltou) e o Nacional.
+  if(!c.campEstadual && !c.hist.some(x=>x.etapa==="estadual" && x.place==="Campeão")){
+    const lista = campoEstadual(c.uf, new Set([state.roster[0], ...Object.values(c.estaduais).flatMap(e=>[e.campeao,e.vice,...e.semis])]));
+    while(lista.length<16) lista.push(criarLocal(c.uf, nivelLocal()));
+    c.campEstadual = simChave(lista).campeao;
+  }
+  const campNac = h.etapa==="nacional" ? h.campeao : simChave(nacionalCampo().map(o=>o.x)).campeao;
+  const campEstaduais = Object.fromEntries([...Object.entries(c.estaduais).map(([uf,e])=>[uf,e.campeao]), [c.uf, c.campEstadual || state.roster[0]]]);
+  state.result = {circuito:true, place, hist:c.hist.slice(), champ:h.campeao||"", champMcs:[], mvp: (h.etapa==="nacional" && h.place==="Campeão") ? state.roster[0] : "", campNac, campEstaduais};
   pushHist({d:new Date().toISOString(), mode:state.mode, fmt:state.fmt, trio:state.roster[0], mcs:state.roster, place, champ:h.campeao||"", mvp:"", selva:state.selva});
   state.screen = "fim"; render();
 }
