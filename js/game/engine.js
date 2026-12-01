@@ -60,6 +60,15 @@ function newSeries(a,b){
 // Rounds de 1 MC de cada lado (X1 e Solo).
 const isUmContraUm = type => type!=="Livre";
 
+// MCs fictícios (novatos da carreira e locais dos estaduais) e MCs reais do elenco.
+const ehFicticio = n => !MC[n] || !!(MC[n].novato || MC[n].local);
+const ehReal = n => !!MC[n] && !MC[n].custom;
+// Lado real contra lado fictício: o real sempre vence. Devolve "a", "b" ou null.
+function realVence(na, nb){
+  if(na.every(ehReal) && nb.every(ehFicticio)) return "a";
+  if(nb.every(ehReal) && na.every(ehFicticio)) return "b";
+  return null;
+}
 function simRound(sr, yourPick){
   const type = sr.plan[sr.rounds.length];
   const A = trioByIdx(sr.a), B = trioByIdx(sr.b);
@@ -87,7 +96,7 @@ function simRound(sr, yourPick){
     return {ps, score: avg + (x1?0:chem(lineup)) + mom + gauss(x1?3:2.2)};
   };
   const sa = side(A,"a"), sb = side(B,"b");
-  const w = sa.score>=sb.score ? "a" : "b";
+  const w = realVence(sa.ps.map(x=>x.n), sb.ps.map(x=>x.n)) || (sa.score>=sb.score ? "a" : "b");
   const diff = Math.abs(sa.score-sb.score);
   const pct = Math.round(clamp(51 + diff*2.6 + gauss(2), 51, 89));
   const ws = w==="a" ? sa : sb;

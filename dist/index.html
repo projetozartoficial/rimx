@@ -924,6 +924,15 @@ function newSeries(a,b){
 // Rounds de 1 MC de cada lado (X1 e Solo).
 const isUmContraUm = type => type!=="Livre";
 
+// MCs fictícios (novatos da carreira e locais dos estaduais) e MCs reais do elenco.
+const ehFicticio = n => !MC[n] || !!(MC[n].novato || MC[n].local);
+const ehReal = n => !!MC[n] && !MC[n].custom;
+// Lado real contra lado fictício: o real sempre vence. Devolve "a", "b" ou null.
+function realVence(na, nb){
+  if(na.every(ehReal) && nb.every(ehFicticio)) return "a";
+  if(nb.every(ehReal) && na.every(ehFicticio)) return "b";
+  return null;
+}
 function simRound(sr, yourPick){
   const type = sr.plan[sr.rounds.length];
   const A = trioByIdx(sr.a), B = trioByIdx(sr.b);
@@ -951,7 +960,7 @@ function simRound(sr, yourPick){
     return {ps, score: avg + (x1?0:chem(lineup)) + mom + gauss(x1?3:2.2)};
   };
   const sa = side(A,"a"), sb = side(B,"b");
-  const w = sa.score>=sb.score ? "a" : "b";
+  const w = realVence(sa.ps.map(x=>x.n), sb.ps.map(x=>x.n)) || (sa.score>=sb.score ? "a" : "b");
   const diff = Math.abs(sa.score-sb.score);
   const pct = Math.round(clamp(51 + diff*2.6 + gauss(2), 51, 89));
   const ws = w==="a" ? sa : sb;
@@ -1111,8 +1120,10 @@ function registrarLocal(n, d){
 function criarLocal(uf, ovBase, fixo=true){
   const c = circLike(); c.locPend ||= {}; let n;
   do { n = `${pick(LOCAL_NOMES)} ${pick(LOCAL_SOBRE)}`; } while(MC[n] || c.locPend[n] || n===state.roster[0]);
-  const ov = clamp(Math.round(ovBase + gauss(3)), 60, state.car ? CAR_NOVATO_MAX : 88);
+  const ov = clamp(Math.round(ovBase + gauss(3)), 60, CAR_NOVATO_MAX);
   const at = {}; ATTRS.forEach(a=>at[a.k] = clamp(Math.round(ov + gauss(4)), 50, 99));
+  // Teto dos fictícios: a média nunca passa de 80.
+  while(ATTRS.reduce((t,a)=>t+at[a.k],0)/ATTRS.length > CAR_NOVATO_MAX + 0.49){ const k = ATTRS.slice().sort((x,y)=>at[y.k]-at[x.k])[0].k; at[k]--; }
   c.locPend[n] = {uf, ov:Math.round(ATTRS.reduce((t,a)=>t+at[a.k],0)/ATTRS.length), at};
   if(fixo) fixarLocal(n);
   return n;
@@ -1126,7 +1137,7 @@ const ovDe = n => MC[n] ? MC[n].ov : circLike().locPend[n].ov;
 function limparLocais(){ Object.keys(MC).forEach(n=>{ if(MC[n].local) delete MC[n]; }); }
 function restaurarLocais(){ const c = circLike(); if(c && c.locData) Object.entries(c.locData).forEach(([n,d])=>{ if(!MC[n]) registrarLocal(n,d); }); }
 // Nível dos MCs locais: na carreira acompanha o seu nível; fora dela, fica na faixa dos MCs medianos do elenco.
-const nivelLocal = () => state.car ? clamp(MC[state.car.mc.name].ov - 2, 62, 84) : 80;
+const nivelLocal = () => state.car ? clamp(MC[state.car.mc.name].ov - 2, 62, CAR_NOVATO_MAX) : 77;
 // Simulação rápida de um mata-mata (chance pelo OVR).
 function simChave(nomes){
   let vivos = shuffle(nomes), semis = [], vice = null;
@@ -1135,7 +1146,8 @@ function simChave(nomes){
     for(let i=0;i<vivos.length;i+=2){
       const a = vivos[i], b = vivos[i+1];
       const p = 1/(1+Math.exp(-(ovDe(a) - ovDe(b))/3.5));
-      const w = Math.random()<p ? a : b, l = w===a ? b : a;
+      const fa = !MC[a] || MC[a].local || MC[a].novato, fb = !MC[b] || MC[b].local || MC[b].novato;
+      const w = fa!==fb ? (fa ? b : a) : (Math.random()<p ? a : b), l = w===a ? b : a;   // real sempre vence fictício
       if(vivos.length===4) semis.push(l);
       if(vivos.length===2) vice = l;
       prox.push(w);
@@ -1714,7 +1726,7 @@ const CAR_KEY = "rimx_carreira_v1";
 const CAR_ANO_INICIAL = 2027;
 const CAR_TEMPORADAS = 10;
 const CAR_XP_POR_PONTO = 40;
-const CAR_NOVATO_MAX = 88;        // novatos (MCs fictícios) nunca passam de 88 de OVR
+const CAR_NOVATO_MAX = 80;        // MCs fictícios (novatos e locais) nunca passam de 80 de OVR
 const CAR_DONO_DA_RODA = 95;
 
 /* Rivais em ascensão: MCs que evoluem durante a carreira, cada um até um teto diferente (máx. 96). */
@@ -2569,7 +2581,7 @@ function regrasHTML(){
       <li><b>Tags da carreira:</b> quem for campeão de um evento durante a carreira (você ou qualquer outro MC) ganha a tag, como "Campeão BDA de Aniversário 2028". Nos eventos em equipe, o MVP ganha "MVP" do evento. O Nacional sai todo ano, mesmo se você cair antes.</li>
       <li><b>Campeões juntos:</b> MCs que ganham um título em equipe juntos na carreira ganham química (+1,5 por título, até +4 no time), igual aos trios campeões da história.</li>
       <li><b>Dono da Roda:</b> quando o seu MC chega a 95 de OVR, desbloqueia essa habilidade especial: +4 em todos os rounds, em qualquer formato. Ela fica pra sempre.</li>
-      <li><b>Rivais:</b> os novatos fictícios nunca passam de 88 de OVR.</li>
+      <li><b>MCs fictícios:</b> os MCs criados pelo jogo (novatos da carreira e MCs locais dos estaduais) nunca passam de 80 de OVR e sempre perdem para os MCs de verdade do elenco. Só você, com o seu MC, pode vencê-los ou perder para eles.</li>
       <li><b>Bônus:</b> título de batalha de rua, Aldeia Semanal, Seletiva Regional ou Aldeia Cup dá +1 ponto pra distribuir; títulos grandes (Estadual, Interestadual, BDA de Aniversário, Aniversário Coliseu, Jardim das Rimas, Copa Norte e FMS) dão +1 em todas as habilidades; o Nacional dá +2 em todas. Ser MVP do evento dá +2 pontos pra distribuir e +3 de fama. Nas batalhas solo, o campeão também é o MVP.</li>
       <li><b>Eventos em equipe:</b> no BDA de Aniversário, no Aniversário Coliseu, no Jardim das Rimas e na Copa Norte, com pouca fama você recebe 3 convites de equipes (um forte, um médio e um mais fraco) e escolhe uma, ou recusa. Com 20 de fama acima do mínimo do evento, você vira líder e monta a sua equipe; na Copa Norte, vira capitão.</li>
       <li><b>Evolução:</b> depois de cada evento, 1 treino: +3 numa habilidade até 79, +2 de 80 a 89 e +1 a partir de 90. Rounds vencidos e títulos dão experiência; a cada 40 você ganha 1 ponto pra colocar onde quiser. Nas 6 primeiras viradas de ano o MC ainda cresce +1 em tudo.</li>

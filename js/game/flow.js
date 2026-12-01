@@ -135,8 +135,10 @@ function registrarLocal(n, d){
 function criarLocal(uf, ovBase, fixo=true){
   const c = circLike(); c.locPend ||= {}; let n;
   do { n = `${pick(LOCAL_NOMES)} ${pick(LOCAL_SOBRE)}`; } while(MC[n] || c.locPend[n] || n===state.roster[0]);
-  const ov = clamp(Math.round(ovBase + gauss(3)), 60, state.car ? CAR_NOVATO_MAX : 88);
+  const ov = clamp(Math.round(ovBase + gauss(3)), 60, CAR_NOVATO_MAX);
   const at = {}; ATTRS.forEach(a=>at[a.k] = clamp(Math.round(ov + gauss(4)), 50, 99));
+  // Teto dos fictícios: a média nunca passa de 80.
+  while(ATTRS.reduce((t,a)=>t+at[a.k],0)/ATTRS.length > CAR_NOVATO_MAX + 0.49){ const k = ATTRS.slice().sort((x,y)=>at[y.k]-at[x.k])[0].k; at[k]--; }
   c.locPend[n] = {uf, ov:Math.round(ATTRS.reduce((t,a)=>t+at[a.k],0)/ATTRS.length), at};
   if(fixo) fixarLocal(n);
   return n;
@@ -150,7 +152,7 @@ const ovDe = n => MC[n] ? MC[n].ov : circLike().locPend[n].ov;
 function limparLocais(){ Object.keys(MC).forEach(n=>{ if(MC[n].local) delete MC[n]; }); }
 function restaurarLocais(){ const c = circLike(); if(c && c.locData) Object.entries(c.locData).forEach(([n,d])=>{ if(!MC[n]) registrarLocal(n,d); }); }
 // Nível dos MCs locais: na carreira acompanha o seu nível; fora dela, fica na faixa dos MCs medianos do elenco.
-const nivelLocal = () => state.car ? clamp(MC[state.car.mc.name].ov - 2, 62, 84) : 80;
+const nivelLocal = () => state.car ? clamp(MC[state.car.mc.name].ov - 2, 62, CAR_NOVATO_MAX) : 77;
 // Simulação rápida de um mata-mata (chance pelo OVR).
 function simChave(nomes){
   let vivos = shuffle(nomes), semis = [], vice = null;
@@ -159,7 +161,8 @@ function simChave(nomes){
     for(let i=0;i<vivos.length;i+=2){
       const a = vivos[i], b = vivos[i+1];
       const p = 1/(1+Math.exp(-(ovDe(a) - ovDe(b))/3.5));
-      const w = Math.random()<p ? a : b, l = w===a ? b : a;
+      const fa = !MC[a] || MC[a].local || MC[a].novato, fb = !MC[b] || MC[b].local || MC[b].novato;
+      const w = fa!==fb ? (fa ? b : a) : (Math.random()<p ? a : b), l = w===a ? b : a;   // real sempre vence fictício
       if(vivos.length===4) semis.push(l);
       if(vivos.length===2) vice = l;
       prox.push(w);

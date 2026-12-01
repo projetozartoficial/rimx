@@ -9,7 +9,7 @@ const CAR_KEY = "rimx_carreira_v1";
 const CAR_ANO_INICIAL = 2027;
 const CAR_TEMPORADAS = 10;
 const CAR_XP_POR_PONTO = 40;
-const CAR_NOVATO_MAX = 88;        // novatos (MCs fictícios) nunca passam de 88 de OVR
+const CAR_NOVATO_MAX = 80;        // MCs fictícios (novatos e locais) nunca passam de 80 de OVR
 const CAR_DONO_DA_RODA = 95;
 
 /* Rivais em ascensão: MCs que evoluem durante a carreira, cada um até um teto diferente (máx. 96). */
