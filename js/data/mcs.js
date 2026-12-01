@@ -82,6 +82,14 @@ const EXTRA = {
   "MCharles":{uf:"CE", est:3},
   "Miliano":{uf:"MS", est:[2017,2018,2023,2025]},
 };
+/* Estado de cada MC (usado nos 27 estaduais do Duelo de MCs). estUf guarda o estado do título estadual quando é diferente. */
+const UF_MCS = {
+  SP:["Kant","Tavin","Bask","Brennuz","Neo","Levinsk","Ajota","Zap","Grafiteh","Thiago","Salvador","Baueb","Mano Ayron","Luh do Click","Magrão","Prado","Mikezin","Schuller","Leozin","Blackout"],
+  RJ:["Jhony MC","Torvi","Malagueta","Devilzinha","Nicolas Walter","Refel","Nle Doprê","Zuluzão","Guerra","Negrote","Black Panter"],
+  ES:["Dudu"], MG:["Chris MC"], BA:["Jaya Luuck","Japa"], PE:["Vinicius ZN","Vitu","Acuca"], RN:["Naia"],
+  RS:["Xamuel","BMO","Btc"], SC:["Sofia"], PR:["Valle"], DF:["Tito","Gomes","Sid"], GO:["Kaemy"], AM:["Menor"], AC:["Nauí"],
+};
+Object.entries(UF_MCS).forEach(([uf,ns])=>ns.forEach(n=>{ const e = (EXTRA[n] ||= {}); if(e.uf && e.uf!==uf && e.est) e.estUf = e.uf; e.uf = uf; }));
 const estN = v => Array.isArray(v) ? v.length : (v||0);
 const estTxt = v => Array.isArray(v) ? v.join(", ") : (v>1 ? `${v}×` : "");
 

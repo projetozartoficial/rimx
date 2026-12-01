@@ -15,7 +15,7 @@ function achChips(m){
   if(m.lTitles.length) c.push(`<span class="chip gold">Campeão Liga dos MC's ${m.lTitles.join(", ")}</span>`);
   if(m.titles.length) c.push(`<span class="chip gold">${m.titles.length>1?m.titles.length+"× ":""}Campeão BDA ${m.titles.join(", ")}</span>`);
   if(m.mvps.length) c.push(`<span class="chip gold">${m.mvps.length>1?m.mvps.length+"× ":""}MVP BDA ${m.mvps.join(", ")}</span>`);
-  if(estN(m.x.est)) c.push(`<span class="chip gold">Campeão estadual${m.x.uf?" "+m.x.uf:""} ${estTxt(m.x.est)}</span>`);
+  if(estN(m.x.est)) c.push(`<span class="chip gold">Campeão estadual${(m.x.estUf||m.x.uf)?" "+(m.x.estUf||m.x.uf):""} ${estTxt(m.x.est)}</span>`);
   GRUPOS_ESPECIAIS.filter(g=>g.mcs.includes(m.name)).forEach(g=>c.push(`<span class="chip">${esc(g.nome)}</span>`));
   (MDM_TAGS[m.name]||[]).forEach(t=>c.push(`<span class="chip gold">${esc(t)}</span>`));
   if(m.x.rb) c.push(`<span class="chip gold">Campeão Red Bull FrancaMente ${m.x.rbAno}</span>`);
