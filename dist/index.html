@@ -1119,7 +1119,7 @@ function nacionalDiretoField(eu){
   const meuUf = ufDe(eu) || "SP";
   const est = simularEstaduais([meuUf], new Set([eu]));
   const camps = Object.entries(est).map(([uf,e])=>({name:e.campeao, mcs:[e.campeao], tag:`Campeão estadual ${uf}`, you:false}));
-  const rep = Object.values(est).flatMap(e=>[e.vice,...e.semis]).map(x=>({x, s:MC[x].ov+gauss(4)})).sort((a,b)=>b.s-a.s).slice(0,5)
+  const rep = soReais(Object.values(est).flatMap(e=>[e.vice,...e.semis]).map(x=>({x, s:MC[x].ov+gauss(4)})).sort((a,b)=>b.s-a.s), 5)
     .map(o=>({name:o.x, mcs:[o.x], tag:"Repescagem", you:false}));
   state.nacx.campEstaduais = Object.fromEntries([...Object.entries(est).map(([u,e])=>[u,e.campeao]), [meuUf, eu]]);
   state.nacx.uf = meuUf;
@@ -1219,11 +1219,13 @@ function circuitoField(etapa){
   if(etapa==="repescagem"){
     // 10 vagas: você + 9 vices/semifinalistas de outros estados.
     const cands = shuffle(Object.entries(c.estaduais).flatMap(([uf,e])=>[{x:e.vice, tag:`Vice ${uf}`}, ...e.semis.map(x=>({x, tag:`Semifinalista ${uf}`}))]));
-    c.repCampo = cands.slice(0,n);
+    c.repCampo = soReais(cands, n);
     return c.repCampo;
   }
   return nacionalCampo().filter(o=>o.x!==eu);
 }
+// Repescagem só com MCs de verdade (os fictícios param no estadual); só completa com fictícios se faltar gente.
+const soReais = (lista, k) => { const r = lista.filter(o=>!MC[o.x].local), f = lista.filter(o=>MC[o.x].local); return [...r, ...f].slice(0,k); };
 // Os 32 do Nacional: 27 campeões estaduais + 5 da repescagem.
 function nacionalCampo(){
   const c = state.circ, eu = state.roster[0];
@@ -1233,7 +1235,7 @@ function nacionalCampo(){
   let rep = c.repVencedores;
   if(!rep){
     const cands = Object.entries(c.estaduais).flatMap(([uf,e])=>[e.vice, ...e.semis].map(x=>({x, tag:"Repescagem"})));
-    rep = cands.map(o=>({...o, s:MC[o.x].ov + gauss(4)})).sort((a,b)=>b.s-a.s).slice(0,5).map(({x,tag})=>({x,tag}));
+    rep = soReais(cands.map(o=>({...o, s:MC[o.x].ov + gauss(4)})).sort((a,b)=>b.s-a.s), 5).map(({x,tag})=>({x,tag}));
   }
   return [...camps, ...rep.map(o=>({x:o.x, tag:"Repescagem"}))];
 }
