@@ -84,8 +84,8 @@ const EXTRA = {
 };
 /* Estado de cada MC (usado nos 27 estaduais do Duelo de MCs). estUf guarda o estado do título estadual quando é diferente. */
 const UF_MCS = {
-  SP:["Kant","Tavin","Bask","Brennuz","Neo","Levinsk","Ajota","Zap","Grafiteh","Thiago","Salvador","Baueb","Mano Ayron","Luh do Click","Magrão","Prado","Mikezin","Schuller","Leozin","Blackout"],
-  RJ:["Jhony MC","Torvi","Malagueta","Devilzinha","Nicolas Walter","Refel","Nle Doprê","Zuluzão","Guerra","Negrote","Black Panter"],
+  SP:["Kant","Tavin","Bask","Brennuz","Neo","Levinsk","Ajota","Zap","Grafiteh","Thiago","Salvador","Baueb","Mano Ayron","Luh do Click","Magrão","Prado","Mikezin","Schuller","Leozin","Blackout","Nle Doprê","Zuluzão","Guerra","Negrote","Black Panter"],
+  RJ:["Jhony MC","Torvi","Malagueta","Devilzinha","Nicolas Walter","Refel"],
   ES:["Dudu"], MG:["Chris MC"], BA:["Jaya Luuck","Japa"], PE:["Vinicius ZN","Vitu","Acuca"], RN:["Naia"],
   RS:["Xamuel","BMO","Btc"], SC:["Sofia"], PR:["Valle"], DF:["Tito","Gomes","Sid"], GO:["Kaemy"], AM:["Menor"], AC:["Nauí"],
 };
