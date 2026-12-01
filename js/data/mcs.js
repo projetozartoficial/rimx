@@ -90,6 +90,10 @@ const UF_MCS = {
   ES:["Dudu"], MG:["Chris MC","Martzin"], BA:["Jaya Luuck","Japa","Yoga"], PE:["Vinicius ZN","Vitu","Acuca"], RN:["Naia"],
   RS:["Xamuel","BMO","Btc"], SC:["Sofia"], PR:["Valle"], DF:["Tito","Gomes","Sid"], GO:["Kaemy"], AM:["Menor"], AC:["Nauí"],
 };
+// Lista de MCs por estado enviada depois (VituReal é de SC, não é o Vitu de PE).
+Object.entries({PE:["Hogue"],PA:["Bobby Mídya"],CE:["Martin"],TO:["Santoz"],MT:["Havel","GR"],RR:["Neto"],GO:["Mika"],RO:["Kaell"],MA:["HW"],
+  AP:["Mano Gê"],PR:["Subene"],AL:["M4bru"],AM:["Blink"],SC:["VituReal"],RN:["Nick"],AC:["Apaxi"],MS:["Kamui"],PB:["Stash"],DF:["EoJeffe"],
+  RJ:["Rico Mesquita"],SE:["Foguinho"],PI:["Gajo"],BA:["Manel do Pastel"]}).forEach(([uf,ns])=>(UF_MCS[uf] ||= []).push(...ns));
 Object.entries(UF_MCS).forEach(([uf,ns])=>ns.forEach(n=>{ const e = (EXTRA[n] ||= {}); if(e.uf && e.uf!==uf && e.est) e.estUf = e.uf; e.uf = uf; }));
 const estN = v => Array.isArray(v) ? v.length : (v||0);
 const estTxt = v => Array.isArray(v) ? v.join(", ") : (v>1 ? `${v}×` : "");
@@ -110,6 +114,7 @@ const ELENCO = [
   "Gomes","Tito","Levinsk","Jhony MC","Malagueta","Torvi","Baueb","Luh do Click",
   "Yoga","Youngui","Lecroy","Derick","Blackout","Lili","Maria ZN","Zuluzão",
   "Black Panter","Schuller","BMO","Mikezin","Nicolas Walter","Leozin","Killua","Nle Doprê","Ike","Btc","Glaubin",
+  "Hogue","Bobby Mídya","Martin","Santoz","Havel","Neto","Mika","Kaell","HW","Mano Gê","Subene","M4bru","Blink","VituReal","Nick","GR","Apaxi","Kamui","Stash","EoJeffe","Rico Mesquita","Foguinho","Gajo","Manel do Pastel",
   /* Campeões do Interestadual */
   "Chris MC",
 ];
