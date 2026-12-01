@@ -536,9 +536,10 @@ const EXTRA = {
 };
 /* Estado de cada MC (usado nos 27 estaduais do Duelo de MCs). estUf guarda o estado do título estadual quando é diferente. */
 const UF_MCS = {
-  SP:["Kant","Tavin","Bask","Brennuz","Neo","Levinsk","Ajota","Zap","Grafiteh","Thiago","Salvador","Baueb","Mano Ayron","Luh do Click","Magrão","Prado","Mikezin","Schuller","Leozin","Blackout","Nle Doprê","Zuluzão","Guerra","Negrote","Black Panter"],
+  SP:["Kant","Tavin","Bask","Brennuz","Neo","Levinsk","Ajota","Zap","Grafiteh","Thiago","Salvador","Baueb","Mano Ayron","Luh do Click","Magrão","Prado","Mikezin","Schuller","Leozin","Blackout","Nle Doprê","Zuluzão","Guerra","Negrote","Black Panter",
+       "Tubarão","Derick","Glaubin","Killua","Maria ZN","Youngui","Lecroy","Lili","Ravena","Winnit","Araps"],
   RJ:["Jhony MC","Torvi","Malagueta","Devilzinha","Nicolas Walter","Refel"],
-  ES:["Dudu"], MG:["Chris MC"], BA:["Jaya Luuck","Japa"], PE:["Vinicius ZN","Vitu","Acuca"], RN:["Naia"],
+  ES:["Dudu"], MG:["Chris MC","Martzin"], BA:["Jaya Luuck","Japa","Yoga"], PE:["Vinicius ZN","Vitu","Acuca"], RN:["Naia"],
   RS:["Xamuel","BMO","Btc"], SC:["Sofia"], PR:["Valle"], DF:["Tito","Gomes","Sid"], GO:["Kaemy"], AM:["Menor"], AC:["Nauí"],
 };
 Object.entries(UF_MCS).forEach(([uf,ns])=>ns.forEach(n=>{ const e = (EXTRA[n] ||= {}); if(e.uf && e.uf!==uf && e.est) e.estUf = e.uf; e.uf = uf; }));
