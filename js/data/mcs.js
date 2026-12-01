@@ -94,11 +94,13 @@ const UF_MCS = {
 Object.entries({PE:["Hogue"],PA:["Bobby Mídya"],CE:["Martin"],TO:["Santoz"],MT:["Havel","GR"],RR:["Neto"],GO:["Mika"],RO:["Kaell"],MA:["HW"],
   AP:["Mano Gê"],PR:["Subene"],AL:["M4bru"],AM:["Blink"],SC:["VituReal"],RN:["Nick"],AC:["Apaxi"],MS:["Kamui"],PB:["Stash"],DF:["EoJeffe"],
   RJ:["Rico Mesquita"],SE:["Foguinho"],PI:["Gajo"],BA:["Manel do Pastel"]}).forEach(([uf,ns])=>(UF_MCS[uf] ||= []).push(...ns));
-// Segunda lista de campeões estaduais (ano não informado).
-Object.entries({"Lorhan": "MG", "Han": "PB", "Snart": "CE", "J Black": "SC", "Onze": "AL", "Cigano": "MT", "Pedog": "DF", "Geovani": "GO", "Épico": "MA", "Felinho": "PI", "Frajola": "TO", "J Beethoven": "SE", "Hope": "AM", "Rian": "PR", "Freeze": "RN", "Ivo": "AP", "21": "AC", "HC": "RO", "LD": "RS", "Hobizin": "ES", "WAD": "MG", "Piri": "AL", "Tony": "PA", "Stff": "PB"}).forEach(([n,uf])=>{ (UF_MCS[uf] ||= []).push(n); const e = (EXTRA[n] ||= {}); if(!e.est) e.est = 1; });
-// Campeões estaduais (ano não informado): 1 título estadual no estado de cada um.
+// Campeões estaduais de 2025.
+Object.entries({"Lorhan": "MG", "Han": "PB", "Snart": "CE", "J Black": "SC", "Onze": "AL", "Cigano": "MT", "Pedog": "DF", "Geovani": "GO", "Épico": "MA", "Felinho": "PI", "Frajola": "TO", "J Beethoven": "SE", "Hope": "AM", "Rian": "PR", "Freeze": "RN", "Ivo": "AP", "21": "AC", "HC": "RO", "LD": "RS", "Hobizin": "ES", "WAD": "MG", "Piri": "AL", "Tony": "PA", "Stff": "PB"}).forEach(([n,uf])=>{ (UF_MCS[uf] ||= []).push(n); const e = (EXTRA[n] ||= {}); e.est = [2025]; });
+// Da lista de 2025 que já estavam no elenco: MT ganha o título de 2025; Neto e Bobby Mídya são campeões em 2025 e 2026.
+EXTRA["MT"].est = ["2020/21", 2025];
+// Campeões estaduais de 2026.
 ["Hogue","Bobby Mídya","Martin","Santoz","Havel","Neto","Mika","Kaell","HW","Mano Gê","Subene","M4bru","Blink","VituReal","Nick","GR","Apaxi","Kamui","Stash","EoJeffe","Rico Mesquita","Foguinho","Gajo","Manel do Pastel"]
-  .forEach(n=>{ const e = (EXTRA[n] ||= {}); if(!e.est) e.est = 1; });
+  .forEach(n=>{ const e = (EXTRA[n] ||= {}); e.est = ["Neto","Bobby Mídya"].includes(n) ? [2025, 2026] : [2026]; });
 Object.entries(UF_MCS).forEach(([uf,ns])=>ns.forEach(n=>{ const e = (EXTRA[n] ||= {}); if(e.uf && e.uf!==uf && e.est) e.estUf = e.uf; e.uf = uf; }));
 const estN = v => Array.isArray(v) ? v.length : (v||0);
 const estTxt = v => Array.isArray(v) ? v.join(", ") : (v>1 ? `${v}×` : "");
