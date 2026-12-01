@@ -546,6 +546,8 @@ const UF_MCS = {
 Object.entries({PE:["Hogue"],PA:["Bobby Mídya"],CE:["Martin"],TO:["Santoz"],MT:["Havel","GR"],RR:["Neto"],GO:["Mika"],RO:["Kaell"],MA:["HW"],
   AP:["Mano Gê"],PR:["Subene"],AL:["M4bru"],AM:["Blink"],SC:["VituReal"],RN:["Nick"],AC:["Apaxi"],MS:["Kamui"],PB:["Stash"],DF:["EoJeffe"],
   RJ:["Rico Mesquita"],SE:["Foguinho"],PI:["Gajo"],BA:["Manel do Pastel"]}).forEach(([uf,ns])=>(UF_MCS[uf] ||= []).push(...ns));
+// Segunda lista de campeões estaduais (ano não informado).
+Object.entries({"Lorhan": "MG", "Han": "PB", "Snart": "CE", "J Black": "SC", "Onze": "AL", "Cigano": "MT", "Pedog": "DF", "Geovani": "GO", "Épico": "MA", "Felinho": "PI", "Frajola": "TO", "J Beethoven": "SE", "Hope": "AM", "Rian": "PR", "Freeze": "RN", "Ivo": "AP", "21": "AC", "HC": "RO", "LD": "RS", "Hobizin": "ES", "WAD": "MG", "Piri": "AL", "Tony": "PA", "Stff": "PB"}).forEach(([n,uf])=>{ (UF_MCS[uf] ||= []).push(n); const e = (EXTRA[n] ||= {}); if(!e.est) e.est = 1; });
 // Campeões estaduais (ano não informado): 1 título estadual no estado de cada um.
 ["Hogue","Bobby Mídya","Martin","Santoz","Havel","Neto","Mika","Kaell","HW","Mano Gê","Subene","M4bru","Blink","VituReal","Nick","GR","Apaxi","Kamui","Stash","EoJeffe","Rico Mesquita","Foguinho","Gajo","Manel do Pastel"]
   .forEach(n=>{ const e = (EXTRA[n] ||= {}); if(!e.est) e.est = 1; });
@@ -570,6 +572,7 @@ const ELENCO = [
   "Yoga","Youngui","Lecroy","Derick","Blackout","Lili","Maria ZN","Zuluzão",
   "Black Panter","Schuller","BMO","Mikezin","Nicolas Walter","Leozin","Killua","Nle Doprê","Ike","Btc","Glaubin",
   "Hogue","Bobby Mídya","Martin","Santoz","Havel","Neto","Mika","Kaell","HW","Mano Gê","Subene","M4bru","Blink","VituReal","Nick","GR","Apaxi","Kamui","Stash","EoJeffe","Rico Mesquita","Foguinho","Gajo","Manel do Pastel",
+  "Lorhan","Han","Snart","J Black","Onze","Cigano","Pedog","Geovani","Épico","Felinho","Frajola","J Beethoven","Hope","Rian","Freeze","Ivo","21","HC","LD","Hobizin","WAD","Piri","Tony","Stff",
   /* Campeões do Interestadual */
   "Chris MC",
 ];
