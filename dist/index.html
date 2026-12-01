@@ -566,6 +566,11 @@ Object.entries({"Lorhan": "MG", "Pitbull": "SE", "Kire": "AL", "Elle MCs": "AM",
   e.est = [...(Array.isArray(e.est) ? e.est : []), 2023].sort((a,b)=>String(a).localeCompare(String(b)));
 });
 UF_MCS.SE.push("K-Hiphop");
+// Estados repetidos nas listas: só um de cada estado foi campeão naquele ano.
+[["Martin",2026],["Havel",2026],["Rico Mesquita",2026],["WAD",2025],["Piri",2025],["Tony",2025],["Stff",2025]].forEach(([n,ano])=>{
+  const e = EXTRA[n]; if(!e || !Array.isArray(e.est)) return;
+  e.est = e.est.filter(a=>a!==ano); if(!e.est.length) delete e.est;
+});
 Object.entries(UF_MCS).forEach(([uf,ns])=>ns.forEach(n=>{ const e = (EXTRA[n] ||= {}); if(e.uf && e.uf!==uf && e.est) e.estUf = e.uf; e.uf = uf; }));
 const estN = v => Array.isArray(v) ? v.length : (v||0);
 const estTxt = v => Array.isArray(v) ? v.join(", ") : (v>1 ? `${v}×` : "");
