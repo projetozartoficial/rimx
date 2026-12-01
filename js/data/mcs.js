@@ -94,6 +94,9 @@ const UF_MCS = {
 Object.entries({PE:["Hogue"],PA:["Bobby Mídya"],CE:["Martin"],TO:["Santoz"],MT:["Havel","GR"],RR:["Neto"],GO:["Mika"],RO:["Kaell"],MA:["HW"],
   AP:["Mano Gê"],PR:["Subene"],AL:["M4bru"],AM:["Blink"],SC:["VituReal"],RN:["Nick"],AC:["Apaxi"],MS:["Kamui"],PB:["Stash"],DF:["EoJeffe"],
   RJ:["Rico Mesquita"],SE:["Foguinho"],PI:["Gajo"],BA:["Manel do Pastel"]}).forEach(([uf,ns])=>(UF_MCS[uf] ||= []).push(...ns));
+// Campeões estaduais (ano não informado): 1 título estadual no estado de cada um.
+["Hogue","Bobby Mídya","Martin","Santoz","Havel","Neto","Mika","Kaell","HW","Mano Gê","Subene","M4bru","Blink","VituReal","Nick","GR","Apaxi","Kamui","Stash","EoJeffe","Rico Mesquita","Foguinho","Gajo","Manel do Pastel"]
+  .forEach(n=>{ const e = (EXTRA[n] ||= {}); if(!e.est) e.est = 1; });
 Object.entries(UF_MCS).forEach(([uf,ns])=>ns.forEach(n=>{ const e = (EXTRA[n] ||= {}); if(e.uf && e.uf!==uf && e.est) e.estUf = e.uf; e.uf = uf; }));
 const estN = v => Array.isArray(v) ? v.length : (v||0);
 const estTxt = v => Array.isArray(v) ? v.join(", ") : (v>1 ? `${v}×` : "");
