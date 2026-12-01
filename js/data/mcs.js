@@ -100,6 +100,13 @@ Object.entries({"Lorhan": "MG", "Han": "PB", "Snart": "CE", "J Black": "SC", "On
 // Campeões estaduais de 2026.
 ["Hogue","Bobby Mídya","Martin","Santoz","Havel","Neto","Mika","Kaell","HW","Mano Gê","Subene","M4bru","Blink","VituReal","Nick","GR","Apaxi","Kamui","Stash","EoJeffe","Rico Mesquita","Foguinho","Gajo","Manel do Pastel"]
   .forEach(n=>{ const e = (EXTRA[n] ||= {}); e.est = ["Neto","Bobby Mídya"].includes(n) ? [2025, 2026] : [2026]; });
+// Campeões estaduais de 2024 (Davcena, do CE, e JR The Prince, do ES, entram no elenco sem o título de 2024).
+Object.entries({"Dadin": "GO", "Druh": "PB", "El Tchuco": "AC", "Frajola": "TO", "Hades": "MA", "Havel": "MT", "HellBala": "SE", "Jason": "PE", "JP": "DF", "Mago Akira": "AL", "Mão no Bolso": "PA", "Martin": "CE", "Menor": "AM", "Miliano": "MS", "Neto": "RR", "Noventa": "ES", "PH21": "MG", "Ranny": "PI", "Subene": "PR", "TK da 14": "AP", "Torris": "RN", "Velhote": "RO", "WG": "SC"}).forEach(([n,uf])=>{
+  (UF_MCS[uf] ||= []).push(n);
+  const e = (EXTRA[n] ||= {});
+  e.est = [...(Array.isArray(e.est) ? e.est : []), 2024].sort((a,b)=>String(a).localeCompare(String(b)));
+});
+UF_MCS.CE.push("Davcena"); UF_MCS.ES.push("JR The Prince");
 Object.entries(UF_MCS).forEach(([uf,ns])=>ns.forEach(n=>{ const e = (EXTRA[n] ||= {}); if(e.uf && e.uf!==uf && e.est) e.estUf = e.uf; e.uf = uf; }));
 const estN = v => Array.isArray(v) ? v.length : (v||0);
 const estTxt = v => Array.isArray(v) ? v.join(", ") : (v>1 ? `${v}×` : "");
@@ -122,6 +129,7 @@ const ELENCO = [
   "Black Panter","Schuller","BMO","Mikezin","Nicolas Walter","Leozin","Killua","Nle Doprê","Ike","Btc","Glaubin",
   "Hogue","Bobby Mídya","Martin","Santoz","Havel","Neto","Mika","Kaell","HW","Mano Gê","Subene","M4bru","Blink","VituReal","Nick","GR","Apaxi","Kamui","Stash","EoJeffe","Rico Mesquita","Foguinho","Gajo","Manel do Pastel",
   "Lorhan","Han","Snart","J Black","Onze","Cigano","Pedog","Geovani","Épico","Felinho","Frajola","J Beethoven","Hope","Rian","Freeze","Ivo","21","HC","LD","Hobizin","WAD","Piri","Tony","Stff",
+  "Dadin","Davcena","Druh","El Tchuco","Hades","HellBala","Jason","JP","JR The Prince","Mago Akira","Mão no Bolso","PH21","Ranny","TK da 14","Torris","Velhote","WG",
   /* Campeões do Interestadual */
   "Chris MC",
 ];
